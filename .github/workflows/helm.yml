@@ -3,9 +3,9 @@ name: Helm
 # The Helm chart in kind: install, a job in a container group, a collection's
 # docs read in a pod, upgrade to two replicas, backup and restore into a new
 # release. On pushes to main and PRs that change the chart, the image or what
-# container group and docs pods run (internal/agent, internal/hubdocs), and
-# from full.yml. compose.yml tests the image with
-# Compose.
+# container group and docs pods run (internal/agent, internal/hubdocs,
+# internal/runners/ansible), and from full.yml. compose.yml tests the image
+# with Compose.
 on:
   push:
     branches: [main]
@@ -15,6 +15,7 @@ on:
       - deploy/helm/**
       - internal/agent/**
       - internal/hubdocs/**
+      - internal/runners/ansible/**
       - internal/resources/hub_docs.go
       - test/kind/**
       - .github/workflows/helm.yml
@@ -25,6 +26,7 @@ on:
       - deploy/helm/**
       - internal/agent/**
       - internal/hubdocs/**
+      - internal/runners/ansible/**
       - internal/resources/hub_docs.go
       - test/kind/**
       - .github/workflows/helm.yml
