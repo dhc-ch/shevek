@@ -102,5 +102,8 @@ jobs:
         if: failure()
         run: |
           kubectl get pods -A || true
+          kubectl -n awx get jobs,events --sort-by=.metadata.creationTimestamp || true
+          kubectl -n awx logs deployment/awx-operator-controller-manager -c awx-manager --tail 300 || true
+          kubectl -n awx logs deployment/awx-web --all-containers --tail 100 || true
           kubectl -n awx logs deployment/awx-task --all-containers --tail 200 || true
           kubectl -n shevek logs deployment/shevek --all-containers --tail 200 || true
