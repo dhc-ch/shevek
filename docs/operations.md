@@ -9,12 +9,14 @@ Shevek is one binary (`shevek serve`) and a PostgreSQL database: 16 is the versi
 or newer has what Shevek uses. Two
 images are built from the [Dockerfile](../Dockerfile):
 
-- **all-in-one** (`ghcr.io/dhc-ch/shevek-all-in-one`): the binary, git, ansible-core and
-  ansible-runner, and PostgreSQL 16's client tools. Jobs can run inside the server's
-  container (`SHEVEK_CONTAINER_RUNTIME=none`); Compose and the Helm chart use it.
-- **default** (`ghcr.io/dhc-ch/shevek`): the binary only, on distroless. Jobs run in
-  execution environment containers or container groups. Project syncs need `git`, so control
-  nodes run from the all-in-one image or an image of yours with git.
+- **default** (`ghcr.io/dhc-ch/shevek`): the server, git, ssh and PostgreSQL 16's client tools,
+  without Python or Ansible. The Helm chart uses it: playbooks, inventory updates and the
+  install of a project's roles and collections run in pods.
+- **all-in-one** (`ghcr.io/dhc-ch/shevek-all-in-one`): the same, with ansible-core and
+  ansible-runner, so that jobs can run inside the server's container
+  (`SHEVEK_CONTAINER_RUNTIME=none`). Compose uses it, and so does the chart where Ansible runs
+  outside job pods: its agent, and the replicas with `containerGroups.rbac=false`. The
+  `shevek inventory-import` command needs it too.
 
 An execution environment's image can't start with `-` or hold spaces or control characters:
 podman and docker would read it as an option. One saved before this check, or
@@ -60,19 +62,19 @@ kubectl -n shevek get secret shevek-secrets -o jsonpath='{.data.admin-password}'
 Each push to `main` that passes CI also publishes the chart, as a pre-release of the next
 release: version `<next release>-main.<commit time>` (UTC, `YYYYMMDDHHMMSS`), such as
 `0.1.0-main.20261119110604`, whose default image is that commit's
-`shevek-all-in-one:main-<commit time>-<commit>`. Helm skips pre-releases unless you pass
+`shevek:main-<commit time>-<commit>`. Helm skips pre-releases unless you pass
 `--devel` (the newest) or `--version`, so before the first release, add one of them to the
 command above.
 
-From a checkout instead (to try a change), build the all-in-one
+From a checkout, the chart installs the images of `main`. To try a change, build the
 image, push it where the cluster pulls from (or `kind load docker-image`), and install the chart
 from `deploy/helm/shevek`:
 
 ```sh
-docker build --target all-in-one -t registry.example.com/shevek-all-in-one:dev .
-docker push registry.example.com/shevek-all-in-one:dev
+docker build -t registry.example.com/shevek:dev .
+docker push registry.example.com/shevek:dev
 helm install shevek deploy/helm/shevek --namespace shevek --create-namespace \
-  --set image.repository=registry.example.com/shevek-all-in-one --set image.tag=dev
+  --set image.repository=registry.example.com/shevek --set image.tag=dev
 ```
 
 The chart ([deploy/helm/shevek](../deploy/helm/shevek/values.yaml)) creates the master key,
@@ -132,8 +134,8 @@ migrations:
   enabled: false
 ```
 
-The images of `main` are published as `ghcr.io/dhc-ch/shevek-all-in-one:main-<commit time>-<commit>`
-(UTC, `YYYYMMDDHHMMSS`), so they sort by date: Argo CD Image Updater can follow them with the
+The images of `main` are published as `ghcr.io/dhc-ch/shevek:main-<commit time>-<commit>`, and
+`shevek-all-in-one` with the same tag (UTC, `YYYYMMDDHHMMSS`), so they sort by date: Argo CD Image Updater can follow them with the
 `alphabetical` strategy and `allowTags: regexp:^main-[0-9]{14}-[0-9a-f]{7}$`. When it, or
 kustomize, changes the image, `SHEVEK_SHIM_IMAGE` keeps the chart's: copy the image into it
 with a kustomize replacement, so container group job pods get the server's own version.
@@ -4059,8 +4061,8 @@ How to handle what it publishes:
   the `secfix-state` branch.
 
 secubot builds and scans the stage `.secfix.yml` names (`scanners.trivy_image.target`):
-`all-in-one`, the image `main` publishes and the permanent instance runs. It contains the
-binary. Only `make vuln-images` scans the `shevek` image's distroless base.
+`all-in-one`, which contains everything the `shevek` image does except its Debian base image.
+`make vuln-images` scans both.
 
 To turn secubot off, delete `secfix.yml`. The `secfix/*` branches and `secfix-state` can be
 deleted at any time.
@@ -4088,7 +4090,7 @@ secubot replaced it (M9-04). When one fails:
 
 - **Upgrade** what has the fix: the Go module (`go get`), the npm package, Go itself (the
   `toolchain` line of `go.mod`; the Dockerfile's `golang:1.26` takes the latest patch release),
-  or a base image. The all-in-one image upgrades its Debian packages as it builds, so Debian's
+  or a base image. The images upgrade their Debian packages as they build, so Debian's
   fixes reach the next build.
 - **Accept** an image finding that cannot be fixed or does not apply by adding its ID to
   [.trivyignore](../.trivyignore), with the reason and an expiry date (`CVE-2026-12345
@@ -4120,11 +4122,11 @@ branch protection: the owner's pushes go straight to it, and nothing but the own
 stands between a PR and `main`. The PRs carry the `dependencies` label.
 
 The Dockerfile's base images keep floating tags (`golang:1.26`, `node:22`,
-`python:3.14-slim-bookworm`, distroless's `static-debian12:nonroot`), not digests. Each build
+`python:3.14-slim-bookworm`, `debian:bookworm-slim`), not digests. Each build
 takes their latest patch release, so a fix in Go's standard library, which is compiled into the
 binaries, or in Debian reaches the next image without waiting for a PR. Digests would make
-builds reproducible, but the all-in-one image already upgrades its Debian packages and
-installs the latest PostgreSQL client as it builds, so it would not be reproducible anyway.
+builds reproducible, but the images already upgrade their Debian packages and
+install the latest PostgreSQL client as they build, so they would not be reproducible anyway.
 secubot's image scan catches a tag that brings a vulnerability into the all-in-one image, and
 `make vuln-images` into either image. Dependabot proposes the next
 lines (Go 1.27, Python 3.13...); uv is pinned to a release (`ghcr.io/astral-sh/uv:0.13.5`).

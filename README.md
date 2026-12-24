@@ -38,7 +38,7 @@ kubectl -n shevek get secret shevek-secrets -o jsonpath='{.data.admin-password}'
 `--devel` takes the newest chart of `main`, published with its image by each push that passes
 CI; drop it to install the latest release instead.
 
-The chart (`deploy/helm/shevek`) runs the all-in-one image:
+The chart (`deploy/helm/shevek`) runs the `shevek` image, which has no Ansible:
 
 - `replicaCount` API and control plane replicas, each an instance named after its pod,
   reaching the others by its pod IP;

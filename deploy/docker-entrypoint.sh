@@ -1,5 +1,5 @@
 #!/bin/sh
-# Entrypoint of the all-in-one image. With SHEVEK_ADMIN_PASSWORD set, the
+# Entrypoint of both images. With SHEVEK_ADMIN_PASSWORD set, the
 # superuser (SHEVEK_ADMIN_USER, default admin) is created before the server
 # starts, and its password is reset to that value on every start. A password
 # the LOCAL_PASSWORD_MIN_* rules refuse is reported, and the server starts.

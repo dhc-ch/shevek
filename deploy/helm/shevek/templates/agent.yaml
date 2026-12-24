@@ -23,7 +23,7 @@ spec:
       {{- end }}
       containers:
         - name: agent
-          image: {{ include "shevek.image" . }}
+          image: {{ include "shevek.agentImage" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           args: ["agent", "--runtime", {{ .Values.agent.runtime | quote }}, "--work-dir", "/var/lib/shevek/agent"]
           env:

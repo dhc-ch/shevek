@@ -51,10 +51,13 @@ jobs:
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           cluster_name: shevek
-      - name: image
+      - name: images
         run: |
-          docker build --target all-in-one -t shevek:ci .
-          kind load docker-image shevek:ci --name shevek
+          docker build --build-arg VERSION=ci -t shevek:ci .
+          docker build --build-arg VERSION=ci --target all-in-one -t shevek-all-in-one:ci .
+          docker run --rm shevek:ci version | tee /dev/stderr | grep -qw ci
+          docker run --rm --entrypoint sh shevek:ci -c '! command -v python3 && ! command -v ansible-runner'
+          kind load docker-image shevek:ci shevek-all-in-one:ci --name shevek
       - name: install
         run: helm install shevek deploy/helm/shevek -f deploy/helm/ci/values.yaml --wait --timeout 10m
       - name: by default a job gets a pod, without a Kubernetes token
@@ -62,7 +65,10 @@ jobs:
           kubectl port-forward svc/shevek 8054:8052 > /tmp/port-forward-default.log 2>&1 &
           export SHEVEK_TEST_KIND_DEFAULT_URL=http://127.0.0.1:8054
           export SHEVEK_TEST_KIND_PASSWORD="$(kubectl get secret shevek-secrets -o jsonpath='{.data.admin-password}' | base64 -d)"
-          go test -count=1 -v -run TestDefaultJobPodHasNoToken ./test/kind/
+          tar -C test/kind -c project | kubectl exec -i deploy/shevek -- sh -ec 'cd /var/lib/shevek && tar -x --no-same-owner &&
+            cd project && git init -q && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm project'
+          export SHEVEK_TEST_KIND_PROJECT=/var/lib/shevek/project
+          go test -count=1 -v -run 'TestDefaultJobPodHasNoToken|TestProjectWithRequirements' ./test/kind/
           pkill -f "kubectl port-forward" || true
       - name: job in a container group
         run: |

@@ -81,10 +81,29 @@ EXPOSE 8052
 ENTRYPOINT ["shevek-entrypoint"]
 CMD ["serve"]
 
-# Default image: the binary only. Jobs run in execution environment
-# containers (container groups on Kubernetes) or on remote agents.
-FROM gcr.io/distroless/static-debian12:nonroot
+# Default image, for Kubernetes (deploy/helm/shevek): the server with git and
+# ssh for project syncs, and PostgreSQL 16's client tools for backups. Jobs run
+# in pods or on remote agents: no Python, no Ansible.
+FROM debian:bookworm-slim
+RUN apt-get update \
+	&& apt-get upgrade -y \
+	&& apt-get install -y --no-install-recommends git openssh-client ca-certificates curl \
+	&& curl -fsSL --retry 5 --retry-all-errors https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/keyrings/pgdg.asc \
+	&& echo "deb [signed-by=/usr/share/keyrings/pgdg.asc] http://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+	&& apt-get update \
+	&& apt-get install -y --no-install-recommends postgresql-client-16 \
+	&& apt-get purge -y curl && apt-get autoremove -y \
+	&& rm -rf /var/lib/apt/lists/*
+RUN useradd --uid 1000 --home-dir /var/lib/shevek --create-home shevek \
+	&& mkdir -p /var/lib/shevek/projects /var/lib/shevek/jobs \
+	&& chown -R shevek /var/lib/shevek \
+	&& chmod 0711 /var/lib/shevek && chmod 0700 /var/lib/shevek/projects
 COPY --from=build /out/shevek /usr/local/bin/shevek
+COPY --chmod=755 deploy/docker-entrypoint.sh /usr/local/bin/shevek-entrypoint
+ENV HOME=/var/lib/shevek
+USER shevek
+WORKDIR /var/lib/shevek
+VOLUME /var/lib/shevek
 EXPOSE 8052
-ENTRYPOINT ["/usr/local/bin/shevek"]
+ENTRYPOINT ["shevek-entrypoint"]
 CMD ["serve"]

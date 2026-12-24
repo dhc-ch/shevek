@@ -20,7 +20,12 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 
 {{- define "shevek.image" -}}
-{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}
+{{- $default := ternary "ghcr.io/dhc-ch/shevek" "ghcr.io/dhc-ch/shevek-all-in-one" .Values.containerGroups.rbac -}}
+{{ .Values.image.repository | default $default }}:{{ .Values.image.tag | default .Chart.AppVersion }}
+{{- end -}}
+
+{{- define "shevek.agentImage" -}}
+{{ .Values.agent.image.repository }}:{{ .Values.agent.image.tag | default .Values.image.tag | default .Chart.AppVersion }}
 {{- end -}}
 
 {{- define "shevek.serviceAccount" -}}

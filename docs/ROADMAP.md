@@ -619,7 +619,7 @@ For `scm` sources, `source_vars` become environment variables, as in AWX.
 ### M4-05 `file` source and `inventory-import` command
 **Labels:** feature, inventory · **Size:** M · [#36](https://github.com/damhau/awxnext/issues/36)
 
-An `shevek inventory-import` command, the equivalent of `awx-manage
+A `shevek inventory-import` command, the equivalent of `awx-manage
 inventory_import`, with the same options (overwrite, overwrite vars, enabled
 var, group and host filters). It records imports as the `file` source, as
 AWX does.

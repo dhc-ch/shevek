@@ -166,6 +166,9 @@ func ImportFile(ctx context.Context, app *api.App, o FileImport, log io.Writer) 
 }
 
 func loadAndImport(ctx context.Context, app *api.App, invID, sourceID int64, src string, o FileImport, say func(string, ...any)) (*ImportStats, error) {
+	if _, err := exec.LookPath("ansible-inventory"); err != nil {
+		return nil, errors.New("ansible-inventory is not installed here: run this command in the shevek-all-in-one image, or install ansible-core")
+	}
 	args := []string{"-i", src, "--list", "--export", "--playbook-dir", functioningDir(src)}
 	if o.Verbosity > 0 {
 		args = append(args, "-"+strings.Repeat("v", min(5, o.Verbosity*2+1)))

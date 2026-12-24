@@ -1,9 +1,9 @@
-# CI's helm job: the image built by the job, loaded into kind, as the
-# control plane and as the execution environment of container group pods.
+# CI's helm job: the images it builds, loaded into kind. The all-in-one is the
+# execution environment of the job pods.
 image:
   repository: shevek
   tag: ci
   pullPolicy: Never
-defaultExecutionEnvironment: shevek:ci
+defaultExecutionEnvironment: shevek-all-in-one:ci
 postgresql:
   storage: 1Gi

@@ -2,9 +2,11 @@
 # (README, "Configuration").
 
 image:
-  # The all-in-one image: project syncs need its git, and jobs on the
-  # control plane its ansible-runner.
-  repository: ghcr.io/dhc-ch/shevek-all-in-one
+  # Defaults to ghcr.io/dhc-ch/shevek, which has no Ansible: jobs run in pods.
+  # Without containerGroups.rbac they run on the replicas, and the default is
+  # ghcr.io/dhc-ch/shevek-all-in-one. An image of yours needs ansible-runner
+  # in that case.
+  repository: ""
   # Defaults to the chart's appVersion.
   tag: ""
   pullPolicy: IfNotPresent
@@ -141,6 +143,11 @@ agent:
   url: ""
   tokenSecret: ""
   runtime: none
+  # Runtime none runs jobs with the image's ansible-runner.
+  image:
+    repository: ghcr.io/dhc-ch/shevek-all-in-one
+    # Defaults to image.tag, then to the chart's appVersion.
+    tag: ""
   # Requests only: its capacity comes from the node it runs on, whatever its
   # limits, so a memory limit below the node's can get its jobs killed.
   resources:

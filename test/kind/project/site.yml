@@ -1,0 +1,14 @@
+# Loads only if the job pod installed the project's role and collection:
+# Ansible resolves both even for tasks it skips.
+- hosts: all
+  gather_facts: false
+  tasks:
+    - ansible.builtin.import_role:
+        name: geerlingguy.pip
+      when: false
+    - ansible.posix.sysctl:
+        name: vm.swappiness
+        value: "1"
+      when: false
+    - ansible.builtin.debug:
+        msg: "requirements found, {{ from_inventory }}"
