@@ -1,0 +1,17 @@
+# No paths here: gitleaks skips a listed file completely, new secrets included.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up keys and tokens the tests check are masked, encrypted or rendered"
+regexes = ['''MIIEvQ\\"IBADAN''', '''b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAAB\\n-----END''', '''strings\.Repeat\(strings\.Repeat\("b3BlbnNzaC1rZXktdjEAAAAA"''', '''00112233445566778899AABBCCDDEEFF''', '''tok-c0re-9f2a77''']
+regexTarget = "match"
+
+[[allowlists]]
+description = "Azurite's account key, the same in every Azurite install and published by Microsoft"
+regexes = ['''^Eby8vdM02xNOcqFlqUwJPLlm''']
+
+[[allowlists]]
+description = "The key fields' placeholders in the translations: the markers alone, no key"
+regexes = ['''^-----BEGIN OPENSSH PRIVATE KEY-----": "-----BEGIN OPENSSH PRIVATE KEY-----",''']
+regexTarget = "match"

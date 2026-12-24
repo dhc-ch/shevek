@@ -1,0 +1,114 @@
+name: Helm
+
+# The Helm chart in kind: install, a job in a container group, a collection's
+# docs read in a pod, upgrade to two replicas, backup and restore into a new
+# release. On pushes to main and PRs that change the chart, the image or what
+# container group and docs pods run (internal/agent, internal/hubdocs), and
+# from full.yml. compose.yml tests the image with
+# Compose.
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - deploy/docker-entrypoint.sh
+      - deploy/helm/**
+      - internal/agent/**
+      - internal/hubdocs/**
+      - internal/resources/hub_docs.go
+      - test/kind/**
+      - .github/workflows/helm.yml
+  pull_request:
+    paths:
+      - Dockerfile
+      - deploy/docker-entrypoint.sh
+      - deploy/helm/**
+      - internal/agent/**
+      - internal/hubdocs/**
+      - internal/resources/hub_docs.go
+      - test/kind/**
+      - .github/workflows/helm.yml
+  workflow_call:
+  workflow_dispatch:
+
+# The GITHUB_TOKEN reads the repository, nothing more, unless a job asks.
+permissions:
+  contents: read
+
+jobs:
+  # The Helm chart in kind: install, a job in a container group, upgrade
+  # (to two replicas, through the migration job), the job again.
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - name: lint
+        run: helm lint deploy/helm/awxnext && helm template awxnext deploy/helm/awxnext > /dev/null
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: awxnext
+      - name: image
+        run: |
+          docker build --target all-in-one -t awxnext:ci .
+          kind load docker-image awxnext:ci --name awxnext
+      - name: install
+        run: helm install awxnext deploy/helm/awxnext -f deploy/helm/ci/values.yaml --wait --timeout 10m
+      - name: by default a job gets a pod, without a Kubernetes token
+        run: |
+          kubectl port-forward svc/awxnext 8054:8052 > /tmp/port-forward-default.log 2>&1 &
+          export AWXNEXT_TEST_KIND_DEFAULT_URL=http://127.0.0.1:8054
+          export AWXNEXT_TEST_KIND_PASSWORD="$(kubectl get secret awxnext-secrets -o jsonpath='{.data.admin-password}' | base64 -d)"
+          go test -count=1 -v -run TestDefaultJobPodHasNoToken ./test/kind/
+          pkill -f "kubectl port-forward" || true
+      - name: job in a container group
+        run: |
+          kubectl port-forward svc/awxnext 8052:8052 > /tmp/port-forward.log 2>&1 &
+          export AWXNEXT_TEST_KIND_URL=http://127.0.0.1:8052
+          export AWXNEXT_TEST_KIND_PASSWORD="$(kubectl get secret awxnext-secrets -o jsonpath='{.data.admin-password}' | base64 -d)"
+          go test -count=1 -v ./test/kind/
+      - name: upgrade
+        run: helm upgrade awxnext deploy/helm/awxnext -f deploy/helm/ci/values.yaml --set replicaCount=2 --wait --timeout 10m
+      - name: job in a container group after the upgrade
+        run: |
+          pkill -f "kubectl port-forward" || true
+          kubectl rollout status deployment/awxnext --timeout 5m
+          kubectl port-forward svc/awxnext 8052:8052 > /tmp/port-forward.log 2>&1 &
+          export AWXNEXT_TEST_KIND_URL=http://127.0.0.1:8052
+          export AWXNEXT_TEST_KIND_PASSWORD="$(kubectl get secret awxnext-secrets -o jsonpath='{.data.admin-password}' | base64 -d)"
+          go test -count=1 -v ./test/kind/
+      # docs/operations.md, Backup and restore: into a new release.
+      - name: backup and restore into a new release
+        run: |
+          kubectl exec deploy/awxnext -- env AWXNEXT_BACKUP_PASSPHRASE=ci-backup awxnext backup -o - > /tmp/awxnext.tar.gz
+          gzip -t /tmp/awxnext.tar.gz
+          helm install awxnext deploy/helm/awxnext -f deploy/helm/ci/values.yaml -n restored --create-namespace \
+            --set replicaCount=0 --wait --timeout 10m
+          kubectl -n restored get deployment awxnext -o json | jq '{apiVersion: "v1", kind: "Pod",
+              metadata: {name: "awxnext-restore"}, spec: (.spec.template.spec | .restartPolicy = "Never"
+              | .containers[0] |= (.command = ["sleep", "infinity"] | del(.args, .readinessProbe, .livenessProbe)))}' |
+            kubectl -n restored apply -f -
+          kubectl -n restored wait --for=condition=Ready pod/awxnext-restore --timeout 5m
+          kubectl -n restored exec -i awxnext-restore -- env AWXNEXT_BACKUP_PASSPHRASE=ci-backup awxnext restore - < /tmp/awxnext.tar.gz
+          kubectl -n restored delete pod awxnext-restore
+          helm upgrade awxnext deploy/helm/awxnext -f deploy/helm/ci/values.yaml -n restored --reuse-values \
+            --set replicaCount=1 --wait --timeout 10m
+      - name: job of a restored template
+        run: |
+          pkill -f "kubectl port-forward" || true
+          kubectl -n restored rollout status deployment/awxnext --timeout 5m
+          kubectl -n restored port-forward svc/awxnext 8053:8052 > /tmp/port-forward-restored.log 2>&1 &
+          export AWXNEXT_TEST_KIND_RESTORED_URL=http://127.0.0.1:8053
+          export AWXNEXT_TEST_KIND_PASSWORD="$(kubectl -n restored get secret awxnext-secrets -o jsonpath='{.data.admin-password}' | base64 -d)"
+          go test -count=1 -v -run TestRestoredInstall ./test/kind/
+      - name: diagnostics
+        if: failure()
+        run: |
+          kubectl get pods,jobs,svc -A -o wide || true
+          kubectl describe pods || true
+          kubectl logs -l app.kubernetes.io/instance=awxnext --all-containers --prefix --tail 300 || true
+          kubectl -n restored describe pods || true
+          kubectl -n restored logs -l app.kubernetes.io/instance=awxnext --all-containers --prefix --tail 300 || true

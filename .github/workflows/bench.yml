@@ -1,0 +1,80 @@
+# awxnext against AWX 24.6.1 on the same runner: both in one kind cluster,
+# AWX from its operator, awxnext from the Helm chart, the jobs of both in
+# container group pods with the same execution environment. awxbench
+# measures one after the other; the table goes to the job summary
+# (docs/benchmarks.md has the published run).
+name: bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      hosts:
+        description: hosts in the listed inventory
+        default: "10000"
+      events:
+        description: events of the event job
+        default: "5000"
+      launches:
+        description: small jobs launched
+        default: "50"
+
+# The GITHUB_TOKEN reads the repository, nothing more, unless a job asks.
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: bench
+      - name: runner
+        run: |
+          {
+            echo "## Runner"
+            echo
+            echo "- $(nproc) CPUs, $(free -g | awk '/Mem:/ {print $2}') GiB of memory ($(lscpu | sed -n 's/^Model name: *//p'))"
+            echo
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/awx-in-kind
+      - name: awxnext (Helm chart)
+        run: |
+          docker build --target all-in-one -t awxnext:bench .
+          kind load docker-image awxnext:bench --name bench
+          helm install awxnext deploy/helm/awxnext --namespace awxnext --create-namespace \
+            --set image.repository=awxnext --set image.tag=bench --set image.pullPolicy=Never \
+            --set defaultExecutionEnvironment=quay.io/ansible/awx-ee:24.6.1 --wait --timeout 10m
+      - name: measure
+        run: |
+          go build -o /tmp/awxbench ./cmd/awxbench
+          kubectl -n awx port-forward svc/awx-service 8043:80 > /tmp/pf-awx.log 2>&1 &
+          kubectl -n awxnext port-forward svc/awxnext 8052:8052 > /tmp/pf-awxnext.log 2>&1 &
+          sleep 5
+          args="--hosts ${{ inputs.hosts }} --events ${{ inputs.events }} --launches ${{ inputs.launches }} --container-group --branch ${GITHUB_REF_NAME}"
+          AWXBENCH_PASSWORD="$(kubectl -n awx get secret awx-admin-password -o jsonpath='{.data.password}' | base64 -d)" \
+            /tmp/awxbench run --url http://127.0.0.1:8043 $args --out awx.json
+          AWXBENCH_PASSWORD="$(kubectl -n awxnext get secret awxnext-secrets -o jsonpath='{.data.admin-password}' | base64 -d)" \
+            /tmp/awxbench run --url http://127.0.0.1:8052 $args --out awxnext.json
+          {
+            echo "## Results"
+            echo
+            /tmp/awxbench table "AWX 24.6.1=awx.json" "awxnext=awxnext.json"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench
+          path: "*.json"
+      - name: diagnostics
+        if: failure()
+        run: |
+          kubectl get pods -A || true
+          kubectl -n awx logs deployment/awx-task --all-containers --tail 200 || true
+          kubectl -n awxnext logs deployment/awxnext --all-containers --tail 200 || true

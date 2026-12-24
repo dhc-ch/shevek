@@ -1,0 +1,13 @@
+# Tests of compat/run.py expected to fail, each with the issue that tracks it
+# (or why it is out of scope). A failure missing here, or a test listed here
+# that passes, fails the run: keep this list true.
+cli: {}
+collection:
+  "application": "out of scope: OAuth2 applications (ROADMAP, Proposed out of scope)"
+  "notification_template": "out of scope: Twilio, PagerDuty and IRC notifications (ROADMAP, Proposed out of scope); its email, Slack and webhook steps pass"
+eda: {}
+terraform:
+  "TestAccGroupResource": "not an awxnext gap: Terraform wraps the expected message across lines; awxnext returns AWX's text"
+  "TestAccHostResource": "not an awxnext gap: Terraform wraps the expected message across lines; awxnext returns AWX's text"
+  "TestAccHostResourceDeleteWithRetry": "by design (M1-16, #78): extra_vars sent to a template that does not prompt for them; passes with IGNORE_UNPROMPTED_LAUNCH_FIELDS"
+  "TestAccInventoryResource": "not an awxnext gap: Terraform wraps the expected message across lines; awxnext returns AWX's text"

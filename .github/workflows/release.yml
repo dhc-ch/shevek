@@ -1,0 +1,43 @@
+# On a version tag (v1.2.3): the images on ghcr.io, and the Helm chart as an
+# OCI artifact (oci://ghcr.io/<owner>/charts/awxnext).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    # Off until the rename is done (https://github.com/dhc-ch/shevek/issues/11).
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: images
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          stamp=(--build-arg "VERSION=$version" --build-arg "COMMIT=$GITHUB_SHA" --build-arg "BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)")
+          docker build "${stamp[@]}" -t "ghcr.io/$owner/awxnext:$version" -t "ghcr.io/$owner/awxnext:latest" .
+          docker build "${stamp[@]}" --target all-in-one -t "ghcr.io/$owner/awxnext-all-in-one:$version" -t "ghcr.io/$owner/awxnext-all-in-one:latest" .
+          for image in awxnext awxnext-all-in-one; do
+            docker push "ghcr.io/$owner/$image:$version"
+            docker push "ghcr.io/$owner/$image:latest"
+          done
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - name: chart
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
+          helm package deploy/helm/awxnext --version "$version" --app-version "$version"
+          helm push "awxnext-$version.tgz" "oci://ghcr.io/$owner/charts"

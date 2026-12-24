@@ -1,0 +1,51 @@
+name: Compatibility
+
+# AWX's own clients against awxnext (compat/run.py): the awx.awx collection's
+# integration targets, the awx CLI, the Terraform provider and the ansible.eda
+# collection's integration targets. From full.yml
+# (nightly, a job per suite) and on demand; the report is attached to the run
+# and shown in its summary.
+on:
+  workflow_call:
+    inputs:
+      suite:
+        type: string
+        required: false
+        default: ""
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "collection, cli, terraform or eda (empty: all)"
+        required: false
+        default: ""
+
+# The GITHUB_TOKEN reads the repository, nothing more, unless a job asks.
+permissions:
+  contents: read
+
+jobs:
+  compat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The Terraform provider's acceptance tests are Go tests.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: start a throwaway awxnext
+        run: docker compose -f compat/docker-compose.yml up -d --build --wait
+      - name: run the suites
+        run: uv run --script compat/run.py ${{ inputs.suite && format('--suite {0}', inputs.suite) || '' }}
+      - name: server log
+        if: always()
+        run: docker compose -f compat/docker-compose.yml logs --no-color awxnext > compat-report/awxnext.log 2>&1 || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: compat-report${{ inputs.suite && format('-{0}', inputs.suite) || '' }}
+          path: compat-report

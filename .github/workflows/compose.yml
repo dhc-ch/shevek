@@ -1,0 +1,62 @@
+name: Compose
+
+# The all-in-one image with Compose (deploy/compose): jobs run as job users of
+# their own (internal/jobexec), tested by test/isolation. On pushes to main and
+# PRs that change the image, the Compose file or the job helper, and from
+# full.yml. helm.yml tests the chart.
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - deploy/docker-entrypoint.sh
+      - deploy/compose/**
+      - internal/jobexec/**
+      - cmd/awxnext-jobexec/**
+      - test/isolation/**
+      - .github/workflows/compose.yml
+  pull_request:
+    paths:
+      - Dockerfile
+      - deploy/docker-entrypoint.sh
+      - deploy/compose/**
+      - internal/jobexec/**
+      - cmd/awxnext-jobexec/**
+      - test/isolation/**
+      - .github/workflows/compose.yml
+  workflow_call:
+  workflow_dispatch:
+
+# The GITHUB_TOKEN reads the repository, nothing more, unless a job asks.
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: start
+        working-directory: deploy/compose
+        env:
+          AWXNEXT_SECRET_KEY: ci-compose-secret-key
+          AWXNEXT_DB_PASSWORD: cicompose
+          AWXNEXT_ADMIN_PASSWORD: ci-compose-admin
+        run: docker compose up -d --build --wait
+      - name: jobs as job users
+        run: |
+          # The container can be healthy a moment before the server logs it.
+          for i in $(seq 30); do
+            docker compose -f deploy/compose/docker-compose.yml logs awxnext | grep "jobs run as job users" && break
+            if [ "$i" = 30 ]; then echo "the server never logged that jobs run as job users"; exit 1; fi
+            sleep 2
+          done
+          export AWXNEXT_TEST_ISOLATION_URL=http://127.0.0.1:8052 AWXNEXT_TEST_ISOLATION_PASSWORD=ci-compose-admin
+          go test -count=1 -v ./test/isolation/
+      - name: diagnostics
+        if: failure()
+        run: docker compose -f deploy/compose/docker-compose.yml logs --tail 300 || true
+
