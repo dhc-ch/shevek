@@ -34,7 +34,8 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /usr/local/bin/uv
 # image is next rebuilt (make vuln-images scans the image). PostgreSQL 16's
 # client tools (pg_dump, pg_restore) for shevek backup and restore, from the
 # PostgreSQL project's repository: Debian's are version 15. The key's download
-# retries: a dropped HTTP/2 stream failed full.yml's chart test (run 43817781351).
+# retries: a dropped HTTP/2 stream failed full.yml's chart test
+# (https://github.com/damhau/awxnext/actions/runs/43817781351).
 # gpg stays when gnupg goes: ansible-galaxy verifies collection signatures with
 # it in project syncs.
 RUN apt-get update \

@@ -31,7 +31,7 @@ holding [bench/playbooks](../bench/playbooks). Then it measures:
 ## Results
 
 [Run 41053494703](https://github.com/damhau/awxnext/actions/runs/41053494703), 2026-10-30, commit
-8a586b3:
+[8a586b3](https://github.com/damhau/awxnext/commit/8a586b3):
 
 | Measure | AWX 24.6.1 | Shevek |
 |---|---|---|

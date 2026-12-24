@@ -1489,7 +1489,7 @@ deleted. `import-awx` merges AWX's Default into it.
 creates none, and the guide says so.
 
 Closed on 2026-11-19, with its 11 tasks done, after green runs of
-`full.yml` and secubot on 0d4178b. secubot's one new finding was a false
+`full.yml` and secubot on [0d4178b](https://github.com/damhau/awxnext/commit/0d4178b). secubot's one new finding was a false
 positive. Its triage noted that an execution environment's image starting
 with `-` would be read as a `podman run` or `docker run` option: filed as
 [#190](https://github.com/damhau/awxnext/issues/190), with no milestone.
@@ -1566,9 +1566,9 @@ later runs that keep it, through the API and the UI's Notifications tabs,
 and the docs say what each means.
 
 Closed on 2026-11-19, with its 4 tasks done, after green runs of
-`full.yml` and secubot on bc45792. secubot selected no new finding.
-`full.yml`'s race job caught two test bugs on the way, fixed in 6355ea5 (an
-alert count changed by mistake in M11-02) and 531574e (an approval timeout
+`full.yml` and secubot on [bc45792](https://github.com/damhau/awxnext/commit/bc45792). secubot selected no new finding.
+`full.yml`'s race job caught two test bugs on the way, fixed in [6355ea5](https://github.com/damhau/awxnext/commit/6355ea5) (an
+alert count changed by mistake in M11-02) and [531574e](https://github.com/damhau/awxnext/commit/531574e) (an approval timeout
 left on). Microsoft has renamed M11-03's Teams template "Send webhook alerts
 to a channel"; the guide gives both names.
 
@@ -1744,7 +1744,7 @@ readable errors, a project clones with it, the credential test works, and
 the docs show the set-up.
 
 Closed on 2026-11-22, with its 8 tasks done, after green runs of `full.yml`
-and secubot on 57dfa30. secubot selected no new finding. M12-03's
+and secubot on [57dfa30](https://github.com/damhau/awxnext/commit/57dfa30). secubot selected no new finding. M12-03's
 `/api/mcp/discover/` keeps sessions, so with several replicas it needs
 session affinity on `Mcp-Session-Id`; the toolset URLs don't.
 
@@ -2235,14 +2235,14 @@ has the Portal section; and `tsc` and Vitest pass.
 
 ## M16 Hardening
 
-Fixes from a code review of `b1912ed` on 2026-11-22 (Decision 22). The
+Fixes from a code review of [`b1912ed`](https://github.com/damhau/awxnext/commit/b1912ed) on 2026-11-22 (Decision 22). The
 generic resource engine leaves security checks to per-resource hooks, so
 each check must be remembered on every resource and on every surface:
 output, filters, the activity stream, history, attach, copy and moves. Most
 of the review's serious findings are one hook or one surface forgotten.
 M16-01 to M16-10 fix each finding with a regression test, M16-11 makes the
 engine refuse a resource that forgets, and M16-12 reviews the commits that
-came after `b1912ed`. **Exit:** the review's critical and high findings, and
+came after [`b1912ed`](https://github.com/damhau/awxnext/commit/b1912ed). **Exit:** the review's critical and high findings, and
 the medium ones that share their fix (SEC-08, SEC-09), are fixed and tested;
 the engine enforces sensitive fields, child permissions and the move check;
 and the later commits are reviewed the same way.
@@ -2389,7 +2389,7 @@ that lost it.
 **Done when:** the registry tests pass on every resource and fail on a test
 resource that forgets each rule, and M16-01 to M16-08 hold through them.
 
-### M16-12 Review the commits after `b1912ed`
+### M16-12 Review the commits after [`b1912ed`](https://github.com/damhau/awxnext/commit/b1912ed)
 **Labels:** security, api · **Size:** M · [#211](https://github.com/damhau/awxnext/issues/211)
 
 The review stopped at M12-08. damhau/awxnext#148, damhau/awxnext#194, damhau/awxnext#151, damhau/awxnext#195, damhau/awxnext#196 and damhau/awxnext#150 (the MCP
@@ -2633,7 +2633,7 @@ Taken on 2026-11-18:
     and M15-08, and M15-02, M15-03, M15-06, M15-09 and M15-10 (damhau/awxnext#180 to
     damhau/awxnext#184) are added.
 
-22. A code review of `b1912ed` on 2026-11-22 found 1 critical and 6 high
+22. A code review of [`b1912ed`](https://github.com/damhau/awxnext/commit/b1912ed) on 2026-11-22 found 1 critical and 6 high
     security findings, most of them a check that one resource or one
     surface of the generic engine forgets. They become M16, with the medium
     findings that share their fix, as public issues, as M9-06 was (damhau/awxnext#120).
