@@ -2485,7 +2485,7 @@ Taken on 2026-11-01:
     checks the right to add a credential type: any signed-in user may create
     a personal credential, so "the right to create a credential" would have
     refused no one. Others test a saved credential at `credentials/N/test/`.
-14. `main` has no branch protection: M9-03 (damhau/awxnext#106) is dropped. Its two
+14. In awxnext, `main` had no branch protection: M9-03 (damhau/awxnext#106) was dropped. Its two
     rulesets were created, then removed by the owner the same day, along
     with CODEOWNERS, which nothing enforces without them. Shevek is
     personal code, and secubot's PRs, then opened with the workflow's

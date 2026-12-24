@@ -68,7 +68,8 @@ CI and the browser:
     every PR: the short suite and the UI. Publishing the image and the chart is off until the
     rename to Shevek is done (https://github.com/dhc-ch/shevek/issues/11). A push here deploys
     nothing.
-  - `helm.yml` (the chart in kind) runs when the chart, the Dockerfile or the agent change;
+  - `helm.yml` (the chart in kind) runs when the chart, the Dockerfile, the agent or the
+    Ansible runner change;
     `compose.yml` (the image with Compose) when Compose, the Dockerfile or the job helper do.
 - **Security scanning** (docs/operations.md, "Security scanning"): nothing fails CI on a known
   vulnerability. `secfix.yml` runs secubot: Trivy, govulncheck, gosec and Semgrep, then Claude
@@ -114,8 +115,9 @@ CI and the browser:
 ## Git
 
 - Commit on `main`, with no Claude or co-author trailers.
-- `main` has no branch protection: pushes, the owner's and Claude Code's, go straight to it,
-  and each green push deploys. Dependabot opens PRs.
+- A ruleset on `main` requires a PR and green checks, which administrators bypass: pushes, the
+  owner's and Claude Code's, go straight to it. Dependabot opens PRs. Another ruleset keeps
+  version tags to administrators.
 - Stage explicit paths, never `git add -A`. The dotfiles at the root (`.bashrc`, `.claude/`,
   `.idea`, `.mcp.json`, `.playwright-mcp/`...) are not part of the project; `.gitignore` lists
   them.

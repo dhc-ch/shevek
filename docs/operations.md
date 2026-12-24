@@ -4117,9 +4117,10 @@ Dockerfile's base images ([dependabot.yml](../.github/dependabot.yml)):
   hand. Dependabot's alerts still report the UI's vulnerabilities. When the only fix is a
   major version, secubot may propose it as a draft PR, and the owner decides.
 
-CI runs on each PR, whatever it changes, and the owner reviews and merges them. `main` has no
-branch protection: the owner's pushes go straight to it, and nothing but the owner's review
-stands between a PR and `main`. The PRs carry the `dependencies` label.
+CI runs on each PR, whatever it changes, and the owner reviews and merges them. A ruleset on
+`main` requires a PR whose checks pass, and refuses force pushes and deletion; the repository's
+administrators bypass it, so the owner's pushes go straight to `main`. The PRs carry the
+`dependencies` label.
 
 The Dockerfile's base images keep floating tags (`golang:1.26`, `node:22`,
 `python:3.14-slim-bookworm`, `debian:bookworm-slim`), not digests. Each build
