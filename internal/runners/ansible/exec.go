@@ -366,6 +366,9 @@ func (r *Run) Execute(ctx context.Context, app *api.App, out *jobs.Output) (oc *
 				out.Emit(ev)
 			}
 		})
+		// ansible-runner can write after its eof message, and a remote worker
+		// ends only once its output is read.
+		io.Copy(io.Discard, w.Stdout())
 	}()
 	var perr error
 	select {

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -93,6 +94,49 @@ func TestRemoteAgent(t *testing.T) {
 	cancel()
 	<-stopped
 	waitInstance(t, a, inst, "unavailable")
+}
+
+// A remote worker that writes after ansible-runner's last message still ends,
+// and Ansible's own output is not sent twice.
+func TestRemoteInventoryUpdate(t *testing.T) {
+	f := newJobFixture(t)
+	a := f.a
+	runner := filepath.Join(t.TempDir(), "runner")
+	if err := os.WriteFile(runner, []byte("#!/bin/sh\nansible-runner \"$@\"\nrc=$?\necho after the last message\nexit $rc\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	inst := must(t, a.post("instances/", map[string]any{"hostname": uniq("exec"), "node_type": "execution"}), 201).id()
+	tok := must(t, a.post(fmt.Sprintf("instances/%d/agent_token/", inst), nil), 201).Body["token"].(string)
+	ig := must(t, a.post("instance_groups/", map[string]any{"name": uniq("remote")}), 201).id()
+	must(t, a.post(fmt.Sprintf("instance_groups/%d/instances/", ig), map[string]any{"id": inst}), 204)
+	ctx, cancel := context.WithCancel(context.Background())
+	stopped := make(chan struct{})
+	go func() {
+		agent.RunAgent(ctx, agent.Config{URL: srv.URL, Token: tok, Runtime: "none", RunnerCommand: runner, WorkDir: t.TempDir(), Capacity: 10, Version: "test"})
+		close(stopped)
+	}()
+	defer func() { cancel(); <-stopped }()
+	waitInstance(t, a, inst, "ready")
+
+	f.project = must(t, a.post("projects/", map[string]any{"name": uniq("inv"), "organization": f.org, "scm_type": "git",
+		"scm_url": gitRepo(t, map[string]string{"hosts.yml": "all:\n  hosts:\n    remote-host:\n"})}), 201).id()
+	f.waitProject(t)
+	inv := must(t, a.post("inventories/", map[string]any{"name": uniq("inv"), "organization": f.org}), 201).id()
+	must(t, a.post(fmt.Sprintf("inventories/%d/instance_groups/", inv), map[string]any{"id": ig}), 204)
+	src := must(t, a.post("inventory_sources/", map[string]any{"name": "s", "inventory": inv, "source": "scm", "source_project": f.project,
+		"source_path": "hosts.yml", "verbosity": 1}), 201).id()
+	path := fmt.Sprintf("inventory_updates/%d/", must(t, a.post(fmt.Sprintf("inventory_sources/%d/update/", src), nil), 202).id())
+	r := waitJobFor(t, a, path, time.Minute)
+	stdout := string(a.get(path + "stdout/?format=txt").Raw)
+	if r.Body["status"] != "successful" {
+		t.Fatalf("inventory update: %v %v\n%s", r.Body["status"], r.Body["job_explanation"], stdout)
+	}
+	if n := strings.Count(stdout, "ansible-inventory [core"); n != 1 {
+		t.Errorf("Ansible's version line is there %d times, want once:\n%s", n, stdout)
+	}
+	if r := a.get(fmt.Sprintf("inventories/%d/hosts/?name=remote-host", inv)); r.count() != 1 {
+		t.Errorf("imported hosts: %s", r.Raw)
+	}
 }
 
 // fakeKube is a minimal Kubernetes API that "runs" job pods by starting the shim locally.

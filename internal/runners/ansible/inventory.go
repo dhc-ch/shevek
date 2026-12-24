@@ -249,7 +249,7 @@ func runInventoryUpdate(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 	if err := run.WriteJSON("env/envvars", env); err != nil {
 		return jobs.Result{Status: "error", Explanation: err.Error()}
 	}
-	run.WriteJSON("env/settings", map[string]any{"suppress_ansible_output": false, "suppress_output_file": true, "pexpect_timeout": 10})
+	run.WriteJSON("env/settings", map[string]any{"suppress_ansible_output": true, "suppress_output_file": true, "pexpect_timeout": 10})
 
 	outFile := run.Path(fmt.Sprintf("artifacts/%d/output.json", id))
 	args := []string{"--list", "--export", "--output", outFile}

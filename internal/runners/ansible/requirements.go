@@ -249,7 +249,7 @@ func InstallRequirements(ctx context.Context, app *api.App, out *jobs.Output, ro
 	if err := run.WriteJSON("env/envvars", env); err != nil {
 		return nil, err
 	}
-	run.WriteJSON("env/settings", map[string]any{"suppress_ansible_output": false, "suppress_output_file": true})
+	run.WriteJSON("env/settings", map[string]any{"suppress_ansible_output": true, "suppress_output_file": true})
 	run.Kwargs = map[string]any{"ident": ident, "binary": "sh", "cmdline": ShellQuote([]string{"-c", strings.Join(script, "\n")})}
 	if err := setImage(ctx, app, run, row); err != nil {
 		return nil, err
