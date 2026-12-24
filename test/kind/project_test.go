@@ -26,7 +26,7 @@ func TestProjectWithRequirements(t *testing.T) {
 		t.Fatalf("organization Default: %s", raw)
 	}
 	org := results[0].(map[string]any)["id"]
-	name := "kind-requirements-" + fmt.Sprint(time.Now().UnixNano())
+	name := "requirements-" + fmt.Sprint(time.Now().UnixNano())
 	project := a.create("projects/", map[string]any{"name": name, "organization": org, "scm_type": "git", "scm_url": "file://" + repo})
 	for deadline := time.Now().Add(2 * time.Minute); ; time.Sleep(time.Second) {
 		_, p, _ := a.call("GET", fmt.Sprintf("projects/%d/", project), nil)
