@@ -1,4 +1,4 @@
-// Package backup is awxnext backup and awxnext restore: a gzip'd tar of a
+// Package backup is shevek backup and shevek restore: a gzip'd tar of a
 // manifest, the database (pg_dump's custom format) and, with a passphrase,
 // the escrow of the data keys encrypted with it.
 package backup
@@ -23,12 +23,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/scrypt"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/config"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/resources"
-	"github.com/damhau/awxnext/internal/server"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/config"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/dhc-ch/shevek/internal/server"
 )
 
 // Manifest describes a backup.
@@ -48,8 +48,8 @@ type Manifest struct {
 
 const format = 1
 
-// tool returns the path of pg_dump or pg_restore: AWXNEXT_PG_DUMP or
-// AWXNEXT_PG_RESTORE, else the PATH.
+// tool returns the path of pg_dump or pg_restore: SHEVEK_PG_DUMP or
+// SHEVEK_PG_RESTORE, else the PATH.
 func tool(name, env string) (string, error) {
 	if p := os.Getenv(env); p != "" {
 		return p, nil
@@ -66,7 +66,7 @@ func tool(name, env string) (string, error) {
 func pgCommand(ctx context.Context, bin, dbURL string, args ...string) (*exec.Cmd, error) {
 	u, err := url.Parse(dbURL)
 	if err != nil {
-		return nil, fmt.Errorf("AWXNEXT_DATABASE_URL: %w", err)
+		return nil, fmt.Errorf("SHEVEK_DATABASE_URL: %w", err)
 	}
 	env := os.Environ()
 	if u.User != nil {
@@ -84,14 +84,14 @@ func pgCommand(ctx context.Context, bin, dbURL string, args ...string) (*exec.Cm
 // the data keys' escrow goes in, encrypted with it: the backup then
 // restores under another master key.
 func Backup(ctx context.Context, app *api.App, w io.Writer, passphrase string) (*Manifest, error) {
-	bin, err := tool("pg_dump", "AWXNEXT_PG_DUMP")
+	bin, err := tool("pg_dump", "SHEVEK_PG_DUMP")
 	if err != nil {
 		return nil, err
 	}
 	m := &Manifest{Format: format, Version: api.ProductVersion, Created: time.Now().UTC(), InstallUUID: app.Settings.String(ctx, "INSTALL_UUID"),
 		Keys: passphrase != "", Config: settingsToRestore(app.Cfg)}
 	app.DB.QueryRow(ctx, "SELECT max(version) FROM schema_migrations").Scan(&m.Migration)
-	dir, err := os.MkdirTemp("", "awxnext-backup-")
+	dir, err := os.MkdirTemp("", "shevek-backup-")
 	if err != nil {
 		return nil, err
 	}
@@ -171,12 +171,12 @@ func Backup(ctx context.Context, app *api.App, w io.Writer, passphrase string) (
 // settingsToRestore is the configuration a restored install needs the
 // same, or knowingly not: everything but the secrets.
 func settingsToRestore(c *config.Config) map[string]string {
-	kms := os.Getenv("AWXNEXT_KMS")
+	kms := os.Getenv("SHEVEK_KMS")
 	if kms == "" {
 		kms = "local"
 	}
-	return map[string]string{"AWXNEXT_KMS": kms, "AWXNEXT_BASE_URL": c.BaseURL, "AWXNEXT_PROJECTS_ROOT": c.ProjectsRoot, "AWXNEXT_JOBS_ROOT": c.JobsRoot,
-		"AWXNEXT_CONTAINER_RUNTIME": c.ContainerRuntime, "AWXNEXT_DEFAULT_EE_IMAGE": c.DefaultEEImage}
+	return map[string]string{"SHEVEK_KMS": kms, "SHEVEK_BASE_URL": c.BaseURL, "SHEVEK_PROJECTS_ROOT": c.ProjectsRoot, "SHEVEK_JOBS_ROOT": c.JobsRoot,
+		"SHEVEK_CONTAINER_RUNTIME": c.ContainerRuntime, "SHEVEK_DEFAULT_EE_IMAGE": c.DefaultEEImage}
 }
 
 // The escrow is sealed with AES-256-GCM under a key scrypt derives from the
@@ -190,7 +190,7 @@ func seal(passphrase string, plain []byte) ([]byte, error) {
 	}
 	nonce := make([]byte, gcm.NonceSize())
 	rand.Read(nonce)
-	return append(append(salt, nonce...), gcm.Seal(nil, nonce, plain, []byte("awxnext-backup-keys"))...), nil
+	return append(append(salt, nonce...), gcm.Seal(nil, nonce, plain, []byte("shevek-backup-keys"))...), nil
 }
 
 func open(passphrase string, sealed []byte) ([]byte, error) {
@@ -201,7 +201,7 @@ func open(passphrase string, sealed []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	plain, err := gcm.Open(nil, sealed[16:16+gcm.NonceSize()], sealed[16+gcm.NonceSize():], []byte("awxnext-backup-keys"))
+	plain, err := gcm.Open(nil, sealed[16:16+gcm.NonceSize()], sealed[16+gcm.NonceSize():], []byte("shevek-backup-keys"))
 	if err != nil {
 		return nil, errors.New("wrong passphrase for the backup's key escrow")
 	}
@@ -220,7 +220,7 @@ func passphraseCipher(passphrase string, salt []byte) (cipher.AEAD, error) {
 	return cipher.NewGCM(block)
 }
 
-// RestoreOptions are awxnext restore's.
+// RestoreOptions are shevek restore's.
 type RestoreOptions struct {
 	Passphrase string
 	// Log reports progress.
@@ -235,11 +235,11 @@ func Restore(ctx context.Context, cfg *config.Config, r io.Reader, opt RestoreOp
 	if opt.Log == nil {
 		opt.Log = func(string, ...any) {}
 	}
-	bin, err := tool("pg_restore", "AWXNEXT_PG_RESTORE")
+	bin, err := tool("pg_restore", "SHEVEK_PG_RESTORE")
 	if err != nil {
 		return nil, err
 	}
-	dir, err := os.MkdirTemp("", "awxnext-restore-")
+	dir, err := os.MkdirTemp("", "shevek-restore-")
 	if err != nil {
 		return nil, err
 	}
@@ -360,7 +360,7 @@ func rebuildCheckouts(ctx context.Context, app *api.App) (int, error) {
 func unpack(r io.Reader, dir string) (*Manifest, map[string]string, error) {
 	zr, err := gzip.NewReader(r)
 	if err != nil {
-		return nil, nil, fmt.Errorf("not an awxnext backup: %w", err)
+		return nil, nil, fmt.Errorf("not a Shevek backup: %w", err)
 	}
 	tr := tar.NewReader(zr)
 	files := map[string]string{}
@@ -394,7 +394,7 @@ func unpack(r io.Reader, dir string) (*Manifest, map[string]string, error) {
 		}
 	}
 	if m == nil {
-		return nil, nil, errors.New("not an awxnext backup: no manifest")
+		return nil, nil, errors.New("not a Shevek backup: no manifest")
 	}
 	return m, files, nil
 }

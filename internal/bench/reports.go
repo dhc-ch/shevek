@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ReportsOptions sizes awxnext's report history. The rows go straight into
+// ReportsOptions sizes Shevek's report history. The rows go straight into
 // report_runs and report_host_days: running a million jobs to fill them
 // would measure the job runner, not the reports.
 type ReportsOptions struct {

@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/rules"
+	"github.com/dhc-ch/shevek/internal/rules"
 )
 
 func readJSON(t *testing.T, path string, v any) {

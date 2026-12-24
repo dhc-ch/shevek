@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/metrics"
-	"github.com/damhau/awxnext/internal/tracing"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/metrics"
+	"github.com/dhc-ch/shevek/internal/tracing"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -111,7 +111,7 @@ func (m *Manager) dispatchPending(ctx context.Context) error {
 		}
 		assigned = assigned || ok
 	}
-	// AWX's task and dependency manager metrics; awxnext computes
+	// AWX's task and dependency manager metrics; Shevek computes
 	// dependencies in the same pass.
 	now := float64(time.Now().UnixNano()) / 1e9
 	for k, v := range map[string]float64{"task_manager_get_tasks_seconds": getSecs, "task_manager_pending_processed": float64(len(ids)),

@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/hubdocs"
-	"github.com/damhau/awxnext/internal/runnercmd"
+	"github.com/dhc-ch/shevek/internal/hubdocs"
+	"github.com/dhc-ch/shevek/internal/runnercmd"
 )
 
 // The container group shim (and remote agents) run the worker with the

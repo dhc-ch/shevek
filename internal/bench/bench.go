@@ -1,4 +1,4 @@
-// Package bench measures an AWX-compatible API (awxnext, or AWX itself)
+// Package bench measures an AWX-compatible API (Shevek, or AWX itself)
 // through its public API only, so both run the same steps: event ingestion
 // (a job looping over many items), list latency at scale (an inventory of
 // many hosts) and launch throughput (many small jobs at once).
@@ -38,7 +38,7 @@ type Options struct {
 	// ProjectURL and ProjectBranch hold bench/playbooks.
 	ProjectURL, ProjectBranch string
 	// ContainerGroup runs the jobs in a container group the run creates
-	// (pods with the EE image), on AWX as on awxnext.
+	// (pods with the EE image), on AWX as on Shevek.
 	ContainerGroup bool
 	// Timeout bounds each wait.
 	Timeout time.Duration
@@ -426,7 +426,7 @@ func Markdown(results []*Result, names []string) string {
 		}
 		b.WriteString("\n")
 	}
-	// awxnext answers with the AWX version its API follows.
+	// Shevek answers with the AWX version its API follows.
 	row("API version (ping)", func(r *Result) string { return r.Version })
 	row("Event ingestion (events/s)", func(r *Result) string {
 		return fmt.Sprintf("%.0f (%d events in %.1f s)", r.EventsPerSecond, r.Events, r.EventSeconds)

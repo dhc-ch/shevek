@@ -20,8 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/rbac"
 )
 
 // Publishing to the hub (roadmap M13-02): uploads on Galaxy's v3 API land

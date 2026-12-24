@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/eventstreams"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // Sources of a fake collection, test.fake: burst puts count events (with
@@ -76,9 +76,9 @@ func requireConnectors(t *testing.T, extra ...string) {
 
 // requireEDA: the test runs ansible.eda's plugins (slow). The collection
 // is looked for on ANSIBLE_COLLECTIONS_PATH, then in
-// ~/.cache/awxnext/collections (ansible-galaxy collection install
-// ansible.eda -p ~/.cache/awxnext/collections), and its Python is
-// AWXNEXT_TEST_EDA_PYTHON or python3, which must import modules. Without
+// ~/.cache/shevek/collections (ansible-galaxy collection install
+// ansible.eda -p ~/.cache/shevek/collections), and its Python is
+// SHEVEK_TEST_EDA_PYTHON or python3, which must import modules. Without
 // them the test skips, or fails where the setup is required (edaRequired).
 func requireEDA(t *testing.T, modules ...string) string {
 	t.Helper()
@@ -88,7 +88,7 @@ func requireEDA(t *testing.T, modules ...string) string {
 		missing = t.Fatalf
 	}
 	home, _ := os.UserHomeDir()
-	paths := append(filepath.SplitList(os.Getenv("ANSIBLE_COLLECTIONS_PATH")), filepath.Join(home, ".cache", "awxnext", "collections"))
+	paths := append(filepath.SplitList(os.Getenv("ANSIBLE_COLLECTIONS_PATH")), filepath.Join(home, ".cache", "shevek", "collections"))
 	for _, p := range paths {
 		if _, err := os.Stat(filepath.Join(p, "ansible_collections", "ansible", "eda", "extensions", "eda", "plugins", "event_source", "range.py")); err == nil {
 			py := edaPython()
@@ -104,13 +104,13 @@ func requireEDA(t *testing.T, modules ...string) string {
 	return ""
 }
 
-// edaRequired: full.yml sets AWXNEXT_TEST_KAFKA_BOOTSTRAP and installs
+// edaRequired: full.yml sets SHEVEK_TEST_KAFKA_BOOTSTRAP and installs
 // ansible.eda with its sources' packages, so there a missing piece is a
 // broken setup, not a reason to skip.
-func edaRequired() bool { return os.Getenv("AWXNEXT_TEST_KAFKA_BOOTSTRAP") != "" }
+func edaRequired() bool { return os.Getenv("SHEVEK_TEST_KAFKA_BOOTSTRAP") != "" }
 
 func edaPython() string {
-	if py := os.Getenv("AWXNEXT_TEST_EDA_PYTHON"); py != "" {
+	if py := os.Getenv("SHEVEK_TEST_EDA_PYTHON"); py != "" {
 		return py
 	}
 	return "python3"
@@ -318,7 +318,7 @@ func TestEventConnectorRuns(t *testing.T) {
 		!strings.Contains(runs[0]["log"].(string), "starting test.fake.burst") {
 		t.Fatalf("runs: %v", runs)
 	}
-	if log := runs[0]["log"].(string); strings.Contains(log, "hunter2") || strings.Contains(log, "CERT") || strings.Contains(log, "awxnext-status") {
+	if log := runs[0]["log"].(string); strings.Contains(log, "hunter2") || strings.Contains(log, "CERT") || strings.Contains(log, "shevek-status") {
 		t.Fatalf("the log shows a secret or a status line:\n%s", log)
 	}
 
@@ -364,7 +364,7 @@ func TestEventConnectorRuns(t *testing.T) {
 	})
 }
 
-// While awxnext does not take its events, a connector keeps them, and
+// While Shevek does not take its events, a connector keeps them, and
 // posts each once when it does again.
 func TestEventConnectorBuffers(t *testing.T) {
 	requireConnectors(t)
@@ -542,7 +542,7 @@ func TestEventConnectorPod(t *testing.T) {
 		meta := pod["metadata"].(map[string]any)
 		worker := pod["spec"].(map[string]any)["containers"].([]any)[0].(map[string]any)
 		b, _ := json.Marshal(worker["env"])
-		if !strings.HasPrefix(name, fmt.Sprintf("event-connector-%d-", id)) || meta["labels"].(map[string]any)["awxnext-event-connector-id"] != fmt.Sprint(id) ||
+		if !strings.HasPrefix(name, fmt.Sprintf("event-connector-%d-", id)) || meta["labels"].(map[string]any)["shevek-event-connector-id"] != fmt.Sprint(id) ||
 			worker["image"] != "quay.io/ansible/ansible-rulebook:v1.3.2" || strings.Contains(string(b), `"HOME"`) {
 			t.Fatalf("pod %s: %v", name, pod)
 		}
@@ -579,15 +579,15 @@ func TestEventConnectorEDA(t *testing.T) {
 }
 
 // ansible.eda's Kafka source against a broker: full.yml starts one and sets
-// AWXNEXT_TEST_KAFKA_BOOTSTRAP (host:port).
+// SHEVEK_TEST_KAFKA_BOOTSTRAP (host:port).
 func TestEventConnectorKafka(t *testing.T) {
-	bootstrap := os.Getenv("AWXNEXT_TEST_KAFKA_BOOTSTRAP")
+	bootstrap := os.Getenv("SHEVEK_TEST_KAFKA_BOOTSTRAP")
 	if bootstrap == "" {
-		t.Skip("AWXNEXT_TEST_KAFKA_BOOTSTRAP is not set")
+		t.Skip("SHEVEK_TEST_KAFKA_BOOTSTRAP is not set")
 	}
 	py := requireEDA(t, "aiokafka", "aiohttp", "fastavro")
 	host, port, _ := strings.Cut(bootstrap, ":")
-	topic := uniq("awxnext-connector")
+	topic := uniq("shevek-connector")
 	// The messages go first: the source then reads the topic from its
 	// start, and its offsets give the events their ids.
 	produce := `import asyncio, json, sys

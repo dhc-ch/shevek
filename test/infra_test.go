@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/server"
+	"github.com/dhc-ch/shevek/internal/server"
 )
 
 func TestExecutionEnvironments(t *testing.T) {

@@ -149,7 +149,7 @@ describe('the settings layout', () => {
   })
 
   it('puts every jobs setting in a section named for its purpose', () => {
-    // The API's 42 jobs settings; the last four have no effect in awxnext.
+    // The API's 42 jobs settings; the last four have no effect in Shevek.
     const jobs = [
       ...['AD_HOC_COMMANDS', 'ALLOW_ANSIBLE_VARS_AT_LAUNCH', 'ALLOW_JINJA_IN_EXTRA_VARS', 'ANSIBLE_FACT_CACHE_TIMEOUT', 'AWX_ANSIBLE_CALLBACK_PLUGINS', 'AWX_COLLECTIONS_ENABLED'],
       ...['CREDENTIAL_LOOKUP_ALLOWED_LOCAL_ADDRESSES', 'CREDENTIAL_LOOKUP_SERVER_IDENTITY_HOSTS', 'INVENTORY_SOURCE_ALLOWED_LOCAL_ADDRESSES'],
@@ -195,7 +195,7 @@ describe('the settings layout', () => {
   })
 
   it('knows the settings that have no effect from their help', () => {
-    expect(hasNoEffect('No effect in awxnext: it has no Pendo integration.')).toBe(true)
+    expect(hasNoEffect('No effect in Shevek: it has no Pendo integration.')).toBe(true)
     expect(hasNoEffect('Maximum number of forks.')).toBe(false)
     expect(hasNoEffect(undefined)).toBe(false)
   })
@@ -235,7 +235,7 @@ describe('searching the settings', () => {
     DISABLE_LOCAL_AUTH: { label: 'Disable the built-in authentication system', category_slug: 'authentication' },
     SESSION_COOKIE_AGE: { label: 'Idle Time Force Log Out', category_slug: 'authentication' },
     AWX_UNPLACED_THING: { label: 'Délai of something', help_text: 'Waits for the timeout.', category_slug: 'jobs' },
-    AWX_OLD_TIMEOUT: { label: 'Old timeout', help_text: 'No effect in awxnext: jobs run elsewhere.', category_slug: 'jobs' },
+    AWX_OLD_TIMEOUT: { label: 'Old timeout', help_text: 'No effect in Shevek: jobs run elsewhere.', category_slug: 'jobs' },
   }
   const none = (k: string) => hasNoEffect(info[k]?.help_text)
   const keys = (q: string) => searchSettings(q, info, none).map((f) => `${f.key}:${f.by}`)

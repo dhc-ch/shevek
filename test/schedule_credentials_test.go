@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // Credentials saved as a schedule's prompt (roadmap M7-06, the schedule

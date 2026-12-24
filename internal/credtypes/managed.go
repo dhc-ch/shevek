@@ -254,16 +254,16 @@ var Managed = []Def{
 		"env":  map[string]any{"TF_BACKEND_CONFIG_FILE": "{{tower.filename.backend}}", "GOOGLE_BACKEND_CREDENTIALS": "{{tower.filename.gce_credentials}}"},
 	}},
 
-	// awxnext's own: rvav's API, which rvav inventory sources read (in code,
+	// Shevek's own: rvav's API, which rvav inventory sources read (in code,
 	// with no execution environment). Not in AWX.
 	{Namespace: "rvav", Name: "rvav", Kind: "cloud", Description: "rvav's API, for rvav inventory sources.", Inputs: inputs([]field{
-		str("url", "rvav URL", "help_text", "The address awxnext reaches rvav at, such as https://rvav.example.com."),
+		str("url", "rvav URL", "help_text", "The address Shevek reaches rvav at, such as https://rvav.example.com."),
 		str("token", "Inventory token", "secret", true, "help_text", "A token of inventory scope, from rvav's Administration, AWX, Inventory token."),
 		boolean("verify_ssl", "Verify SSL", "default", true),
 		str("ssl_ca_cert", "Certificate Authority data", "multiline", true, "help_text", "The CA that signed rvav's certificate, in PEM, when the system's CAs don't include it."),
 	}, []string{"url", "token"})},
 
-	// awxnext's own: what senders authenticate to an event stream with (M14).
+	// Shevek's own: what senders authenticate to an event stream with (M14).
 	// Not in AWX; EDA has types of the same names and inputs.
 	{Namespace: "event_stream_hmac", Name: "HMAC Event Stream", Kind: "token", Description: "Senders sign each event's body with a shared secret.", Inputs: inputs([]field{
 		str("secret", "HMAC Secret", "secret", true),
@@ -286,7 +286,7 @@ var Managed = []Def{
 		str("username", "Username"),
 		str("password", "Password", "secret", true),
 	}, []string{"username", "password"})},
-	{Namespace: "event_stream_mtls", Name: "mTLS Event Stream", Kind: "token", Description: "Senders present a client certificate to the proxy in front of awxnext, which passes it on.", Inputs: inputs([]field{
+	{Namespace: "event_stream_mtls", Name: "mTLS Event Stream", Kind: "token", Description: "Senders present a client certificate to the proxy in front of Shevek, which passes it on.", Inputs: inputs([]field{
 		str("ca_certificate", "CA Certificate", "multiline", true, "help_text", "The CA, in PEM, that signs the senders' certificates."),
 		str("subject", "Subject", "help_text", "The certificate's common name, a subject alternative name, or its whole subject. Empty: any certificate the CA signed."),
 	}, []string{"ca_certificate"})},
@@ -297,11 +297,11 @@ var Managed = []Def{
 		str("ca_certificate", "CA Certificate", "multiline", true, "help_text", "The CA, in PEM, of the issuer's certificate, when the system's CAs don't include it."),
 	}, []string{"issuer", "audience"})},
 
-	// awxnext's own, for EDA's API (M14-10): the database ansible-rulebook
+	// Shevek's own, for EDA's API (M14-10): the database ansible-rulebook
 	// keeps an activation's state in. Not in AWX; EDA has a type of the same
-	// name and inputs. awxnext keeps its rules' state in its own database.
+	// name and inputs. Shevek keeps its rules' state in its own database.
 	{Namespace: "eda_rule_engine", Name: "Event-Driven Ansible Rule Engine", Kind: "cloud",
-		Description: "The PostgreSQL database ansible-rulebook keeps an activation's state in, for EDA's API. awxnext keeps its rules' state in its own database and stores this credential only.",
+		Description: "The PostgreSQL database ansible-rulebook keeps an activation's state in, for EDA's API. Shevek keeps its rules' state in its own database and stores this credential only.",
 		Inputs: inputs([]field{
 			str("postgres_db_host", "Host"),
 			str("postgres_db_port", "Port", "default", "5432"),
@@ -311,18 +311,18 @@ var Managed = []Def{
 			choice("postgres_sslmode", "SSL Mode", "choices", []any{"disable", "allow", "prefer", "require", "verify-ca", "verify-full"}, "default", "prefer"),
 		}, []string{"postgres_db_host", "postgres_db_port", "postgres_db_name", "postgres_db_user"})},
 
-	// awxnext's own, for choice sources (M15-02): how awxnext authenticates
+	// Shevek's own, for choice sources (M15-02): how Shevek authenticates
 	// to the JSON APIs that list a survey's choices. Not in AWX.
-	{Namespace: "http_api_token", Name: "HTTP API Token", Kind: "token", Description: "A token awxnext sends to a JSON API in a header, for choice sources.", Inputs: inputs([]field{
+	{Namespace: "http_api_token", Name: "HTTP API Token", Kind: "token", Description: "A token Shevek sends to a JSON API in a header, for choice sources.", Inputs: inputs([]field{
 		str("token", "Token", "secret", true),
 		str("header", "Header", "default", "Authorization", "help_text", "The header that carries the token."),
 		str("prefix", "Prefix", "default", "Bearer", "help_text", "What comes before the token in the header: Bearer, Token for NetBox, or nothing."),
 	}, []string{"token"})},
-	{Namespace: "http_api_basic", Name: "HTTP API Basic Authentication", Kind: "token", Description: "A username and password awxnext sends to a JSON API (HTTP Basic), for choice sources.", Inputs: inputs([]field{
+	{Namespace: "http_api_basic", Name: "HTTP API Basic Authentication", Kind: "token", Description: "A username and password Shevek sends to a JSON API (HTTP Basic), for choice sources.", Inputs: inputs([]field{
 		str("username", "Username"),
 		str("password", "Password", "secret", true),
 	}, []string{"username", "password"})},
-	{Namespace: "oauth2_client_credentials", Name: "OAuth 2.0 Client Credentials", Kind: "token", Description: "An OAuth 2.0 client awxnext gets a token for before calling a JSON API, such as Microsoft Graph, for choice sources.", Inputs: inputs([]field{
+	{Namespace: "oauth2_client_credentials", Name: "OAuth 2.0 Client Credentials", Kind: "token", Description: "An OAuth 2.0 client Shevek gets a token for before calling a JSON API, such as Microsoft Graph, for choice sources.", Inputs: inputs([]field{
 		str("token_url", "Token URL", "format", "url", "help_text", "Such as https://login.microsoftonline.com/<tenant>/oauth2/v2.0/token. Its host must be one choice sources may call."),
 		str("client_id", "Client ID"),
 		str("client_secret", "Client Secret", "secret", true),
@@ -355,7 +355,7 @@ var Managed = []Def{
 		str("tenant", "Tenant ID"),
 		choice("cloud_name", "Cloud Environment", "help_text", "Specify which azure cloud environment to use.", "choices", []any{"AzureCloud", "AzureGermanCloud", "AzureChinaCloud", "AzureUSGovernment"}, "default", "AzureCloud"),
 		// Unlike AWX, client, secret and tenant are optional: without them the
-		// lookup uses awxnext's own Azure identity.
+		// lookup uses Shevek's own Azure identity.
 	}, []string{"url", "secret_field"}, "metadata", []any{
 		str("secret_field", "Secret Name", "help_text", "The name of the secret to look up."),
 		str("secret_version", "Secret Version", "help_text", "Used to specify a specific secret version (if left empty, the latest version will be used)."),

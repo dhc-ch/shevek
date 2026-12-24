@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/importer"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/importer"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -234,7 +234,7 @@ func TestImportAWX(t *testing.T) {
 		a.delete("settings/ldap/")
 		a.patch("settings/authentication/", map[string]any{"SOCIAL_AUTH_TEAM_MAP": nil})
 	})
-	// The policies apply to awxnext's instances; AWX's own stay listed.
+	// The policies apply to Shevek's instances; AWX's own stay listed.
 	remote := must(t, a.get("instance_groups/?name=remote-"+org), 200).results()
 	if len(remote) != 1 || fmt.Sprint(remote[0]["policy_instance_list"]) != "[test-node awx-exec-1]" {
 		t.Errorf("imported group: %v", remote)
@@ -255,7 +255,7 @@ func TestImportAWX(t *testing.T) {
 		t.Fatalf("organization: %v", o)
 	}
 	orgID := int64(o[0]["id"].(float64))
-	// AWX has its own "Ansible Galaxy", as awxnext does: the two are one.
+	// AWX has its own "Ansible Galaxy", as Shevek does: the two are one.
 	galaxy := must(t, a.get(fmt.Sprintf("organizations/%d/galaxy_credentials/", orgID)), 200).results()
 	if len(galaxy) != 1 || galaxy[0]["name"] != "Ansible Galaxy" || galaxy[0]["managed"] != true {
 		t.Errorf("galaxy credentials: %v", galaxy)

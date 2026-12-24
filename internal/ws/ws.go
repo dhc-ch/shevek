@@ -15,10 +15,10 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/metrics"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/metrics"
 )
 
 // eventResources maps event group names to the job resource whose visibility gates them.
@@ -32,7 +32,7 @@ var eventResources = map[string]string{
 	"collection_sync_events":  "collection_syncs",
 }
 
-var wsConnections = metrics.Default.NewGauge("awxnext_websocket_connections", "Open /websocket/ connections on this node.")
+var wsConnections = metrics.Default.NewGauge("shevek_websocket_connections", "Open /websocket/ connections on this node.")
 
 // Install registers the websocket endpoint. hub returns the node's hub once jobs are started.
 func Install(app *api.App, hub func() *jobs.Hub) {

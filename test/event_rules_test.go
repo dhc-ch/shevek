@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/eventstreams"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 type testAlert struct {
@@ -27,7 +27,7 @@ func alertGroup(alerts ...testAlert) string {
 			"labels":      map[string]any{"alertname": a.name, "instance": a.instance, "severity": "critical"},
 			"annotations": map[string]any{"summary": a.name + " on " + a.instance}})
 	}
-	b, _ := json.Marshal(map[string]any{"version": "4", "groupKey": "{}:{}", "status": "firing", "receiver": "awxnext",
+	b, _ := json.Marshal(map[string]any{"version": "4", "groupKey": "{}:{}", "status": "firing", "receiver": "shevek",
 		"externalURL": "http://alertmanager:9093", "groupLabels": map[string]any{}, "commonLabels": map[string]any{}, "alerts": list})
 	return string(b)
 }

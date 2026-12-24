@@ -16,9 +16,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"golang.org/x/oauth2"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/settings"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/settings"
 )
 
 // OAuth2 social logins as python-social-auth's backends do them, with AWX's
@@ -97,7 +97,7 @@ func githubJSON(ctx context.Context, client *http.Client, u, token string, out a
 	}
 	req.Header.Set("Authorization", "token "+token)
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "awxnext")
+	req.Header.Set("User-Agent", "shevek")
 	res, err := client.Do(req)
 	if err != nil {
 		return 0, err

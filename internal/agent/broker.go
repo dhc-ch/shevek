@@ -25,9 +25,9 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/capacity"
-	"github.com/damhau/awxnext/internal/runnercmd"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/capacity"
+	"github.com/dhc-ch/shevek/internal/runnercmd"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -394,14 +394,14 @@ func (b *Broker) proxy(w http.ResponseWriter, r *http.Request, controller string
 	b.app.DB.QueryRow(r.Context(), "SELECT internal_url FROM instances WHERE hostname = $1", controller).Scan(&target)
 	u, err := url.Parse(target)
 	if target == "" || err != nil {
-		api.WriteError(w, api.Detail(502, "Control node "+controller+" is not reachable from this node (set AWXNEXT_INTERNAL_URL)."))
+		api.WriteError(w, api.Detail(502, "Control node "+controller+" is not reachable from this node (set SHEVEK_INTERNAL_URL)."))
 		return
 	}
-	if r.Header.Get("X-Awxnext-Proxied") != "" {
+	if r.Header.Get("X-Shevek-Proxied") != "" {
 		api.WriteError(w, api.Detail(508, "Proxy loop."))
 		return
 	}
-	r.Header.Set("X-Awxnext-Proxied", b.node)
+	r.Header.Set("X-Shevek-Proxied", b.node)
 	httputil.NewSingleHostReverseProxy(u).ServeHTTP(w, r)
 }
 

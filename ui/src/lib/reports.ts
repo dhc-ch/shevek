@@ -211,7 +211,7 @@ export const byLaunchTypeCsv = fields<LaunchesReport['by_launch_type'][number]>(
 
 /** The CSV's file name: the report, then the period. */
 export function csvName(report: string, p: ReportPeriod | undefined): string {
-  return p ? `awxnext-${report}-${p.from}-to-${p.to}.csv` : `awxnext-${report}.csv`
+  return p ? `shevek-${report}-${p.from}-to-${p.to}.csv` : `shevek-${report}.csv`
 }
 
 /** A y axis from 0: a round top at or above max and its ticks, at most 5. */

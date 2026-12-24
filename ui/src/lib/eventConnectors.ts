@@ -49,14 +49,14 @@ export function restartText(policy: string, delay: number, max: number): string 
   return tr('{when}, after {delay} s, the delay doubling each time, {limit}.', { when, delay, limit })
 }
 
-/** "120 sent · 30 buffered · awxnext unreachable" */
+/** "120 sent · 30 buffered · Shevek unreachable" */
 export function statsText(s: ConnectorStats | null | undefined): string {
   if (!s || s.sent === undefined) return ''
   const parts = [trn(s.sent, '{n} sent', '{n} sent')]
   if (s.buffered) parts.push(trn(s.buffered, '{n} buffered', '{n} buffered'))
   if (s.dropped) parts.push(trn(s.dropped, '{n} dropped', '{n} dropped'))
   if (s.rejected) parts.push(trn(s.rejected, '{n} rejected', '{n} rejected'))
-  if (s.unreachable) parts.push(tr('awxnext unreachable'))
+  if (s.unreachable) parts.push(tr('Shevek unreachable'))
   return parts.join(' · ')
 }
 
@@ -70,7 +70,7 @@ export function sourceError(name: string): string | null {
 
 /** Starting arguments for the usual ansible.eda sources. */
 export const SOURCE_PRESETS: { source: string; label: string; args: Record<string, unknown> }[] = [
-  { source: 'ansible.eda.kafka', label: asIs('Kafka'), args: { host: 'kafka.example.com', port: 9092, topic: 'events', group_id: 'awxnext', offset: 'latest' } },
+  { source: 'ansible.eda.kafka', label: asIs('Kafka'), args: { host: 'kafka.example.com', port: 9092, topic: 'events', group_id: 'shevek', offset: 'latest' } },
   { source: 'ansible.eda.aws_sqs_queue', label: asIs('AWS SQS'), args: { name: 'events', region: 'eu-west-1' } },
   { source: 'ansible.eda.azure_service_bus', label: asIs('Azure Service Bus'), args: { conn_str: '', queue_name: 'events' } },
   { source: 'ansible.eda.pg_listener', label: asIs('PostgreSQL LISTEN'), args: { dsn: '', channels: ['events'] } },

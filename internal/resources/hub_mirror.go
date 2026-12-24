@@ -16,9 +16,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"gopkg.in/yaml.v3"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/hubsign"
-	"github.com/damhau/awxnext/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/hubsign"
+	"github.com/dhc-ch/shevek/internal/rbac"
 )
 
 // maxSignatureFileBytes bounds a file of signatures beside an artifact.
@@ -277,7 +277,7 @@ func (m *hubMirror) heldVersions(ctx context.Context) ([]heldVersion, error) {
 // with the keys. It takes the version out of the repository when none
 // verifies, and drops those that don't. A shared version keeps them all:
 // a signature these keys don't verify may be the one another repository's
-// clients check, awxnext's own in published for one.
+// clients check, Shevek's own in published for one.
 func (m *hubMirror) recheckVersion(ctx context.Context, v heldVersion) (kept bool, dropped int, err error) {
 	manifest, err := versionManifest(ctx, m.app, m.app.DB, v.id)
 	if err != nil {
@@ -387,7 +387,7 @@ func (m *hubMirror) namespace(ctx context.Context, name string) (int64, error) {
 
 // CollectionDirectory is a directory of collection artifacts, as
 // ansible-galaxy collection download writes it, to import into a
-// repository: awxnext hub import.
+// repository: shevek hub import.
 type CollectionDirectory struct {
 	Dir string
 	// Repository is published when empty.

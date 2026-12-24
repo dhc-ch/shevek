@@ -391,7 +391,7 @@ func awsSecret(ctx context.Context, p Policy, inputs, metadata map[string]any) (
 	opts := secretsmanager.Options{
 		Region: s(metadata, "region_name"),
 		Credentials: aws.NewCredentialsCache(aws.CredentialsProviderFunc(func(context.Context) (aws.Credentials, error) {
-			return aws.Credentials{AccessKeyID: s(inputs, "aws_access_key"), SecretAccessKey: s(inputs, "aws_secret_key"), Source: "awxnext credential"}, nil
+			return aws.Credentials{AccessKeyID: s(inputs, "aws_access_key"), SecretAccessKey: s(inputs, "aws_secret_key"), Source: "Shevek credential"}, nil
 		})),
 	}
 	if AWSEndpoint != "" {

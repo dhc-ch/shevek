@@ -18,7 +18,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 type tool struct {

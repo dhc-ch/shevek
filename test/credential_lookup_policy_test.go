@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/credplugins"
+	"github.com/dhc-ch/shevek/internal/credplugins"
 )
 
 // k8sVault is a fake HashiCorp Vault with Kubernetes auth that records every
@@ -65,7 +65,7 @@ func setJobs(t *testing.T, a *client, key string, value any) {
 	t.Cleanup(func() { a.patch("settings/jobs/", map[string]any{key: old}) })
 }
 
-// A lookup with Kubernetes auth sends awxnext's own service account token
+// A lookup with Kubernetes auth sends Shevek's own service account token
 // only to a Vault an administrator lists: anywhere else, through the test
 // button or when a job resolves its credentials, nothing is sent at all.
 func TestCredentialLookupServerIdentity(t *testing.T) {

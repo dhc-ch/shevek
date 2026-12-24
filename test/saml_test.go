@@ -44,7 +44,7 @@ func selfSigned(t *testing.T, cn string) (*rsa.PrivateKey, *x509.Certificate) {
 }
 
 // fakeSAMLIdP is an identity provider (crewjam/saml's) that reads
-// awxnext's metadata and logs in whichever session the test sets.
+// Shevek's metadata and logs in whichever session the test sets.
 type fakeSAMLIdP struct {
 	srv     *httptest.Server
 	idp     *saml.IdentityProvider
@@ -205,7 +205,7 @@ func TestSAMLLogin(t *testing.T) {
 		t.Errorf("unconfigured metadata: %s", b)
 	}
 
-	spKey, spCert := selfSigned(t, "awxnext")
+	spKey, spCert := selfSigned(t, "shevek")
 	orgA, orgB, orgC := uniq("SAML A"), uniq("SAML B"), uniq("SAML C")
 	conf := map[string]any{
 		"SOCIAL_AUTH_SAML_SP_PUBLIC_CERT":    string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: spCert.Raw})),
@@ -336,7 +336,7 @@ func TestSAMLLogin(t *testing.T) {
 		t.Errorf("no NameID: %q", msg)
 	}
 
-	// The security settings awxnext uses: signed requests, a signed response
+	// The security settings Shevek uses: signed requests, a signed response
 	// and an encrypted assertion (crewjam's identity provider does both), a NameID.
 	must(t, a.patch("settings/saml/", map[string]any{"SOCIAL_AUTH_SAML_SECURITY_CONFIG": map[string]any{"authnRequestsSigned": true,
 		"wantMessagesSigned": true, "wantAssertionsSigned": true, "wantAssertionsEncrypted": true, "wantNameId": true}}), 200)

@@ -12,28 +12,28 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/hubsign"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/hubsign"
 )
 
 // Signing the hub's collections (roadmap M13-03): approval signs a
-// version's MANIFEST.json with awxnext's active key, approvers upload
+// version's MANIFEST.json with Shevek's active key, approvers upload
 // signatures made elsewhere, and the v3 API serves them all, as
 // ansible-galaxy's --keyring verifies them.
 
 const (
-	defaultSigningKeyName = "awxnext collection hub"
+	defaultSigningKeyName = "Shevek collection hub"
 	// galaxy_ng's default signing service: its name in the signatures the
 	// hub's key makes.
 	hubSigningService = "ansible-default"
-	originAwxnext     = "awxnext"
+	originShevek      = "shevek"
 	originUpload      = "upload"
 	// The most valid signatures a project may require of each collection.
 	maxSignatureCount = 10
 )
 
-// ensureSigningKey makes awxnext's first signing key when it has none, in a
+// ensureSigningKey makes Shevek's first signing key when it has none, in a
 // transaction of its own: the transaction that signs only reads it.
 func ensureSigningKey(ctx context.Context, app *api.App) error {
 	var exists bool
@@ -57,11 +57,11 @@ func ensureSigningKey(ctx context.Context, app *api.App) error {
 	}
 	_, err = app.DB.Exec(ctx, `INSERT INTO collection_signing_keys (id, name, description, fingerprint, algorithm, public_key, private_key, active)
 		VALUES ($7, $1, $2, $3, $4, $5, $6, true) ON CONFLICT (active) WHERE active DO NOTHING`,
-		defaultSigningKeyName, "Made by awxnext for its first signature.", k.Fingerprint, k.Algorithm, k.PublicKey, private, id)
+		defaultSigningKeyName, "Made by Shevek for its first signature.", k.Fingerprint, k.Algorithm, k.PublicKey, private, id)
 	return err
 }
 
-// hubSigner is awxnext's active signing key, ready to sign.
+// hubSigner is Shevek's active signing key, ready to sign.
 type hubSigner struct {
 	app         *api.App
 	id          int64
@@ -112,7 +112,7 @@ func (s *hubSigner) sign(ctx context.Context, db api.DBTX, versionID, by int64) 
 		return fmt.Errorf("signing: %w", err)
 	}
 	_, err = db.Exec(ctx, `INSERT INTO collection_version_signatures (created_by_id, collection_version_id, origin, signature, pubkey_fingerprint, signer, signing_key_id)
-		VALUES (nullif($1, 0), $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING`, by, versionID, originAwxnext, sig, s.fingerprint, s.userID, s.id)
+		VALUES (nullif($1, 0), $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING`, by, versionID, originShevek, sig, s.fingerprint, s.userID, s.id)
 	return err
 }
 
@@ -180,7 +180,7 @@ func versionSignatures(ctx context.Context, db api.DBTX, versionID int64) ([]Obj
 			return nil, err
 		}
 		var service any
-		if origin == originAwxnext {
+		if origin == originShevek {
 			service = hubSigningService
 		}
 		return Obj{"signature": sig, "pubkey_fingerprint": fp, "signing_service": service, "pulp_created": galaxyTime(created)}, nil
@@ -208,7 +208,7 @@ func signatureSummaries(c *Ctx, versionID int64) ([]Obj, error) {
 	})
 }
 
-// HubKeyring is the public keys of awxnext's signing keys, the active one
+// HubKeyring is the public keys of Shevek's signing keys, the active one
 // first: those whose signatures the hub serves.
 func HubKeyring(ctx context.Context, app *api.App) ([]string, error) {
 	rows, err := app.DB.Query(ctx, "SELECT public_key FROM collection_signing_keys ORDER BY active DESC, id DESC")
@@ -345,9 +345,9 @@ func registerCollectionSigning() {
 		Fields: []*Field{
 			{Name: "created", Type: api.TDateTime, ReadOnly: true},
 			{Name: "created_by", Type: api.TFK, Ref: "users", ReadOnly: true, Nullable: true,
-				Help: "Who uploaded the signature, or whose approval had awxnext sign the version."},
+				Help: "Who uploaded the signature, or whose approval had Shevek sign the version."},
 			{Name: "collection_version", Type: api.TFK, Ref: "collection_versions", Required: true, CreateOnly: true},
-			{Name: "origin", Type: api.TChoice, ReadOnly: true, Choices: []api.Choice{{Value: originAwxnext, Label: "Signed by awxnext"},
+			{Name: "origin", Type: api.TChoice, ReadOnly: true, Choices: []api.Choice{{Value: originShevek, Label: "Signed by Shevek"},
 				{Value: originUpload, Label: "Uploaded"}, {Value: originRemote, Label: "Mirrored from a remote"},
 				{Value: originImport, Label: "Imported from a directory"}}},
 			{Name: "signature", Type: api.TText, Required: true, CreateOnly: true, NoFilter: true,
@@ -357,7 +357,7 @@ func registerCollectionSigning() {
 			{Name: "pubkey_fingerprint", Type: api.TString, ReadOnly: true, Help: "The fingerprint of the key that made the signature."},
 			{Name: "signer", Type: api.TString, ReadOnly: true, Help: "The user ID of the key that made the signature."},
 			{Name: "signing_key", Type: api.TFK, Ref: "collection_signing_keys", ReadOnly: true, Nullable: true,
-				Help: "awxnext's key that made the signature; null for an uploaded one."},
+				Help: "Shevek's key that made the signature; null for an uploaded one."},
 		},
 		View: func(c *Ctx, arg ArgFunc) string {
 			if c.User.Superuser || c.User.Auditor {

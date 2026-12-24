@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/azureclient"
-	"github.com/damhau/awxnext/internal/netguard"
-	"github.com/damhau/awxnext/internal/vaultclient"
+	"github.com/dhc-ch/shevek/internal/azureclient"
+	"github.com/dhc-ch/shevek/internal/netguard"
+	"github.com/dhc-ch/shevek/internal/vaultclient"
 )
 
 // Test hooks: where the Kubernetes service account token is read (empty:
@@ -107,7 +107,7 @@ func vaultClient(p Policy, inputs, metadata map[string]any) (*vaultclient.Client
 	// AWX, only to a Vault an administrator lists.
 	identity := ""
 	if cfg.K8sRole != "" {
-		identity = "Kubernetes authentication sends awxnext's own service account token"
+		identity = "Kubernetes authentication sends Shevek's own service account token"
 		cfg.JWTPath = KubernetesTokenPath
 	}
 	if cfg.Addr == "" {
@@ -236,11 +236,11 @@ func azureKV(ctx context.Context, p Policy, inputs, metadata map[string]any) (st
 	identity := ""
 	var also netguard.Hosts
 	if cfg.ClientSecret == "" {
-		// No secret: awxnext's own identity, workload identity federation when
+		// No secret: Shevek's own identity, workload identity federation when
 		// configured, else managed identity. Unlike AWX, its token goes only to
 		// a vault an administrator lists, and its federated token only to the
 		// cloud's authority or one listed.
-		identity = "Without a client secret, the lookup authenticates with awxnext's own Azure identity"
+		identity = "Without a client secret, the lookup authenticates with Shevek's own Azure identity"
 		cfg.ManagedIdentity = true
 		cfg.IMDSEndpoint = AzureIMDSEndpoint
 		also, _ = netguard.ParseHosts([]string{cloud})

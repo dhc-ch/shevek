@@ -12,10 +12,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/capacity"
-	"github.com/damhau/awxnext/internal/runnercmd"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/capacity"
+	"github.com/dhc-ch/shevek/internal/runnercmd"
 )
 
 var pullChoices = labelled("", "---------", "always", "Always pull container before running.", "missing", "Only pull the image if not present before running.", "never", "Never pull container before running.")
@@ -62,7 +62,7 @@ func SeedInfrastructure(ctx context.Context, app *api.App) error {
 }
 
 // setJobPods makes default a container group, as AWX's installer does on
-// Kubernetes, or a group of nodes again (AWXNEXT_JOB_PODS).
+// Kubernetes, or a group of nodes again (SHEVEK_JOB_PODS).
 func setJobPods(ctx context.Context, tx pgx.Tx, mode string) error {
 	switch mode {
 	case "":
@@ -78,7 +78,7 @@ func setJobPods(ctx context.Context, tx pgx.Tx, mode string) error {
 		_, err := tx.Exec(ctx, "DELETE FROM instance_group_instances WHERE instance_group_id = (SELECT id FROM instance_groups WHERE name = 'default')")
 		return err
 	}
-	return fmt.Errorf("AWXNEXT_JOB_PODS must be true or false, not %q", mode)
+	return fmt.Errorf("SHEVEK_JOB_PODS must be true or false, not %q", mode)
 }
 
 // installerGroup reports whether a group is one of the two the installer
@@ -589,7 +589,7 @@ func registerInfrastructure() {
 		tok := agent.NewToken()
 		c.DB().Exec(c, "UPDATE instances SET agent_token_hash = $2, node_state = 'installed', modified = now() WHERE id = $1", obj["id"], agent.HashToken(tok))
 		api.WriteJSON(w, 201, Obj{"token": tok, "url": c.App.Cfg.BaseURL,
-			"command": fmt.Sprintf("awxnext agent --url %s --token %s --runtime podman", c.App.Cfg.BaseURL, tok)})
+			"command": fmt.Sprintf("shevek agent --url %s --token %s --runtime podman", c.App.Cfg.BaseURL, tok)})
 	}})
 	inst.SubLists = []*SubList{
 		{

@@ -223,7 +223,7 @@ describe('values in words', () => {
   it('name choices and list items by their labels', () => {
     expect(valueText('json', { choices: [['json', 'JSON lines'], ['text', 'Text']] })).toBe('JSON lines')
     expect(valueText('json', { choices: [['json', 'JSON lines']] }, { options: [['json', 'One event per line']] })).toBe('One event per line')
-    expect(valueText(['awx', 'activity_stream'], undefined, { options: [['awx', 'awxnext'], ['activity_stream', 'Activity stream']] })).toBe('awxnext, Activity stream')
+    expect(valueText(['awx', 'activity_stream'], undefined, { options: [['awx', 'Shevek'], ['activity_stream', 'Activity stream']] })).toBe('Shevek, Activity stream')
     expect(valueText(['a', 'b'], undefined, {})).toBe('a, b')
     expect(valueText(Array(20).fill('example.com'), undefined, {})).toBe('20 items')
   })

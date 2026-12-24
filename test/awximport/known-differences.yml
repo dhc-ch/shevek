@@ -1,35 +1,35 @@
-# What differs on purpose between an AWX and what awxnext imports from it, for
+# What differs on purpose between an AWX and what Shevek imports from it, for
 # test/awximport/awximport.py. Each entry has a reason. A difference or a warning
 # not listed here fails the run, and so does an entry that matches nothing.
 #
 # `match` is a shell-style pattern (fnmatch): on a difference's path, or on the
 # text of a warning.
 differences:
-  # What the import keeps of awxnext's own.
+  # What the import keeps of Shevek's own.
   - match: users/admin/email
     reason: An account that exists stays as it is, and the install creates admin.
   - match: execution_environments/None/Control Plane Execution Environment
-    reason: AWX's managed execution environment maps onto awxnext's own.
+    reason: AWX's managed execution environment maps onto Shevek's own.
   - match: execution_environments/None/AWX EE (latest)/*
     reason: The install creates this one. A global execution environment of the same name is kept, with a warning.
   - match: instance_groups/default/policy_instance_percentage
-    reason: On the chart, default is a container group on both. AWX keeps the 100 its installer sets, which has no effect on one; awxnext shows 0.
+    reason: On the chart, default is a container group on both. AWX keeps the 100 its installer sets, which has no effect on one; shevek shows 0.
   - match: credential_types/cloud/*/injectors
-    reason: AWX builds the injectors of these types in code and shows {}; awxnext keeps them in the type.
+    reason: AWX builds the injectors of these types in code and shows {}; shevek keeps them in the type.
   - match: credential_types/external/Microsoft Azure Key Vault/inputs
-    reason: Client, secret and tenant are optional. Without them the lookup uses awxnext's own Azure identity.
+    reason: Client, secret and tenant are optional. Without them the lookup uses Shevek's own Azure identity.
   # What each server computes for itself.
   - match: settings/*/*_CALLBACK_URL
     reason: Computed from the address of the server.
   - match: settings/*/*_METADATA_URL
     reason: Computed from the address of the server.
   - match: projects/*/local_path
-    reason: Named after the project's id, and an id AWX uses that awxnext has taken changes.
+    reason: Named after the project's id, and an id AWX uses that Shevek has taken changes.
   - match: inventories/Acme/constructed-prod/*_inventory_sources
-    reason: AWX's stored counters, which it hasn't refreshed. awxnext counts the source that was imported.
+    reason: AWX's stored counters, which it hasn't refreshed. shevek counts the source that was imported.
   - match: inventories/Default/Demo Inventory/total_hosts
-    reason: AWX's stored counter, which it hasn't refreshed. awxnext counts the host that was imported.
-  # awxnext shows an empty string for what AWX shows as null: neither has a value.
+    reason: AWX's stored counter, which it hasn't refreshed. shevek counts the host that was imported.
+  # Shevek shows an empty string for what AWX shows as null: neither has a value.
   - match: inventories/*/host_filter
     reason: An inventory without a filter has "", not null. Clients treat both as no filter.
   - match: workflow_job_templates/*/job_tags

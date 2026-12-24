@@ -13,7 +13,7 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
-	"github.com/damhau/awxnext/internal/tracing"
+	"github.com/dhc-ch/shevek/internal/tracing"
 )
 
 const diskFull = `event.type == "alert.firing" && event.data.labels.alertname == "DiskFull"`
@@ -114,15 +114,15 @@ func TestEventRuleDecisionLog(t *testing.T) {
 	}
 	r, s := idText(rid), idText(am.id)
 	wantMetrics(t,
-		fmt.Sprintf(`awxnext_event_stream_received_total{stream="%s"} 4`, s),
-		fmt.Sprintf(`awxnext_event_stream_refused_total{stream="%s",reason="unauthorized"} 1`, s),
-		fmt.Sprintf(`awxnext_event_stream_lag_seconds_count{stream="%s"} 4`, s),
-		fmt.Sprintf(`awxnext_event_stream_backlog_events{stream="%s"} 0`, s),
-		fmt.Sprintf(`awxnext_event_rule_matched_total{rule="%s"} 3`, r),
-		fmt.Sprintf(`awxnext_event_rule_decisions_total{rule="%s",outcome="not_matched"} 1`, r),
-		fmt.Sprintf(`awxnext_event_rule_decisions_total{rule="%s",outcome="shadow"} 1`, r),
-		fmt.Sprintf(`awxnext_event_rule_decisions_total{rule="%s",outcome="throttled"} 1`, r),
-		fmt.Sprintf(`awxnext_event_rule_held_total{rule="%s",guardrail="max_concurrent_runs"} 1`, r),
+		fmt.Sprintf(`shevek_event_stream_received_total{stream="%s"} 4`, s),
+		fmt.Sprintf(`shevek_event_stream_refused_total{stream="%s",reason="unauthorized"} 1`, s),
+		fmt.Sprintf(`shevek_event_stream_lag_seconds_count{stream="%s"} 4`, s),
+		fmt.Sprintf(`shevek_event_stream_backlog_events{stream="%s"} 0`, s),
+		fmt.Sprintf(`shevek_event_rule_matched_total{rule="%s"} 3`, r),
+		fmt.Sprintf(`shevek_event_rule_decisions_total{rule="%s",outcome="not_matched"} 1`, r),
+		fmt.Sprintf(`shevek_event_rule_decisions_total{rule="%s",outcome="shadow"} 1`, r),
+		fmt.Sprintf(`shevek_event_rule_decisions_total{rule="%s",outcome="throttled"} 1`, r),
+		fmt.Sprintf(`shevek_event_rule_held_total{rule="%s",guardrail="max_concurrent_runs"} 1`, r),
 	)
 }
 

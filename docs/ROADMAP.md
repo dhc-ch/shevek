@@ -24,20 +24,20 @@ be matched.
 
 | Milestone | Goal | Tasks |
 |---|---|---|
-| [M1 Nothing misleading](#m1-nothing-misleading) | What awxnext shows or accepts does what it says | 17 |
-| [M2 AWX clients work unchanged](#m2-awx-clients-work-unchanged) | Collection, awxkit and Terraform run against awxnext, proven in CI | 26 |
+| [M1 Nothing misleading](#m1-nothing-misleading) | What Shevek shows or accepts does what it says | 17 |
+| [M2 AWX clients work unchanged](#m2-awx-clients-work-unchanged) | Collection, awxkit and Terraform run against Shevek, proven in CI | 26 |
 | [M3 Jobs, workflows and notifications](#m3-jobs-workflows-and-notifications) | Email notifications, the rest of AWX's run-time features, typed node outputs | 4 |
 | [M4 Inventories, credentials and projects](#m4-inventories-credentials-and-projects) | Every inventory source, credential type, lookup and project type (except Subversion), and a source for rvav | 10 |
 | [M5 Authentication](#m5-authentication) | Every login method AWX has, except RADIUS and TACACS+ | 6 |
-| [M6 Operations and scale](#m6-operations-and-scale) | Run awxnext in production: policies, logging, Helm, backup, job isolation | 13 |
+| [M6 Operations and scale](#m6-operations-and-scale) | Run Shevek in production: policies, logging, Helm, backup, job isolation | 13 |
 | [M7 UI completeness](#m7-ui-completeness) | Every API feature reachable from the UI; the remaining UI goals | 17 |
 | [M8 Settings that make sense](#m8-settings-that-make-sense) | Settings laid out by task, without JSON or AWX's jargon; the settings API unchanged | 10 |
 | [M9 Security](#m9-security) | Known vulnerabilities found by CI and fixed through reviewed PRs | 5 |
 | [M10 Small fixes](#m10-small-fixes) | The importer tested on a real AWX, parity.md matching the code, the deployed image scanned, the AWS lookup tested on moto, M14-10's leftovers, a job's first lines live, M13's leftovers, OIDC account choice, translations, the Default organization | 11 |
 | [M11 Notifications](#m11-notifications) | Email tested on a real mail server, Slack as in AWX, a Teams type, notifications when a result changes | 4 |
 | [M12 Beyond AWX](#m12-beyond-awx) | What changed before a failure, secrets kept out of job output, an MCP server, drifted hosts, failure notifications that say why and get through, reports over time, launch policies, GitHub App tokens | 8 |
-| [M13 Collection hub](#m13-collection-hub) | A private Galaxy in awxnext: publish, approve, sign, mirror and install collections | 5 |
-| [M14 Event-driven automation](#m14-event-driven-automation) | Event streams into a durable log, rules evaluated by awxnext with guardrails, connectors, rulebooks imported | 10 |
+| [M13 Collection hub](#m13-collection-hub) | A private Galaxy in Shevek: publish, approve, sign, mirror and install collections | 5 |
+| [M14 Event-driven automation](#m14-event-driven-automation) | Event streams into a durable log, rules evaluated by Shevek with guardrails, connectors, rulebooks imported | 10 |
 | [M15 Self-service portal](#m15-self-service-portal) | A portal of its own: requestable items with forms fed by APIs and jobs, approvals by rule, quotas, and deployments that expire | 11 |
 | [M16 Hardening](#m16-hardening) | The code review's fixes: secrets out of job records and filters, ciphertexts bound to their place, user, attach, copy and move checks, filter visibility, the chart's token, refspecs, an engine that enforces them | 12 |
 
@@ -57,7 +57,7 @@ P1 list in `parity.md` closed.
 Add a test that fails when a setting declared in `internal/settings/defs.go`
 is neither read by any code nor marked as accepted for compatibility only.
 Compatibility-only settings (analytics, and `LOG_AGGREGATOR_*` until M6-03)
-say "No effect in awxnext" in their OPTIONS help text and in the settings UI.
+say "No effect in Shevek" in their OPTIONS help text and in the settings UI.
 
 **Done when:** the test runs in CI and passes once M1-02 to M1-07 are merged.
 
@@ -142,7 +142,7 @@ and the Notifications page link lands on the tab.
 `internal/credtypes/template.go` only understands `{{ var }}` and a few
 filters. Custom types imported from AWX that use `{% if %}`, loops or other
 filters fail when a job runs. Render them with gonja v2, a Jinja2-compatible
-Go library, so awxnext stays a single binary. Sandbox it as AWX does, and
+Go library, so Shevek stays a single binary. Sandbox it as AWX does, and
 check templates when a type is saved.
 
 **Done when:** every managed type, and a set of real community custom types
@@ -247,9 +247,9 @@ no job, the setting restores `ignored_fields`, and the M2 client tests pass
 ### M1-17 Keep the server's secrets out of reach of jobs on runtime `none`
 **Labels:** security, jobs, deploy · **Size:** S · [#79](https://github.com/damhau/awxnext/issues/79)
 
-With `AWXNEXT_CONTAINER_RUNTIME=none` (the default of the all-in-one image)
+With `SHEVEK_CONTAINER_RUNTIME=none` (the default of the all-in-one image)
 jobs run as the server's own user. Checked on 2026-10-27: such a process
-reads `AWXNEXT_SECRET_KEY` and `AWXNEXT_DATABASE_URL` from the server's
+reads `SHEVEK_SECRET_KEY` and `SHEVEK_DATABASE_URL` from the server's
 `/proc/<pid>/environ`, which is enough to decrypt every credential. Any
 playbook can do it (a task on `localhost` runs beside the server), and with
 M1-15 open, so can anyone allowed to launch a template that prompts for
@@ -275,7 +275,7 @@ apart from a short list of known exceptions that is kept up to date.
 ### M2-01 Compatibility test harness
 **Labels:** chore, compat · **Size:** L · [#15](https://github.com/damhau/awxnext/issues/15)
 
-A CI job that starts awxnext and runs:
+A CI job that starts Shevek and runs:
 
 - the `awx.awx` integration targets from the AWX 24.6 tag;
 - awxkit / `awx` CLI smoke tests;
@@ -372,7 +372,7 @@ that span several objects. `related.named_url` on every object. The
 `NAMED_URL_FORMATS` and `NAMED_URL_GRAPH_NODES` settings.
 
 **Done when:** every resource with a named URL in AWX resolves one in
-awxnext.
+Shevek.
 
 ### M2-11 Inventory API completeness
 **Labels:** compat, inventory · **Size:** S · [#25](https://github.com/damhau/awxnext/issues/25)
@@ -386,11 +386,11 @@ background.
 ### M2-12 Prometheus metrics parity
 **Labels:** compat, instances · **Size:** M · [#26](https://github.com/damhau/awxnext/issues/26)
 
-The subsystem metrics AWX exposes, mapped to awxnext's event writer,
+The subsystem metrics AWX exposes, mapped to Shevek's event writer,
 dispatcher and task manager. `node` and `metric` query parameters on
 `/api/v2/metrics/`.
 
-**Done when:** dashboards built for AWX's metrics show data from awxnext.
+**Done when:** dashboards built for AWX's metrics show data from Shevek.
 
 ### M2-13 Interactive API docs
 **Labels:** feature, api · **Size:** S · [#27](https://github.com/damhau/awxnext/issues/27)
@@ -409,7 +409,7 @@ Found by the compatibility harness (M2-01):
 
 The `awx.awx` modules send `null` for every option left unset. AWX reads
 null as `""` for text and choice fields and as `false` for booleans, then
-validates the result; awxnext refused it, which broke `demo_data` and every
+validates the result; Shevek refused it, which broke `demo_data` and every
 target that creates an inventory. Create-only fields compare after that
 coercion.
 
@@ -449,7 +449,7 @@ OPTIONS answer on every list, `/settings/` included.
 ### M2-18 Workflow jobs without `event_processing_finished`
 **Labels:** compat, workflows · **Size:** S · [#85](https://github.com/damhau/awxnext/issues/85)
 
-AWX leaves the field off workflow jobs. awxnext returns it as `false`
+AWX leaves the field off workflow jobs. Shevek returns it as `false`
 forever, so the collection's wait on a workflow job never ends.
 
 **Done when:** the collection's `job_wait` and `workflow_launch` targets
@@ -619,7 +619,7 @@ For `scm` sources, `source_vars` become environment variables, as in AWX.
 ### M4-05 `file` source and `inventory-import` command
 **Labels:** feature, inventory · **Size:** M · [#36](https://github.com/damhau/awxnext/issues/36)
 
-An `awxnext inventory-import` command, the equivalent of `awx-manage
+An `shevek inventory-import` command, the equivalent of `awx-manage
 inventory_import`, with the same options (overwrite, overwrite vars, enabled
 var, group and host filters). It records imports as the `file` source, as
 AWX does.
@@ -667,13 +667,13 @@ revision is the archive's checksum.
 ### M4-11 A native rvav inventory source
 **Labels:** feature, inventory, credentials · **Size:** M · [#122](https://github.com/damhau/awxnext/issues/122)
 
-awxnext's own source type, not in AWX. [rvav](https://github.com/damhau/rvav)
+Shevek's own source type, not in AWX. [rvav](https://github.com/damhau/rvav)
 lists the VMs it manages at `/api/v1/ansible/inventory`, in the format of
 `ansible-inventory --list`; on AWX its `rvav.platform` collection reads it
-from a project, in an execution environment. An `rvav` source has awxnext
+from a project, in an execution environment. An `rvav` source has Shevek
 read it itself and import it, with a managed `rvav` credential type (address
 and token) and no project, collection or execution environment. The request
-refuses awxnext's own addresses, as secret lookups do (M9-06), unless
+refuses Shevek's own addresses, as secret lookups do (M9-06), unless
 `INVENTORY_SOURCE_ALLOWED_LOCAL_ADDRESSES` lists them.
 
 **Done when:** a sync against a fake rvav imports its hosts and groups; a
@@ -749,7 +749,7 @@ in the UI.
 
 ## M6 Operations and scale
 
-**Exit:** awxnext can be installed, observed, scaled, backed up and upgraded
+**Exit:** Shevek can be installed, observed, scaled, backed up and upgraded
 in production without reading the code.
 
 ### M6-01 Instance group policies and limits
@@ -828,7 +828,7 @@ provision, deprovision, register a queue, list instances.
 ### M6-09 Backup and restore
 **Labels:** feature, deploy · **Size:** M · [#56](https://github.com/damhau/awxnext/issues/56)
 
-`awxnext backup` and `awxnext restore`: database, master key escrow and the
+`shevek backup` and `shevek restore`: database, master key escrow and the
 settings needed to restore. Project checkouts are rebuilt on restore.
 
 **Done when:** CI restores a backup into an empty instance and runs a job.
@@ -1133,7 +1133,7 @@ unsaved changes asks first.
 **Labels:** feature, ui, settings · **Size:** M · [#100](https://github.com/damhau/awxnext/issues/100)
 
 15 settings exist only so AWX's clients can read and write them, and do
-nothing in awxnext; they are editable fields among the others. Hide them
+nothing in Shevek; they are editable fields among the others. Hide them
 behind "Show AWX settings with no effect". Label every setting by what it
 does ("Keepalive for quiet remote jobs" rather than "K8S Ansible Runner
 Keep-Alive Message Interval"), with its key still shown, and write help for
@@ -1175,7 +1175,7 @@ Found on the permanent instance: each rollout leaves the old pod's instance
 **Ready** for good, and group capacity counts it. Dispatch already skips
 nodes silent for 2 minutes, but nothing marks them lost. As AWX does, the
 dispatcher leader marks control and hybrid nodes silent for 2 minutes
-`unavailable` with capacity 0, and `AWXNEXT_AUTO_DEPROVISION_INSTANCES` (on
+`unavailable` with capacity 0, and `SHEVEK_AUTO_DEPROVISION_INSTANCES` (on
 in the chart) deletes them.
 
 **Done when:** a test sees a silent node marked unavailable, its groups'
@@ -1186,7 +1186,7 @@ auto-deprovisioning on.
 
 ## M9 Security
 
-**Exit:** secubot scans awxnext daily (Trivy, govulncheck, gosec,
+**Exit:** secubot scans Shevek daily (Trivy, govulncheck, gosec,
 Semgrep), Claude triages what it finds and proposes fixes as draft PRs, or
 issues for a human, and none that has a fix is left open. GitHub's security
 features are on: Dependabot proposes the plain upgrades and CodeQL analyzes
@@ -1197,10 +1197,10 @@ images by hand. `main` has no branch protection (M9-03 dropped on
 ### M9-01 Scan for known vulnerabilities
 **Labels:** chore, deploy · **Size:** M · [#104](https://github.com/damhau/awxnext/issues/104)
 
-Nothing checks awxnext for known vulnerabilities. As in rvav, the Makefile
+Nothing checks Shevek for known vulnerabilities. As in rvav, the Makefile
 gets `vuln-go` (govulncheck, which reports only what the code reaches),
-`vuln-web` (`npm audit` in `ui/`), `vuln-images` (Trivy on `awxnext` and
-`awxnext-all-in-one`: no HIGH or CRITICAL vulnerability that has a fix) and
+`vuln-web` (`npm audit` in `ui/`), `vuln-images` (Trivy on `shevek` and
+`shevek-all-in-one`: no HIGH or CRITICAL vulnerability that has a fix) and
 `sbom` (CycloneDX SBOMs of both images and of the UI's npm dependencies),
 each tool pinned. A `security.yml` workflow runs the Go and UI checks on
 every push to main and daily, and the images and SBOMs daily and by hand,
@@ -1252,11 +1252,11 @@ docs, `compat/` and the built UI, protects `.trivyignore` and
 triaged findings a run). A dry run's summary is read and the configuration
 tuned. The docs say how scanning works now.
 
-**Done when:** `security.yml` is gone, a secubot dry run on awxnext is
+**Done when:** `security.yml` is gone, a secubot dry run on Shevek is
 green and its summary has been reviewed, the docs say how scanning works
 now, and CI is green.
 
-### M9-05 Run secubot live on awxnext, daily
+### M9-05 Run secubot live on Shevek, daily
 **Labels:** chore, deploy · **Size:** S · [#108](https://github.com/damhau/awxnext/issues/108)
 
 Rewritten on 2026-11-01. secubot goes live after M9-04's dry run:
@@ -1270,7 +1270,7 @@ skipped, since a vulnerable dependency on main would deploy. secubot opens
 its PRs as the owner's App, so CI should start on them by itself; the first
 PR's CI run is checked. The schedule is turned on, daily, at a time of
 its own. After a few runs, harden-runner's log of outbound connections is
-read and the egress policy switched to `block`. awxnext needs hosts secubot
+read and the egress policy switched to `block`. Shevek needs hosts secubot
 does not list: repo1.maven.org for the tests' PostgreSQL, registry.npmjs.org
 for the UI, and Docker Hub and gcr.io for the image build. If the caller
 cannot add them, the policy stays `audit` and the reason is recorded. Each
@@ -1291,7 +1291,7 @@ v1.1.0 lets a caller add no allowed host, and its lists lack repo1.maven.org
 and Docker Hub. v1.2.0 then added `extra-allowed-endpoints`, so `block` is
 now possible; it has not been switched.
 
-### M9-06 Keep credential lookups from sending awxnext's own identity
+### M9-06 Keep credential lookups from sending Shevek's own identity
 **Labels:** security, credentials · **Size:** M · [#120](https://github.com/damhau/awxnext/issues/120)
 
 Found by CodeQL's first analysis (M9-02). A HashiCorp Vault lookup with
@@ -1304,7 +1304,7 @@ identity is used only when an administrator allows it, towards the hosts
 they list; testing a type is for superusers, as in AWX (Decision 13); and
 lookups refuse loopback and link-local addresses unless allowed.
 
-**Done when:** no lookup sends awxnext's token to a host an administrator
+**Done when:** no lookup sends Shevek's token to a host an administrator
 has not listed, the type test refuses a user who is not a superuser,
 CodeQL's alerts 15 to 17 are closed, and CI is green.
 
@@ -1323,7 +1323,7 @@ lookup is tested against moto.
 ### M10-01 Test the AWX importer against a real AWX 24.6.1
 **Labels:** chore, deploy · **Size:** M · [#124](https://github.com/damhau/awxnext/issues/124)
 
-`awxnext import-awx` reads AWX's database directly, and its only test
+`shevek import-awx` reads AWX's database directly, and its only test
 (`test/importer_test.go`) builds a hand-written copy of the AWX 24 tables it
 reads. Schema drift, the data AWX itself writes (managed credential types,
 implicit roles, encrypted survey answers, SSO settings) and size are
@@ -1361,13 +1361,13 @@ done, and no finished priority item is left unstruck.
 **Labels:** chore, deploy · **Size:** S · [#126](https://github.com/damhau/awxnext/issues/126)
 
 secubot's `trivy_image` builds the Dockerfile's default stage, the
-distroless `awxnext` image, and has no `target` option. So since M9-04 the
+distroless `shevek` image, and has no `target` option. So since M9-04 the
 all-in-one image `main` deploys is scanned only by `make vuln-images`, by
-hand. secubot (the owner's repository) gets a `target` option. Then awxnext
+hand. secubot (the owner's repository) gets a `target` option. Then Shevek
 pins that release and sets `trivy_image.target: all-in-one`, which covers
 the binary too.
 
-**Done when:** a secubot run on awxnext scans the all-in-one image, and the
+**Done when:** a secubot run on Shevek scans the all-in-one image, and the
 docs say so.
 
 ### M10-04 Test the AWS Secrets Manager lookup against moto
@@ -1376,7 +1376,7 @@ docs say so.
 The lookup calls AWS through aws-sdk-go-v2, and its only test runs against a
 fake written in the test. `full.yml`'s go job starts moto's server with its
 authentication on, so it checks the access key and the signature. A Go test,
-skipped without `AWXNEXT_TEST_MOTO_ENDPOINT`, looks up a string and a binary
+skipped without `SHEVEK_TEST_MOTO_ENDPOINT`, looks up a string and a binary
 secret, and checks that an unknown secret, a wrong key and another region
 fail with AWS's error. What it finds is fixed, and the fake corrected.
 
@@ -1476,9 +1476,9 @@ it finds, translated in French.
 ### M10-11 Create the Default organization on a new install
 **Labels:** feature · **Size:** S · [#188](https://github.com/damhau/awxnext/issues/188)
 
-Asked on 2026-11-19. A new awxnext has no organization, while AWX's
+Asked on 2026-11-19. A new Shevek has no organization, while AWX's
 `create_preload_data` creates "Default" with demo objects. At startup, when
-no organization exists, awxnext creates "Default" with the managed "Ansible
+no organization exists, Shevek creates "Default" with the managed "Ansible
 Galaxy" credential, as AWX does, and none of AWX's demo objects: the Demo
 Project needs github.com, and their names would collide with an AWX import's.
 As in AWX, it comes back at the next start if every organization was
@@ -1538,7 +1538,7 @@ equal.
 ### M11-03 Microsoft Teams notifications
 **Labels:** feature, notifications, ui · **Size:** M · [#132](https://github.com/damhau/awxnext/issues/132)
 
-awxnext's own `teams` type, since AWX has none: the channel's webhook `url`
+Shevek's own `teams` type, since AWX has none: the channel's webhook `url`
 (a secret), made with Teams' Workflows template "Post to a channel when a
 webhook request is received". Each event posts an Adaptive Card with the
 message, the job's status, template, launcher and times, and a button to the
@@ -1553,7 +1553,7 @@ UI, posts the card for each event, and the docs say how to make its URL.
 **Labels:** feature, notifications, ui · **Size:** M · [#147](https://github.com/damhau/awxnext/issues/147)
 
 AWX notifies every failure, so a template that fails each night sends the
-same message each night, and nothing says when it works again. awxnext adds
+same message each night, and nothing says when it works again. Shevek adds
 three events of its own, attached like AWX's
 (`notification_templates_<event>/` on templates, projects, inventory sources
 and organizations), which AWX's clients don't see: `first_error` (a failure
@@ -1578,7 +1578,7 @@ to a channel"; the guide gives both names.
 
 Features AWX lacks, proposed on 2026-11-15 (Decision 18). **Exit:** a failed
 job says what changed since the last success, credential secrets don't appear
-in job output, an assistant can use awxnext over MCP with its user's rights,
+in job output, an assistant can use Shevek over MCP with its user's rights,
 hosts that drift from their playbooks are listed, and a failure's
 notification says what failed, is retried until it is delivered, and keeps a
 failure in one Slack thread, and reports show how templates, runs and hosts
@@ -1592,7 +1592,7 @@ when M12-03 was also raised to the level of AAP's MCP server.
 A failed job's summary (the host × task grid's detail of the failed cell,
 or the "Why it failed" panel when there is no grid) names the template's
 last success but doesn't say what differs. `jobs/N/changes/` (and
-`workflow_jobs/N/`, awxnext's own) and both summaries list: edits to the template, inventory,
+`workflow_jobs/N/`, Shevek's own) and both summaries list: edits to the template, inventory,
 credentials and execution environment from their version history; the
 project's commits between the two revisions; a different image digest
 (recorded with each job from now on); different launch inputs; hosts added or
@@ -1612,12 +1612,12 @@ nothing, and no secret appears.
 
 A task that prints a secret (`debug`, `-vvv`, a failing `uri`) puts it in the
 output, for anyone who may read the job; AWX hides only the SCM password in
-project updates. awxnext replaces every secret it handed the job (secret
+project updates. Shevek replaces every secret it handed the job (secret
 credential inputs and lookups, survey passwords, prompted passwords) with
 `$encrypted$` in stdout and event data, before they are stored, published,
 sent to the log aggregator or archived: as given, JSON-escaped, and line by
 line. Values under 4 characters are left alone. The cost is measured with
-`cmd/awxbench`.
+`cmd/shevekbench`.
 
 **Done when:** a test job prints each kind of secret in each form and none
 is stored, published, sent or archived, the benchmark is in
@@ -1627,11 +1627,11 @@ is stored, published, sent or archived, the benchmark is in
 **Labels:** feature, api, auth · **Size:** L · [#150](https://github.com/damhau/awxnext/issues/150)
 
 AAP's MCP server is generally available since June 2026 (2.6 and later).
-awxnext's is part of the server: `/api/mcp/` with every tool,
+Shevek's is part of the server: `/api/mcp/` with every tool,
 `/api/mcp/<toolset>/` with one toolset (AAP's names: `job_management`,
 `inventory_management`, `system_monitoring`, `user_management`,
 `security_compliance`, `platform_configuration`, `content_discovery`, and
-awxnext's `event_automation` and `self_service`), and `/api/mcp/discover/`
+Shevek's `event_automation` and `self_service`), and `/api/mcp/discover/`
 loading toolsets on demand (the official Go SDK, Streamable HTTP). Tools are
 generated from the API's resources (list, get, create, update, delete,
 through the API's own handlers) beside task tools: launch with prompts, a
@@ -1653,7 +1653,7 @@ data reaches the model.
 ### M12-04 Host history and drift
 **Labels:** feature, jobs, inventory, ui · **Size:** L · [#151](https://github.com/damhau/awxnext/issues/151)
 
-The design's Host screen ([DESIGN.md](awxnext-design/DESIGN.md), section 7):
+The design's Host screen ([DESIGN.md](design/DESIGN.md), section 7):
 per-host, per-task results across jobs, in a table filled as events are
 stored, with its own retention. Its flags: changes every run, new failure,
 drift (a `changed` between `ok` runs with no template or revision change). A
@@ -1698,7 +1698,7 @@ failure), trends per day or week, hosts automated per organization and
 month and the hosts failing most, and runs by user, team and launch type,
 each exportable as CSV, with saved reports. A short row per run and a row per host per day
 outlive `cleanup_jobs`, kept 400 days by default. No "time saved" estimate.
-The cost is measured with `cmd/awxbench`.
+The cost is measured with `cmd/shevekbench`.
 
 **Done when:** made-up runs give the expected numbers for each filter and
 only to users who may read them, the numbers stay after `cleanup_jobs`, the
@@ -1709,7 +1709,7 @@ page and its CSV match the API, and the benchmark is in
 **Labels:** feature, jobs, rbac, ui · **Size:** L · [#196](https://github.com/damhau/awxnext/issues/196)
 
 RBAC decides who may launch; nothing checks the launch itself. AAP checks
-launches against Rego policies on an OPA server of its own. awxnext's
+launches against Rego policies on an OPA server of its own. Shevek's
 `/api/v2/launch_policies/` are CEL conditions, type-checked as event rules
 are, attached to organizations, inventories and templates, or global. A
 condition sees the template, project, playbook, inventory, limit, extra
@@ -1752,7 +1752,7 @@ session affinity on `Mcp-Session-Id`; the toolset URLs don't.
 
 ## M13 Collection hub
 
-A private Galaxy in awxnext, as Red Hat's Private Automation Hub is beside
+A private Galaxy in Shevek, as Red Hat's Private Automation Hub is beside
 AWX (Decision 18): teams publish their collections, approved and signed ones
 are installed by project syncs and image builds, and public ones are
 mirrored. It serves Galaxy's v3 API, so `ansible-galaxy` and
@@ -1765,7 +1765,7 @@ and galaxy.ansible.com collections are mirrored from a requirements file.
 **Labels:** feature, api, projects · **Size:** M · [#152](https://github.com/damhau/awxnext/issues/152)
 
 Galaxy's v3 API under `/api/galaxy/`, read side, with galaxy_ng's
-repository URLs. Namespaces belong to organizations, read as awxnext's RBAC
+repository URLs. Namespaces belong to organizations, read as Shevek's RBAC
 allows; `Authorization: Token` is accepted, as `ansible-galaxy` sends it.
 Files are kept as event archives are (the database, S3 or Azure Blob), under
 settings of their own (`HUB_STORAGE_*`). A managed Galaxy credential lets
@@ -1794,7 +1794,7 @@ refused with its reason in the log.
 ### M13-03 Sign collections and check their signatures
 **Labels:** feature, security, projects · **Size:** M · [#154](https://github.com/damhau/awxnext/issues/154)
 
-Approval signs `MANIFEST.json` with a GPG key awxnext keeps under its master
+Approval signs `MANIFEST.json` with a GPG key Shevek keeps under its master
 key, and the v3 API serves each version's `signatures`, as `ansible-galaxy`
 reads them. Signatures made elsewhere can be uploaded; keys rotate. Project
 syncs and image builds can require N valid signatures, with the keyring from
@@ -1810,7 +1810,7 @@ requires signatures fails on an unsigned collection.
 Remotes (galaxy.ansible.com, Red Hat's Automation Hub with its token,
 another galaxy_ng) sync the collections a requirements file lists, with
 their dependencies and signatures, into a repository of their own, on demand
-or on a schedule, each sync a job. `awxnext hub import` brings in what
+or on a schedule, each sync a job. `shevek hub import` brings in what
 `ansible-galaxy collection download` wrote elsewhere, for hubs without
 internet.
 
@@ -1836,7 +1836,7 @@ previous version, remotes and their syncs, the signing key.
 
 Events (an alert, a webhook, a Kafka message) that launch templates, as
 Event-Driven Ansible's controller does, built for safe remediation (Decision
-19): event streams write to a durable log in PostgreSQL, and awxnext's nodes
+19): event streams write to a durable log in PostgreSQL, and Shevek's nodes
 evaluate rules written in CEL, with their state in PostgreSQL, guardrails
 before any action, and a decision log that explains every event.
 `ansible.eda` source plugins run as connectors, and rulebooks are translated
@@ -1898,7 +1898,7 @@ once approved.
 
 For each event and rule: matched or not (with the part of the filter that
 failed), throttled, held back by which guardrail, waiting, or launched job
-N. `awxnext rules test` runs sample events through rules offline, for a
+N. `shevek rules test` runs sample events through rules offline, for a
 GitOps repository's CI, and `event_rules/N/backtest/` runs a rule over a
 period of the log. Prometheus metrics per stream and rule, and one
 OpenTelemetry trace from the event's `traceparent` to the job.
@@ -1923,11 +1923,11 @@ in the browser, and `tsc` and Vitest pass.
 
 A small Python runner hosts any `ansible.eda` source plugin (`async def
 main(queue, args)`), without `ansible-rulebook` or Java, and posts its
-events to a stream over HTTPS, buffering while awxnext is out of reach. It
+events to a stream over HTTPS, buffering while Shevek is out of reach. It
 runs where jobs run (an execution node's agent, a container group pod,
 podman or docker), in any image with the plugin's collection, decision
 environments included, on one node at a time, with restarts and credentials
-from awxnext.
+from Shevek.
 
 **Done when:** a test's connector runs `ansible.eda`'s `range` and
 `generic` sources, `full.yml` runs the Kafka source against Kafka, and a
@@ -1973,7 +1973,7 @@ it does under `ansible-rulebook`.
 **Labels:** compat, api · **Size:** L · [#171](https://github.com/damhau/awxnext/issues/171)
 
 The `/api/eda/v1/` endpoints the `ansible.eda` collection calls, over
-awxnext's objects: its projects and credentials, connector images for
+Shevek's objects: its projects and credentials, connector images for
 decision environments, imported rulebooks for activations. Tested by the
 collection's integration targets in `compat/`.
 
@@ -2031,7 +2031,7 @@ so the admin launch and `/run` get it too. Two kinds:
 
 - `http`: a JSON API (NetBox, a CMDB, Microsoft Graph), called by the server
   only, through `netguard` and the administrator's host list, with an
-  awxnext credential (a token, basic or OAuth client credentials, credential
+  Shevek credential (a token, basic or OAuth client credentials, credential
   lookups included). Its parameters can use earlier answers and the
   requester, URL-encoded, so one question narrows the next.
 - `job`: a job template whose run publishes the list with `set_stats`
@@ -2061,7 +2061,7 @@ variable its survey declares, such as a hostname built from the requester's
 name or tags for a VM's owner and expiry, without weakening Decision 5. A
 launch that sets a computed variable is refused. AWX clients ignore the key,
 as they do `choices_from`. On a `password` question, `value_from:
-password(24)` makes awxnext generate the value and hand it to the job, so it
+password(24)` makes Shevek generate the value and hand it to the job, so it
 is encrypted and masked like any survey password, and the item can show it
 on the deployment.
 
@@ -2194,7 +2194,7 @@ approver approves and denies from the portal on a phone-sized screen; and
 Other catalogs request items through the API, as the portal does: the
 request, its state and the deployment's outputs, with a webhook when a
 request changes state. Documented with a ServiceNow catalog item as the
-example; awxnext builds no integration of its own, and nothing for
+example; Shevek builds no integration of its own, and nothing for
 Backstage.
 
 **Done when:** a test requests an item through the API, follows it to ready
@@ -2283,7 +2283,7 @@ value in extra vars reaches the job as sent, and the activity stream shows
 
 A ciphertext's AAD was its key id only, so it decrypted anywhere (SEC-03,
 second part). The AAD now binds the value's table, column and row. Values
-stored before don't decrypt any more: awxnext has no release to keep them for.
+stored before don't decrypt any more: Shevek has no release to keep them for.
 
 **Done when:** a moved ciphertext fails to decrypt with a readable error,
 and copy, backup, rotation and key export still work.
@@ -2368,7 +2368,7 @@ account token, container groups still work, and the docs name what remains.
 fetch options to a git running in the server process. No command execution
 was found, so it is filed as medium (SEC-05; the review said high). Tokens
 must be refspecs, `--end-of-options` goes before the remote, and the file
-protocol is off unless `PROJECT_ALLOW_FILE_URLS` is on. #190 is the same
+protocol is off unless `PROJECT_ALLOW_FILE_URLS` is on. damhau/awxnext#190 is the same
 rule for execution environment images.
 
 **Done when:** a token starting with `-` is refused on save and at sync, and
@@ -2392,7 +2392,7 @@ resource that forgets each rule, and M16-01 to M16-08 hold through them.
 ### M16-12 Review the commits after `b1912ed`
 **Labels:** security, api · **Size:** M · [#211](https://github.com/damhau/awxnext/issues/211)
 
-The review stopped at M12-08. #148, #194, #151, #195, #196 and #150 (the MCP
+The review stopped at M12-08. damhau/awxnext#148, damhau/awxnext#194, damhau/awxnext#151, damhau/awxnext#195, damhau/awxnext#196 and damhau/awxnext#150 (the MCP
 server) are reviewed the same way, security first.
 
 Fixed: a host's drift showed its diff, which is job output, to anyone who
@@ -2422,9 +2422,9 @@ These stay out unless you want any of them back:
 | RADIUS and TACACS+ login | Rarely used. Left out by decision on 2026-10-27. |
 | PagerDuty, Twilio, Grafana, IRC, Mattermost, Rocket.Chat and AWS SNS notifications | Email, webhook, Slack and Teams cover the need. Left out by decision on 2026-10-27; Slack was taken back on 2026-11-08 (M11-02). |
 | Browser tests in CI | UI logic is covered by Vitest. Left out by decision on 2026-10-27. |
-| Subversion projects (was M4-09, #40) | Not needed. Left out by decision on 2026-10-29. |
-| Rulesets and code owners on `main` (was M9-03, #106) | awxnext is personal code, and secubot's PRs, then opened with `GITHUB_TOKEN`, started no CI, so required checks would have waited for ever. Left out by decision on 2026-11-01. |
-| Running rulebooks under `ansible-rulebook` | awxnext evaluates rules itself; rulebooks are translated on import (M14-09), and what doesn't translate is reported. Left out by decision on 2026-11-15 (Decision 19), unless real rulebooks need it. |
+| Subversion projects (was M4-09, damhau/awxnext#40) | Not needed. Left out by decision on 2026-10-29. |
+| Rulesets and code owners on `main` (was M9-03, damhau/awxnext#106) | Shevek is personal code, and secubot's PRs, then opened with `GITHUB_TOKEN`, started no CI, so required checks would have waited for ever. Left out by decision on 2026-11-01. |
+| Running rulebooks under `ansible-rulebook` | Shevek evaluates rules itself; rulebooks are translated on import (M14-09), and what doesn't translate is reported. Left out by decision on 2026-11-15 (Decision 19), unless real rulebooks need it. |
 
 ## Decisions
 
@@ -2442,7 +2442,7 @@ Taken on 2026-10-27:
 
 Taken on 2026-10-29:
 
-8. Subversion projects are dropped (M4-09, issue #40 closed as not planned).
+8. Subversion projects are dropped (M4-09, issue damhau/awxnext#40 closed as not planned).
 
 Taken on 2026-10-31:
 
@@ -2474,7 +2474,7 @@ Taken on 2026-11-01:
     library or in Debian reaches the next image without a PR, and the
     all-in-one image is not reproducible anyway, since it upgrades its
     Debian packages as it builds. Dependabot proposes the next lines.
-13. Credential lookups use awxnext's own identity (Vault's Kubernetes login,
+13. Credential lookups use Shevek's own identity (Vault's Kubernetes login,
     Azure workload or managed identity) only towards the hosts listed in
     `CREDENTIAL_LOOKUP_SERVER_IDENTITY_HOSTS`, empty by default, and reach
     loopback, link-local and cloud metadata addresses only when listed in
@@ -2485,9 +2485,9 @@ Taken on 2026-11-01:
     checks the right to add a credential type: any signed-in user may create
     a personal credential, so "the right to create a credential" would have
     refused no one. Others test a saved credential at `credentials/N/test/`.
-14. `main` has no branch protection: M9-03 (#106) is dropped. Its two
+14. `main` has no branch protection: M9-03 (damhau/awxnext#106) is dropped. Its two
     rulesets were created, then removed by the owner the same day, along
-    with CODEOWNERS, which nothing enforces without them. awxnext is
+    with CODEOWNERS, which nothing enforces without them. Shevek is
     personal code, and secubot's PRs, then opened with the workflow's
     `GITHUB_TOKEN`, started no CI (GitHub runs no workflow on that token's
     events), so they would have waited for ever on required checks. Pushes go
@@ -2519,7 +2519,7 @@ Taken on 2026-11-08:
 
 17. Notifications grow again (M11, amends Decision 6). Slack comes back as
     AWX's type, so AWX's Slack notifications import and AWX's clients manage
-    them. Teams is added as awxnext's own type, since AWX has none.
+    them. Teams is added as Shevek's own type, since AWX has none.
     PagerDuty, Twilio, Grafana, IRC, Mattermost, Rocket.Chat and AWS SNS stay
     out. Two features tested only against fakes written in their tests are
     also tested against servers from elsewhere, in `full.yml`: the AWS
@@ -2529,21 +2529,21 @@ Taken on 2026-11-08:
 
 Taken on 2026-11-15:
 
-18. awxnext grows past AWX (M11-04, M12 to M15). Five proposals of Claude
+18. Shevek grows past AWX (M11-04, M12 to M15). Five proposals of Claude
     Code's are added: notifications when a result changes (M11-04), and in
     M12 what changed before a failure, secrets masked in job output, an MCP
     server, and host history with drift. The three products sold around AWX (a private
     automation hub, an event-driven controller, a self-service portal) are
-    built into awxnext, with one server, API, RBAC and UI, rather than as
+    built into Shevek, with one server, API, RBAC and UI, rather than as
     services of their own:
     - **Collections** (M13) are served on Galaxy's v3 API, so
       `ansible-galaxy` and `ansible-builder` use the hub unchanged.
       Execution and decision environment images stay in a container
-      registry: awxnext hosts none.
+      registry: Shevek hosts none.
     - **Rulebooks** (M14; replaced by Decision 19) run in `ansible-rulebook`,
       in decision environments, as EDA's controller runs them, so existing
-      rulebooks and source plugins work; awxnext writes no rule engine.
-      Their objects use awxnext's projects, credentials and organizations.
+      rulebooks and source plugins work; Shevek writes no rule engine.
+      Their objects use Shevek's projects, credentials and organizations.
       EDA's own API, for the `ansible.eda` collection, comes last (M14-06,
       now M14-10).
     - **The portal** (M15; amended by Decision 21) grows from the operator
@@ -2552,20 +2552,20 @@ Taken on 2026-11-15:
     - A sixth proposal, alert-driven runs (Alertmanager alerts launching
       templates, deduplicated and throttled), is M14's event streams and
       their rules, not a mechanism of its own.
-19. M14 is redesigned the same day: awxnext evaluates events itself
+19. M14 is redesigned the same day: Shevek evaluates events itself
     instead of running `ansible-rulebook` (replacing Decision 18's item on
     rulebooks). Running it in activations had two flaws:
     - an activation fed by an event stream needs a database login, as
       EDA's `pg_listener` source has, and PostgreSQL has no permission per
       notification channel: with any login, an activation could send
-      awxnext's own notifications, such as `awx_cancel`, which cancels a
+      Shevek's own notifications, such as `awx_cancel`, which cancels a
       job on every node;
     - events sent while an activation restarts or moves are lost.
 
     Instead:
     - event streams write to a durable log in PostgreSQL, and `202` means
       stored;
-    - awxnext's nodes evaluate rules written in CEL, with their state in
+    - Shevek's nodes evaluate rules written in CEL, with their state in
       PostgreSQL, guardrails before any action (blast radius, host locks, a
       circuit breaker, maintenance windows, shadow and approval modes), a
       decision log, rule tests and backtests;
@@ -2574,8 +2574,8 @@ Taken on 2026-11-15:
     - rulebooks are translated on import, and what doesn't translate is
       reported (M14-09). Running them under `ansible-rulebook` is left out.
 
-    #157 to #162 are rewritten for this design, and M14-07 to M14-10 (#168
-    to #171) are added.
+    damhau/awxnext#157 to damhau/awxnext#162 are rewritten for this design, and M14-07 to M14-10 (damhau/awxnext#168
+    to damhau/awxnext#171) are added.
 20. The hub reads a collection's docs (M13-05, on 2026-11-17) with
     `ansible-doc`, as galaxy-importer does, which imports some of the
     collection's Python code. So it runs after the import, in the
@@ -2600,7 +2600,7 @@ Taken on 2026-11-18:
     and lifecycle tools such as Port and HCP Terraform were reviewed too.
     - **The portal is a shell of its own** (`/portal`), not a narrower
       operator view (amending Decision 18's item on the portal): no admin
-      navigation, words for requesters, phone first. It stays in awxnext's
+      navigation, words for requesters, phone first. It stays in Shevek's
       UI, served by the same server with the same sign-in, API and RBAC, so
       there's nothing more to deploy. `/run` stays the operator view.
     - **Items:** only an Admin of the template, or of its organization,
@@ -2617,7 +2617,7 @@ Taken on 2026-11-18:
       M14 change freeze, a request is refused, or a named team approves an
       exception, as the item says.
     - **What a request provisions is a deployment**, not an environment,
-      which in awxnext already means an execution or decision environment.
+      which in Shevek already means an execution or decision environment.
     - **Lifetimes** are chosen at request. Short extensions apply at once,
       longer ones are approved, and reminders go out 24 hours and 2 hours
       before expiry.
@@ -2629,14 +2629,14 @@ Taken on 2026-11-18:
       notifications. Personal delegation of approvals and search as you type
       in choice lists are left for later.
 
-    #163 to #167 are rewritten, #164 to #167 becoming M15-04, M15-05, M15-07
-    and M15-08, and M15-02, M15-03, M15-06, M15-09 and M15-10 (#180 to
-    #184) are added.
+    damhau/awxnext#163 to damhau/awxnext#167 are rewritten, damhau/awxnext#164 to damhau/awxnext#167 becoming M15-04, M15-05, M15-07
+    and M15-08, and M15-02, M15-03, M15-06, M15-09 and M15-10 (damhau/awxnext#180 to
+    damhau/awxnext#184) are added.
 
 22. A code review of `b1912ed` on 2026-11-22 found 1 critical and 6 high
     security findings, most of them a check that one resource or one
     surface of the generic engine forgets. They become M16, with the medium
-    findings that share their fix, as public issues, as M9-06 was (#120).
+    findings that share their fix, as public issues, as M9-06 was (damhau/awxnext#120).
     SEC-05 is filed as medium: git reads the options injected through
     `scm_refspec`, but no command execution was found. The report
     (`docs/code-review-2026-11-22.md`) isn't committed while the critical
@@ -2644,21 +2644,21 @@ Taken on 2026-11-18:
 
 ## On GitHub
 
-Created on 2026-10-27 on `damhau/awxnext`: the type, area and size labels,
-one milestone per section, and one issue per task (#1 to #80), each with a
+Created on 2026-10-27 on `damhau/shevek`: the type, area and size labels,
+one milestone per section, and one issue per task (damhau/awxnext#1 to damhau/awxnext#80), each with a
 **Done when** checklist (one box per lookup for M4-07). M2-14 to M2-26
-(#81 to #93) were added on 2026-10-28 from the compatibility harness's first
-runs. M8 (#94 to #102) was added on 2026-10-31, and M8-10 (#103) the same day, from the permanent instance. M9 (#104) was added on
-2026-11-01, M9-02 to M9-05 (#105 to #108) the same day, and M9-06 (#120)
-from CodeQL's first analysis. M4-11 (#122) was added the same day, for rvav. M9-04 and M9-05
-(#107, #108) were rewritten the same day for secubot (Decision 15). M10 (#124 to #126) was added on 2026-11-02 for the small fixes found
-after M9. M10-04 (#129) and M11 (#130 to #132) were added on 2026-11-08
-(Decision 17). M11-04 (#147) and M12 to M15 (#148 to #167) were added on
+(damhau/awxnext#81 to damhau/awxnext#93) were added on 2026-10-28 from the compatibility harness's first
+runs. M8 (damhau/awxnext#94 to damhau/awxnext#102) was added on 2026-10-31, and M8-10 (damhau/awxnext#103) the same day, from the permanent instance. M9 (damhau/awxnext#104) was added on
+2026-11-01, M9-02 to M9-05 (damhau/awxnext#105 to damhau/awxnext#108) the same day, and M9-06 (damhau/awxnext#120)
+from CodeQL's first analysis. M4-11 (damhau/awxnext#122) was added the same day, for rvav. M9-04 and M9-05
+(damhau/awxnext#107, damhau/awxnext#108) were rewritten the same day for secubot (Decision 15). M10 (damhau/awxnext#124 to damhau/awxnext#126) was added on 2026-11-02 for the small fixes found
+after M9. M10-04 (damhau/awxnext#129) and M11 (damhau/awxnext#130 to damhau/awxnext#132) were added on 2026-11-08
+(Decision 17). M11-04 (damhau/awxnext#147) and M12 to M15 (damhau/awxnext#148 to damhau/awxnext#167) were added on
 2026-11-15 (Decision 18), and M14 was redesigned the same day (Decision
-19): #157 to #162 were rewritten, and M14-07 to M14-10 (#168 to #171)
-added. M15 was redesigned on 2026-11-18 (Decision 21): #163 to #167 were
-rewritten, and M15-02, M15-03, M15-06, M15-09 and M15-10 (#180 to #184)
-added. M15-11 (#185) was added on 2026-11-18, before M15 closed, for the
-portal's admin pages. M16 (#200 to #211) was added on 2026-11-24 from a
+19): damhau/awxnext#157 to damhau/awxnext#162 were rewritten, and M14-07 to M14-10 (damhau/awxnext#168 to damhau/awxnext#171)
+added. M15 was redesigned on 2026-11-18 (Decision 21): damhau/awxnext#163 to damhau/awxnext#167 were
+rewritten, and M15-02, M15-03, M15-06, M15-09 and M15-10 (damhau/awxnext#180 to damhau/awxnext#184)
+added. M15-11 (damhau/awxnext#185) was added on 2026-11-18, before M15 closed, for the
+portal's admin pages. M16 (damhau/awxnext#200 to damhau/awxnext#211) was added on 2026-11-24 from a
 code review (Decision 22). This file stays the index;
 when a task changes, change its issue too.

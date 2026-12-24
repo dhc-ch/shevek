@@ -134,7 +134,7 @@ name: orders
 spec:
   event_stream: orders             # an event stream, by name
   source: ansible.eda.kafka
-  args: {host: kafka.example.com, port: 9093, topic: orders, group_id: awxnext}
+  args: {host: kafka.example.com, port: 9093, topic: orders, group_id: shevek}
   credentials: [Kafka orders]      # credentials, by name
   execution_environment: Decision environment
   restart_policy: always
@@ -174,5 +174,5 @@ A `CatalogItem` names its template, its `teardown_template` and its actions' tem
 schedule names its template. Its `questions` are written in the file
 whole, fixed password answers included: give secrets to the template through credentials instead.
 Documents of kind `EventRuleTest` are tests of the rules, which
-`awxnext rules test` runs in your CI ([Testing rules offline](operations.md#testing-rules-offline)):
+`shevek rules test` runs in your CI ([Testing rules offline](operations.md#testing-rules-offline)):
 a sync skips them.

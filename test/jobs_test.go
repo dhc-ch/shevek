@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // slow leaves a test to the full suite (nightly and at the end of a
@@ -473,7 +473,7 @@ func TestEventProcessingFinishedWithoutRunning(t *testing.T) {
 	f := newLaunchFixture(t)
 	a := f.a
 	jt := f.template(t, "site.yml", nil)
-	must(t, a.patch(fmt.Sprintf("projects/%d/", f.project), map[string]any{"scm_url": "file:///nonexistent-awxnext-repo", "scm_update_on_launch": true}), 200)
+	must(t, a.patch(fmt.Sprintf("projects/%d/", f.project), map[string]any{"scm_url": "file:///nonexistent-shevek-repo", "scm_update_on_launch": true}), 200)
 	job := f.launch(t, a, jt, nil)
 	if job.Body["status"] != "failed" || !strings.HasPrefix(fmt.Sprint(job.Body["job_explanation"]), "Previous Task Failed") {
 		t.Fatalf("job: %v %v", job.Body["status"], job.Body["job_explanation"])

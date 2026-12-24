@@ -7,7 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/damhau/awxnext/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/crypto"
 )
 
 // versionsRes lists object_versions rows; access is checked on the versioned object.

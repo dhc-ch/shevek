@@ -13,7 +13,7 @@ describe('theme', () => {
   it('is applied before the first paint, from the same stored key', () => {
     const early = readFileSync(new URL('../../public/theme.js', import.meta.url), 'utf8')
     const index = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
-    expect(early).toContain("localStorage.getItem('awxnext:theme')")
+    expect(early).toContain("localStorage.getItem('shevek:theme')")
     expect(index.indexOf('<script src="/theme.js"></script>')).toBeGreaterThan(-1)
     expect(index.indexOf('/theme.js')).toBeLessThan(index.indexOf('/src/main.tsx'))
   })

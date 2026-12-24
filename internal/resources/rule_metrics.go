@@ -4,30 +4,30 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/damhau/awxnext/internal/metrics"
+	"github.com/dhc-ch/shevek/internal/metrics"
 )
 
 // Streams and rules are labelled by id, never by key or event value, so
 // that the series stay as many as the streams and rules.
 var (
-	streamReceived = metrics.Default.NewCounter("awxnext_event_stream_received_total",
+	streamReceived = metrics.Default.NewCounter("shevek_event_stream_received_total",
 		"Events stored by an event stream on this node.", "stream")
-	streamDuplicates = metrics.Default.NewCounter("awxnext_event_stream_duplicates_total",
+	streamDuplicates = metrics.Default.NewCounter("shevek_event_stream_duplicates_total",
 		"Events an event stream dropped as already received, on this node.", "stream")
-	streamRefused = metrics.Default.NewCounter("awxnext_event_stream_refused_total",
+	streamRefused = metrics.Default.NewCounter("shevek_event_stream_refused_total",
 		"Requests an event stream refused on this node, by reason. The stream is empty when the URL names none.", "stream", "reason")
-	streamLag = metrics.Default.NewHistogram("awxnext_event_stream_lag_seconds",
+	streamLag = metrics.Default.NewHistogram("shevek_event_stream_lag_seconds",
 		"Seconds from an event's receipt to the rules' decisions on it, on the node that decided.",
 		[]float64{0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 300}, "stream")
-	streamBacklog = metrics.Default.NewGauge("awxnext_event_stream_backlog_events",
+	streamBacklog = metrics.Default.NewGauge("shevek_event_stream_backlog_events",
 		"Events of a stream the rules have still to decide, as of the last batch this node decided.", "stream")
-	ruleMatched = metrics.Default.NewCounter("awxnext_event_rule_matched_total",
+	ruleMatched = metrics.Default.NewCounter("shevek_event_rule_matched_total",
 		"Events whose rule's filter matched, decided on this node.", "rule")
-	ruleOutcomes = metrics.Default.NewCounter("awxnext_event_rule_decisions_total",
+	ruleOutcomes = metrics.Default.NewCounter("shevek_event_rule_decisions_total",
 		"Outcomes the rules gave their decisions on this node: a decision that waits, for a window or an approval, counts again when it gets its final outcome.", "rule", "outcome")
-	ruleHeld = metrics.Default.NewCounter("awxnext_event_rule_held_total",
+	ruleHeld = metrics.Default.NewCounter("shevek_event_rule_held_total",
 		"Actions a guardrail held back on this node, by guardrail.", "rule", "guardrail")
-	ruleChecks = metrics.Default.NewCounter("awxnext_event_rule_checks_total",
+	ruleChecks = metrics.Default.NewCounter("shevek_event_rule_checks_total",
 		"Checks of the rules' fixes settled on this node, by outcome: fixed, not_fixed, action_failed, error, canceled, and resolved or unresolved in shadow mode.", "rule", "outcome")
 )
 

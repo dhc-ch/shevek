@@ -1,0 +1,10 @@
+# Where awxnext, the project's first name, may stay (make old-name): one
+# extended regular expression per line, matched against "file:line:text".
+
+# This list, its check, and the naming map.
+^\.old-name-allowed
+^Makefile:
+^docs/naming\.md:
+
+# The archived repository, which holds the earlier history and issues.
+damhau/awxnext(#[0-9]+|@[0-9a-f]+|/(issues|pull|commit|actions))

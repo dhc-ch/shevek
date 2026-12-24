@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobs"
 )
 
 // changeMessages are the default messages of the change events.

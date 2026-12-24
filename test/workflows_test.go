@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/jobs"
 )
 
 const showPlaybook = `- hosts: all

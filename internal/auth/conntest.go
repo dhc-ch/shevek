@@ -23,8 +23,8 @@ import (
 	"github.com/crewjam/saml"
 	"github.com/go-ldap/ldap/v3"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/settings"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/settings"
 )
 
 // The connection tests, POST /api/v2/settings/connections/test/: a login

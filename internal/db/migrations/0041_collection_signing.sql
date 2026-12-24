@@ -1,7 +1,7 @@
 -- Signing the collection hub's versions (roadmap M13-03): detached GPG
--- signatures of MANIFEST.json, made by awxnext's own keys or uploaded.
+-- signatures of MANIFEST.json, made by Shevek's own keys or uploaded.
 
--- awxnext's signing keys: one active, which signs approvals, and the
+-- Shevek's signing keys: one active, which signs approvals, and the
 -- retired ones, whose signatures stay until the key is deleted. The
 -- private key is wrapped by the master key, as credentials' secrets are.
 CREATE TABLE collection_signing_keys (
@@ -26,7 +26,7 @@ CREATE UNIQUE INDEX collection_signing_keys_active ON collection_signing_keys (a
 -- sign. NULL for versions stored before, read from the artifact when needed.
 ALTER TABLE collection_versions ADD COLUMN manifest_json bytea;
 
--- A version's signatures, served in its v3 detail. origin is 'awxnext'
+-- A version's signatures, served in its v3 detail. origin is 'Shevek'
 -- (signing_key_id set) or 'upload'; created_by_id is the approver whose
 -- approval signed it, or the uploader.
 CREATE TABLE collection_version_signatures (

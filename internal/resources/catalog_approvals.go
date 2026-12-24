@@ -17,15 +17,15 @@ import (
 	"github.com/expr-lang/expr/vm"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/schedule"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/schedule"
 )
 
-// Approvals before a request runs (awxnext, roadmap M15-04): an item's
+// Approvals before a request runs (Shevek, roadmap M15-04): an item's
 // rules hold a request for their approvers, and a window that lists the item
 // refuses its requests or holds them for an exception. Each gate is a
 // workflow approval, so the approvals page, workflow_approvals/ and their

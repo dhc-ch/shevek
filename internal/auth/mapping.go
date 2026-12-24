@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/rbac"
 )
 
 // Rule maps an identity-provider group to access.
@@ -64,7 +64,7 @@ type MappingResult struct {
 	Errors []string `json:"errors"`
 }
 
-// Mapping is how an external login maps to access: awxnext's rules over
+// Mapping is how an external login maps to access: Shevek's rules over
 // the user's groups, then AWX's organization and team maps.
 type Mapping struct {
 	Rules []Rule

@@ -139,7 +139,7 @@ func TestChoiceSourcesHTTP(t *testing.T) {
 
 	src := must(t, a.post("choice_sources/", source), 201).id()
 
-	// Loopback is awxnext's own host: refused until allowed.
+	// Loopback is Shevek's own host: refused until allowed.
 	test := must(t, a.post(fmt.Sprintf("choice_sources/%d/test/", src), map[string]any{"answers": map[string]any{"datacenter": "dc1"}}), 200).Body
 	if !strings.Contains(fmt.Sprint(test["error"]), "CHOICE_SOURCE_ALLOWED_LOCAL_ADDRESSES") || test["count"] != float64(0) {
 		t.Fatalf("loopback was called: %v", test)

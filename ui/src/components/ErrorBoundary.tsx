@@ -41,7 +41,7 @@ export function ErrorFallback({ error }: { error: Error }) {
     <div className="page">
       <div className="page-body" style={{ maxWidth: 720 }}>
         <div className="form-error" role="alert">
-          <b style={{ fontWeight: 600 }}>{stale ? tr('awxnext was updated.') : tr('This page hit an error.')}</b>{' '}
+          <b style={{ fontWeight: 600 }}>{stale ? tr('Shevek was updated.') : tr('This page hit an error.')}</b>{' '}
           {stale ? tr('Reload to get the new version.') : error.message}
         </div>
         <div className="row">

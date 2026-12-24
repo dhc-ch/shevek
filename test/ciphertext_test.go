@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/db"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/db"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 const movedSecret = "m0ved-s3cret"

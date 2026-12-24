@@ -23,9 +23,9 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/damhau/awxnext/internal/connectors"
-	"github.com/damhau/awxnext/internal/hubdocs"
-	"github.com/damhau/awxnext/internal/runnercmd"
+	"github.com/dhc-ch/shevek/internal/connectors"
+	"github.com/dhc-ch/shevek/internal/hubdocs"
+	"github.com/dhc-ch/shevek/internal/runnercmd"
 )
 
 // Config configures an agent (remote execution node) or a job pod shim.
@@ -85,7 +85,7 @@ func RunAgent(ctx context.Context, cfg Config) error {
 		cfg.Runtime = "podman"
 	}
 	if cfg.WorkDir == "" {
-		cfg.WorkDir = "/var/lib/awxnext-agent"
+		cfg.WorkDir = "/var/lib/shevek-agent"
 	}
 	if err := os.MkdirAll(cfg.WorkDir, 0o700); err != nil {
 		return err
@@ -248,9 +248,9 @@ func (cfg *Config) runUnit(ctx context.Context, client *http.Client, url string)
 	case docs:
 		// In a container of its own, the collection's code gets no network;
 		// a pod's is limited by the chart's NetworkPolicy.
-		rs.Name, rs.Network = "awxnext_docs_"+spec.Ident, "none"
+		rs.Name, rs.Network = "shevek_docs_"+spec.Ident, "none"
 	case connector:
-		rs.Name = "awxnext_connector_" + spec.Ident
+		rs.Name = "shevek_connector_" + spec.Ident
 		s, err := connectors.SiteFor(url, cfg.CACert, cfg.InsecureSkipVerify)
 		if err != nil {
 			return done(-1, err.Error())
@@ -437,7 +437,7 @@ func InstallShim(dest string) error {
 // runnerSpec is how an agent or a container group shim runs the work it is given.
 func runnerSpec(cfg Config, spec WorkSpec) runnercmd.Spec {
 	return runnercmd.Spec{Runtime: cfg.Runtime, RunnerCommand: cfg.RunnerCommand, Image: spec.Image, Pull: spec.Pull,
-		RegistryHost: spec.RegistryHost, RegistryUser: spec.RegistryUser, RegistryPassword: spec.RegistryPassword, Name: "awxnext_job_" + spec.Ident,
+		RegistryHost: spec.RegistryHost, RegistryUser: spec.RegistryUser, RegistryPassword: spec.RegistryPassword, Name: "shevek_job_" + spec.Ident,
 		KeepaliveSeconds: spec.KeepaliveSeconds, ShowPaths: spec.ShowPaths}
 }
 

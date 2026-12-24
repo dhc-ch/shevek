@@ -1,6 +1,6 @@
 name: Compatibility
 
-# AWX's own clients against awxnext (compat/run.py): the awx.awx collection's
+# AWX's own clients against Shevek (compat/run.py): the awx.awx collection's
 # integration targets, the awx CLI, the Terraform provider and the ansible.eda
 # collection's integration targets. From full.yml
 # (nightly, a job per suite) and on demand; the report is attached to the run
@@ -37,13 +37,13 @@ jobs:
         with:
           terraform_wrapper: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - name: start a throwaway awxnext
+      - name: start a throwaway Shevek
         run: docker compose -f compat/docker-compose.yml up -d --build --wait
       - name: run the suites
         run: uv run --script compat/run.py ${{ inputs.suite && format('--suite {0}', inputs.suite) || '' }}
       - name: server log
         if: always()
-        run: docker compose -f compat/docker-compose.yml logs --no-color awxnext > compat-report/awxnext.log 2>&1 || true
+        run: docker compose -f compat/docker-compose.yml logs --no-color shevek > compat-report/shevek.log 2>&1 || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

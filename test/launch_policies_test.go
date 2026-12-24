@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 func policyOutcomes(t *testing.T, a *client, url string) map[string]map[string]any {

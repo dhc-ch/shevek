@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/launchpolicy"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/launchpolicy"
 )
 
 const (

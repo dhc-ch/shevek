@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // galaxyName is a unique namespace name, as Galaxy allows them.
@@ -73,7 +73,7 @@ func collectionTarballInfo(t *testing.T, ns, name, version string, info map[stri
 	}
 	filesJSON, _ := json.Marshal(map[string]any{"files": entries, "format": 1})
 	filesSum := sha256.Sum256(filesJSON)
-	collInfo := map[string]any{"namespace": ns, "name": name, "version": version, "authors": []string{"awxnext tests"},
+	collInfo := map[string]any{"namespace": ns, "name": name, "version": version, "authors": []string{"Shevek tests"},
 		"readme": "README.md", "tags": []string{"test"}, "description": "A test collection", "license": []string{"GPL-3.0-or-later"},
 		"license_file": nil, "dependencies": map[string]any{}, "repository": nil, "documentation": nil, "homepage": nil, "issues": nil}
 	for k, v := range info {

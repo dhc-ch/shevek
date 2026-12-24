@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 func credType(t *testing.T, a *client, namespace string) int64 {

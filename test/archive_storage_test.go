@@ -15,21 +15,21 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
-	"github.com/damhau/awxnext/internal/blob"
+	"github.com/dhc-ch/shevek/internal/blob"
 )
 
 // Azurite's well-known development account.
 const azuriteKey = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw=="
 
 // TestEventArchiveS3 archives job events in MinIO, an S3-compatible server
-// (CI starts pgsty/minio; AWXNEXT_TEST_S3_ENDPOINT, _ACCESS_KEY and
+// (CI starts pgsty/minio; SHEVEK_TEST_S3_ENDPOINT, _ACCESS_KEY and
 // _SECRET_KEY), signing in with an Amazon Web Services credential.
 func TestEventArchiveS3(t *testing.T) {
-	endpoint := os.Getenv("AWXNEXT_TEST_S3_ENDPOINT")
+	endpoint := os.Getenv("SHEVEK_TEST_S3_ENDPOINT")
 	if endpoint == "" {
-		t.Skip("AWXNEXT_TEST_S3_ENDPOINT is not set (a MinIO server)")
+		t.Skip("SHEVEK_TEST_S3_ENDPOINT is not set (a MinIO server)")
 	}
-	access, secret := os.Getenv("AWXNEXT_TEST_S3_ACCESS_KEY"), os.Getenv("AWXNEXT_TEST_S3_SECRET_KEY")
+	access, secret := os.Getenv("SHEVEK_TEST_S3_ACCESS_KEY"), os.Getenv("SHEVEK_TEST_S3_SECRET_KEY")
 	f := newJobFixture(t)
 	a := f.a
 	bucket := strings.ToLower(uniq("archives"))
@@ -59,12 +59,12 @@ func TestEventArchiveS3(t *testing.T) {
 }
 
 // TestEventArchiveAzureBlob archives job events in Azurite (CI starts it;
-// AWXNEXT_TEST_AZURITE_BLOB_ENDPOINT is its account's blob endpoint),
+// SHEVEK_TEST_AZURITE_BLOB_ENDPOINT is its account's blob endpoint),
 // signing in from the environment (AZURE_STORAGE_CONNECTION_STRING).
 func TestEventArchiveAzureBlob(t *testing.T) {
-	endpoint := strings.TrimRight(os.Getenv("AWXNEXT_TEST_AZURITE_BLOB_ENDPOINT"), "/")
+	endpoint := strings.TrimRight(os.Getenv("SHEVEK_TEST_AZURITE_BLOB_ENDPOINT"), "/")
 	if endpoint == "" {
-		t.Skip("AWXNEXT_TEST_AZURITE_BLOB_ENDPOINT is not set (an Azurite server)")
+		t.Skip("SHEVEK_TEST_AZURITE_BLOB_ENDPOINT is not set (an Azurite server)")
 	}
 	conn := fmt.Sprintf("DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=%s;BlobEndpoint=%s;", azuriteKey, endpoint)
 	t.Setenv("AZURE_STORAGE_CONNECTION_STRING", conn)

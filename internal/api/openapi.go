@@ -318,7 +318,7 @@ func (a *App) BuildOpenAPI() Obj {
 	return Obj{
 		"openapi": "3.0.3",
 		"info": Obj{
-			"title":       "AWX Next API",
+			"title":       "Shevek API",
 			"version":     ProductVersion,
 			"description": "AWX-compatible REST API (v2). Generated from the server's resource definitions.",
 		},

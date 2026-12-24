@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/vars"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/vars"
 
 	"github.com/jackc/pgx/v5"
 )

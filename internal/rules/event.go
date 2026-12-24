@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 
-	"github.com/damhau/awxnext/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
 )
 
 // The throttles of a rule's key, as ansible-rulebook's throttle has them.

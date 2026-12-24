@@ -133,7 +133,7 @@ func TestVaultKubernetesAuthNotRedirected(t *testing.T) {
 	}
 }
 
-// Without a client secret, Azure Key Vault uses awxnext's workload identity:
+// Without a client secret, Azure Key Vault uses Shevek's workload identity:
 // its federated token goes only to the cloud's authority or a listed one,
 // and its access token only to a listed vault.
 func TestAzureWorkloadIdentityOnlyToListedHosts(t *testing.T) {
@@ -170,7 +170,7 @@ func TestAzureWorkloadIdentityOnlyToListedHosts(t *testing.T) {
 	}
 }
 
-// Managed identity: awxnext asks its own metadata endpoint for a token,
+// Managed identity: Shevek asks its own metadata endpoint for a token,
 // which the address guard leaves alone, and sends it only to a listed vault.
 func TestAzureManagedIdentityOnlyToListedVaults(t *testing.T) {
 	t.Setenv("AZURE_FEDERATED_TOKEN_FILE", "")

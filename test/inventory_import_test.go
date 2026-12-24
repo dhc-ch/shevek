@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/runners/ansible"
+	"github.com/dhc-ch/shevek/internal/runners/ansible"
 )
 
 // Two versions of the same inventory: v2 drops web2, adds app1 and changes web1's role.
@@ -25,7 +25,7 @@ var importFiles = map[string][2]string{
 	},
 }
 
-// awxnext inventory-import imports INI and YAML inventories, merging or
+// shevek inventory-import imports INI and YAML inventories, merging or
 // overwriting as awx-manage inventory_import does, and records the runs as
 // a file source with its updates.
 func TestInventoryImportCommand(t *testing.T) {
@@ -53,7 +53,7 @@ func TestInventoryImportCommand(t *testing.T) {
 					os.WriteFile(path, []byte(content), 0o644)
 					var log strings.Builder
 					id, err := ansible.ImportFile(ctx, app, ansible.FileImport{InventoryName: invName, Source: path, Overwrite: overwrite,
-						Args: []string{"awxnext", "inventory-import", "--inventory-name", invName, "--source", path}}, &log)
+						Args: []string{"shevek", "inventory-import", "--inventory-name", invName, "--source", path}}, &log)
 					if err != nil {
 						t.Fatalf("import: %v\n%s", err, log.String())
 					}

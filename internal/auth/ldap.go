@@ -18,7 +18,7 @@ import (
 
 	"github.com/go-ldap/ldap/v3"
 
-	"github.com/damhau/awxnext/internal/settings"
+	"github.com/dhc-ch/shevek/internal/settings"
 )
 
 // LDAP login as AWX's six LDAP backends do it (django-auth-ldap 4.6 with
@@ -253,7 +253,7 @@ func parseLDAPFlags(v any) (map[string][]string, error) {
 	return out, nil
 }
 
-// ldapOptions are the python-ldap connection options awxnext uses.
+// ldapOptions are the python-ldap connection options Shevek uses.
 type ldapOptions struct {
 	timeout    time.Duration
 	skipVerify bool

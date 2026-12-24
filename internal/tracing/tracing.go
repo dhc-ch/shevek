@@ -30,7 +30,7 @@ var (
 	installed atomic.Pointer[trace.TracerProvider]
 )
 
-const tracerName = "github.com/damhau/awxnext"
+const tracerName = "github.com/dhc-ch/shevek"
 
 // Enabled reports whether spans are exported.
 func Enabled() bool { return enabled.Load() }
@@ -56,7 +56,7 @@ func Setup(ctx context.Context, version, node string) (func(context.Context) err
 	}
 	name := os.Getenv("OTEL_SERVICE_NAME")
 	if name == "" {
-		name = "awxnext"
+		name = "shevek"
 	}
 	res, err := resource.Merge(resource.Default(), resource.NewSchemaless(
 		attribute.String("service.name", name),

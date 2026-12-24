@@ -7,11 +7,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/schedule"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/schedule"
 )
 
-// Maintenance windows and change freezes (awxnext, roadmap M14-03):
+// Maintenance windows and change freezes (Shevek, roadmap M14-03):
 // recurring periods, written as schedules write them, during which event
 // rules' actions are held back or wait for approval, as each rule's
 // window_action says. A window covers the rules it lists, the launches on

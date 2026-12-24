@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 func waitInstance(t *testing.T, a *client, id int64, state string) resp {
@@ -131,7 +131,7 @@ func (k *fakeKube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		url := cmd[len(cmd)-1].(string)
 		var token string
 		for _, e := range worker["env"].([]any) {
-			if em := e.(map[string]any); em["name"] == "AWXNEXT_SHIM_TOKEN" {
+			if em := e.(map[string]any); em["name"] == "SHEVEK_SHIM_TOKEN" {
 				token = em["value"].(string)
 			}
 		}
@@ -188,9 +188,9 @@ func TestContainerGroup(t *testing.T) {
 		init := spec["initContainers"].([]any)[0].(map[string]any)
 		if meta["namespace"] != "jobs" || labels["team"] != "ops" || labels["ansible-awx-job-id"] != fmt.Sprint(job.id()) ||
 			worker["image"] != "quay.io/ansible/awx-ee:latest" || spec["restartPolicy"] != "Never" ||
-			worker["resources"].(map[string]any)["limits"] == nil || !strings.HasSuffix(fmt.Sprint(init["image"]), "awxnext:latest") ||
-			// The binary's path in awxnext's images.
-			!strings.HasPrefix(fmt.Sprint(init["command"]), "[/usr/local/bin/awxnext install-shim") {
+			worker["resources"].(map[string]any)["limits"] == nil || !strings.HasSuffix(fmt.Sprint(init["image"]), "shevek:latest") ||
+			// The binary's path in Shevek's images.
+			!strings.HasPrefix(fmt.Sprint(init["command"]), "[/usr/local/bin/shevek install-shim") {
 			t.Fatalf("pod spec: %v", pod)
 		}
 	}

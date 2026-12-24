@@ -6,12 +6,12 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/credplugins"
-	"github.com/damhau/awxnext/internal/credtypes"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/eventstreams"
-	"github.com/damhau/awxnext/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/credplugins"
+	"github.com/dhc-ch/shevek/internal/credtypes"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/jobs"
 )
 
 var credentialKinds = labelled(
@@ -75,7 +75,7 @@ type ResolvedCredential struct {
 }
 
 // LookupPolicy is what the settings allow external credential lookups beyond
-// their inputs: the hosts that may receive awxnext's own identity, and the
+// their inputs: the hosts that may receive Shevek's own identity, and the
 // loopback and link-local addresses they may reach.
 func LookupPolicy(ctx context.Context, app *api.App) credplugins.Policy {
 	var hosts, addrs []string

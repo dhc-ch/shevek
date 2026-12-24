@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/damhau/awxnext/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/crypto"
 )
 
 var errForeignCiphertext = errors.New("An encrypted value is accepted only where it is stored: give the value in clear, or $encrypted$ to keep the stored one.")

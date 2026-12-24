@@ -14,14 +14,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/tmpl"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/tmpl"
 )
 
-// Notification types: AWX's email, Slack and webhook, and awxnext's Teams.
+// Notification types: AWX's email, Slack and webhook, and Shevek's Teams.
 var notificationTypeChoices = labelled("email", "Email", "slack", "Slack", "teams", "Microsoft Teams", "webhook", "Webhook")
 
 // notificationSecrets is each type's secret configuration field, stored
@@ -372,7 +372,7 @@ func registerNotifications() {
 		go deliver(context.Background(), c.App, nid)
 		api.WriteJSON(w, 202, Obj{"notification": nid})
 	}})
-	// used_by (awxnext): the objects this notification is attached to, and for
+	// used_by (Shevek): the objects this notification is attached to, and for
 	// which events, among those the user can see.
 	nt.Actions = append(nt.Actions, &api.Action{Name: "used_by", Methods: []string{"GET"}, Handler: func(c *Ctx, w http.ResponseWriter, r *http.Request, obj Obj) {
 		id, _ := api.ID(obj["id"])
@@ -437,8 +437,8 @@ func registerNotifications() {
 			{Name: "recipients", Type: api.TText, ReadOnly: true},
 			{Name: "subject", Type: api.TText, ReadOnly: true},
 			{Name: "body", Type: api.TJSON, ReadOnly: true},
-			{Name: "event", Type: api.TText, ReadOnly: true, Help: "The job event this notification was sent for (awxnext): started, success, error, first_error, recovered or slow."},
-			{Name: "attempts", Type: api.TInt, ReadOnly: true, Help: "How many times awxnext tried to send it (awxnext)."},
+			{Name: "event", Type: api.TText, ReadOnly: true, Help: "The job event this notification was sent for (Shevek): started, success, error, first_error, recovered or slow."},
+			{Name: "attempts", Type: api.TInt, ReadOnly: true, Help: "How many times Shevek tried to send it (Shevek)."},
 		},
 		View: func(c *Ctx, arg ArgFunc) string {
 			if c.User.Superuser || c.User.Auditor {
@@ -447,7 +447,7 @@ func registerNotifications() {
 			return "t.notification_template_id IN (SELECT t.id FROM notification_templates t WHERE " + viewOf(c, notifView, arg) + ")"
 		},
 	})
-	// resend (awxnext): a failed notification, sent again as a new one by
+	// resend (Shevek): a failed notification, sent again as a new one by
 	// those who may change its template.
 	notifications := api.Lookup("notifications")
 	notifications.Actions = append(notifications.Actions, &api.Action{Name: "resend", Methods: []string{"POST"}, Handler: func(c *Ctx, w http.ResponseWriter, r *http.Request, obj Obj) {

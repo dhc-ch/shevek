@@ -9,7 +9,7 @@ import (
 
 // AWX's subsystem metrics: the per-node counters and gauges of its task
 // manager, dependency and workflow managers, dispatcher and callback
-// receiver, served by /api/v2/metrics/ with a node label. awxnext feeds
+// receiver, served by /api/v2/metrics/ with a node label. Shevek feeds
 // them from its dispatcher pass, workflow engine and event writer; each
 // node publishes its values (Snapshot) for the others to serve.
 

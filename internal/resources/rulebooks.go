@@ -17,10 +17,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"gopkg.in/yaml.v3"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/rulebooks"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/rulebooks"
 )
 
 // Rulebooks (roadmap M14-09): ansible-rulebook's rulebooks, translated by
@@ -557,7 +557,7 @@ func (a *applier) apply() error {
 		obj, err := a.save(connectors, haveConnectors[cn.Key], cn.Key, data, Obj{"enabled": false})
 		if err != nil {
 			if src != nil {
-				src.Status, src.Reasons = rulebooks.NotTranslated, append(src.Reasons, "awxnext refused its connector: "+describeError(err))
+				src.Status, src.Reasons = rulebooks.NotTranslated, append(src.Reasons, "Shevek refused its connector: "+describeError(err))
 			}
 			continue
 		}
@@ -587,7 +587,7 @@ func (a *applier) apply() error {
 		}
 		obj, err := a.save(rulesRes, haveRules[r.Key], r.Key, data, Obj{"enabled": false, "mode": modeShadow, "description": r.Description})
 		if err != nil {
-			fail("awxnext refused the rule: " + describeError(err))
+			fail("Shevek refused the rule: " + describeError(err))
 			continue
 		}
 		keepRules[r.Key] = true

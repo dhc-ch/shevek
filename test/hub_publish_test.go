@@ -19,8 +19,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 func writePAT(t *testing.T, c *client) string {

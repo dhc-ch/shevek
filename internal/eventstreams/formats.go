@@ -17,7 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/damhau/awxnext/internal/jsonpath"
+	"github.com/dhc-ch/shevek/internal/jsonpath"
 )
 
 // Request is what a sender posted to a stream.
@@ -161,7 +161,7 @@ func data(contentType string, body []byte) (json.RawMessage, error) {
 		return compact(body), nil
 	}
 	if !utf8.Valid(body) {
-		return nil, unsupported("The event's data is neither JSON nor text: awxnext keeps only those.")
+		return nil, unsupported("The event's data is neither JSON nor text: Shevek keeps only those.")
 	}
 	return json.Marshal(string(body))
 }

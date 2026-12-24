@@ -1,9 +1,9 @@
 """Reads the docs of a collection's modules and plugins with ansible-doc.
 
-awxnext sends the collection's artifact on stdin. The script extracts it into
+Shevek sends the collection's artifact on stdin. The script extracts it into
 a temporary directory of its own, runs ansible-doc --metadata-dump on it, and
 prints the docs as JSON. ansible-doc imports some of the collection's Python
-code (doc fragments, filter and test plugins): awxnext runs the script where
+code (doc fragments, filter and test plugins): Shevek runs the script where
 that code can't reach the server: in a container, as a job user, or in a pod.
 """
 
@@ -43,7 +43,7 @@ def extract(stream, dest):
 def main():
     doc, fqcn = sys.argv[1], sys.argv[2]
     namespace, name = fqcn.split(".", 1)
-    root = tempfile.mkdtemp(prefix="awxnext-docs-")
+    root = tempfile.mkdtemp(prefix="shevek-docs-")
     try:
         dest = os.path.join(root, "ansible_collections", namespace, name)
         os.makedirs(dest, mode=0o700)

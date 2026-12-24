@@ -18,15 +18,15 @@ import (
 	"github.com/expr-lang/expr/parser"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/outputs"
-	"github.com/damhau/awxnext/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/outputs"
+	"github.com/dhc-ch/shevek/internal/rbac"
 )
 
-// Deployments (awxnext, roadmap M15-05): what a request of an item that
+// Deployments (Shevek, roadmap M15-05): what a request of an item that
 // creates one provisioned. Its owners are the requester and the request's
 // team, and its outputs are the declared outputs of its runs, secret ones
 // kept encrypted. Its day-2 actions and its deletion are requests on it,

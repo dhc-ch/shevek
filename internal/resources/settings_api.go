@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/logship"
-	"github.com/damhau/awxnext/internal/settings"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/logship"
+	"github.com/dhc-ch/shevek/internal/settings"
 	"github.com/go-chi/chi/v5"
 )
 

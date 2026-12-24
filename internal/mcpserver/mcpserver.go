@@ -1,4 +1,4 @@
-// Package mcpserver serves awxnext's tools to assistants over MCP's
+// Package mcpserver serves Shevek's tools to assistants over MCP's
 // streamable HTTP transport (roadmap M12-03): every tool at /api/mcp/, one
 // toolset at /api/mcp/<toolset>/, and /api/mcp/discover/, whose sessions
 // load toolsets on demand. Each tool calls the API's own handlers as the
@@ -18,9 +18,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/version"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/version"
 )
 
 // Via marks the activity stream entries of the changes made through the tools.
@@ -122,7 +122,7 @@ func (s *Server) verify(ctx context.Context, token string, r *http.Request) (*sd
 }
 
 // metadata is the OAuth protected resource metadata (RFC 9728) of an MCP
-// URL: the OIDC provider that issues the bearer tokens awxnext accepts.
+// URL: the OIDC provider that issues the bearer tokens Shevek accepts.
 func (s *Server) metadata(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	name, ok := s.endpoint(strings.TrimPrefix(r.URL.Path, metadataPrefix))
@@ -134,7 +134,7 @@ func (s *Server) metadata(w http.ResponseWriter, r *http.Request) {
 	issuer, scopes := auth.BearerIssuer(ctx, s.app)
 	prm := &oauthex.ProtectedResourceMetadata{
 		Resource:               base + resourcePath(name),
-		ResourceName:           "awxnext",
+		ResourceName:           "shevek",
 		BearerMethodsSupported: []string{"header"},
 		ScopesSupported:        scopes,
 	}
@@ -144,7 +144,7 @@ func (s *Server) metadata(w http.ResponseWriter, r *http.Request) {
 	sdkauth.ProtectedResourceMetadataHandler(prm).ServeHTTP(w, r)
 }
 
-// baseURL is awxnext's public URL: TOWER_URL_BASE, or the request's.
+// baseURL is Shevek's public URL: TOWER_URL_BASE, or the request's.
 func baseURL(app *api.App, r *http.Request) string {
 	if base := app.Settings.String(r.Context(), "TOWER_URL_BASE"); base != "" {
 		return strings.TrimRight(base, "/")
@@ -183,7 +183,7 @@ func (s *Server) serverFor(r *http.Request) *mcp.Server {
 }
 
 func (s *Server) newServer(instructions string) *mcp.Server {
-	return mcp.NewServer(&mcp.Implementation{Name: "awxnext", Title: "awxnext", Version: version.Version},
+	return mcp.NewServer(&mcp.Implementation{Name: "shevek", Title: "Shevek", Version: version.Version},
 		&mcp.ServerOptions{Instructions: instructions, Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{ListChanged: true}}})
 }
 
@@ -207,7 +207,7 @@ func principal(ti *sdkauth.TokenInfo) *api.Principal {
 }
 
 func instructions(name string) string {
-	const common = "awxnext is an automation controller compatible with AWX: job templates run Ansible playbooks on inventories' hosts. " +
+	const common = "Shevek is an automation controller compatible with AWX: job templates run Ansible playbooks on inventories' hosts. " +
 		"Each tool acts with the rights of the token's user. List tools take the API's filters, such as {\"name__icontains\": \"web\"}, and are paginated. " +
 		"Secrets come back as $encrypted$."
 	if name == "discover" {

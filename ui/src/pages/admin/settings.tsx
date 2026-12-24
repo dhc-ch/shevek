@@ -297,7 +297,7 @@ export function Settings() {
           )}
           {page && ctx && hidden > 0 && (
             <p className="s-hidden">
-              {trn(hidden, '{n} AWX setting that has no effect in awxnext is hidden.', '{n} AWX settings that have no effect in awxnext are hidden.')}{' '}
+              {trn(hidden, '{n} AWX setting that has no effect in Shevek is hidden.', '{n} AWX settings that have no effect in Shevek are hidden.')}{' '}
               <button type="button" className="link-btn" onClick={() => setShowNoEffect(true)}>
                 {trn(hidden, 'Show it', 'Show them')}
               </button>
@@ -532,7 +532,7 @@ function LoginMethods({ ctx }: { ctx: Ctx }) {
           <span className="m-state">{tr('Enabled')}</span>
         </div>
         <p className="m-what">{local.what}</p>
-        <p className="m-sub">{tr('Passwords kept by awxnext. Superusers keep theirs even when local accounts are off for others.')}</p>
+        <p className="m-sub">{tr('Passwords kept by Shevek. Superusers keep theirs even when local accounts are off for others.')}</p>
       </a>
       {ordered.map((p) => {
         const s = states[p.slug] ?? { on: false }
@@ -561,10 +561,10 @@ function OIDCRedirect() {
     <div className="srow" id="redirect-uri">
       <div>
         <div className="s-name">{tr('Redirect URI')}</div>
-        <p className="s-help">{tr('Give it to the provider when you register awxnext as a client.')}</p>
+        <p className="s-help">{tr('Give it to the provider when you register Shevek as a client.')}</p>
       </div>
       <div className="s-control">
-        {url ? <ReadOnlyValue value={url} /> : <span className="note">{tr('Shown once a provider URL and a client ID are saved: the server\'s external URL, AWXNEXT_BASE_URL, followed by /sso/complete/oidc/.')}</span>}
+        {url ? <ReadOnlyValue value={url} /> : <span className="note">{tr('Shown once a provider URL and a client ID are saved: the server\'s external URL, SHEVEK_BASE_URL, followed by /sso/complete/oidc/.')}</span>}
       </div>
     </div>
   )
@@ -887,7 +887,7 @@ function useCopy() {
   return (text: string, what?: string) => navigator.clipboard?.writeText(text).then(() => toast(what ? tr('Copied {key}', { key: what }) : tr('Copied')), () => {})
 }
 
-/** A value awxnext sets, to give somewhere else: a callback URL, the installation's ID. */
+/** A value Shevek sets, to give somewhere else: a callback URL, the installation's ID. */
 function ReadOnlyValue({ value }: { value: unknown }) {
   const copy = useCopy()
   if (value === null || value === undefined || value === '') return <span className="note">{tr('Not set')}</span>
@@ -1760,7 +1760,7 @@ function ChangedSettings({ all, changed }: { all: AllSettings; changed: Values }
           {entries.map(([k, v]) => {
             const place = settingPlace(k, all.categories[k] ?? '', hasNoEffect(all.meta[k]?.help_text))
             const page = place && settingsPage(place.page)
-            const section = page && place && (page.sections.find((s) => s.id === place.section)?.title ?? (place.section === 'no-effect' ? tr('No effect in awxnext') : tr('Other settings')))
+            const section = page && place && (page.sections.find((s) => s.id === place.section)?.title ?? (place.section === 'no-effect' ? tr('No effect in Shevek') : tr('Other settings')))
             return (
               <tr key={k}>
                 <td>

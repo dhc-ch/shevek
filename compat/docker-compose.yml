@@ -1,4 +1,4 @@
-# A throwaway awxnext for the compatibility suites (compat/run.py): its own
+# A throwaway Shevek for the compatibility suites (compat/run.py): its own
 # project, ports and in-memory database, so a run never touches a real install.
 # The suites use it over HTTPS (port 8054) with a self-signed certificate, as
 # AWX's own test environment does; plain HTTP stays on port 8053.
@@ -6,19 +6,19 @@
 #   docker compose -f compat/docker-compose.yml up -d --build --wait
 #   uv run --script compat/run.py
 #   docker compose -f compat/docker-compose.yml down
-name: awxnext-compat
+name: shevek-compat
 
 services:
   postgres:
     image: postgres:16
     environment:
-      POSTGRES_DB: awxnext
-      POSTGRES_USER: awxnext
+      POSTGRES_DB: shevek
+      POSTGRES_USER: shevek
       POSTGRES_PASSWORD: compat
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U awxnext"]
+      test: ["CMD-SHELL", "pg_isready -U shevek"]
       interval: 2s
       retries: 30
 
@@ -29,7 +29,7 @@ services:
       context: ..
       target: all-in-one
       args:
-        COMMIT: ${AWXNEXT_COMMIT:-}
+        COMMIT: ${SHEVEK_COMMIT:-}
     user: "0:0"
     entrypoint: ["sh", "-c"]
     command:
@@ -47,13 +47,13 @@ services:
       - ./squid/squid.conf:/etc/squid/squid.conf:ro
       - ./squid/passwd:/etc/squid/passwd:ro
 
-  awxnext:
+  shevek:
     build:
       context: ..
       target: all-in-one
-      # The build shown in the UI's About dialog: AWXNEXT_COMMIT=$(git rev-parse HEAD).
+      # The build shown in the UI's About dialog: SHEVEK_COMMIT=$(git rev-parse HEAD).
       args:
-        COMMIT: ${AWXNEXT_COMMIT:-}
+        COMMIT: ${SHEVEK_COMMIT:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -62,10 +62,10 @@ services:
     volumes:
       - eda-collections:/usr/share/ansible/collections:ro
     environment:
-      AWXNEXT_DATABASE_URL: postgres://awxnext:compat@postgres:5432/awxnext?sslmode=disable
-      AWXNEXT_SECRET_KEY: compat-only-not-a-secret
-      AWXNEXT_BASE_URL: http://localhost:${COMPAT_PORT:-8053}
-      AWXNEXT_ADMIN_PASSWORD: compat
+      SHEVEK_DATABASE_URL: postgres://shevek:compat@postgres:5432/shevek?sslmode=disable
+      SHEVEK_SECRET_KEY: compat-only-not-a-secret
+      SHEVEK_BASE_URL: http://localhost:${COMPAT_PORT:-8053}
+      SHEVEK_ADMIN_PASSWORD: compat
     ports:
       - "${COMPAT_PORT:-8053}:8052"
     healthcheck:
@@ -76,9 +76,9 @@ services:
   tls:
     image: caddy:2.8
     depends_on:
-      awxnext:
+      shevek:
         condition: service_healthy
-    command: caddy reverse-proxy --from https://localhost:8443 --to awxnext:8052 --internal-certs
+    command: caddy reverse-proxy --from https://localhost:8443 --to shevek:8052 --internal-certs
     # Caddy, as PID 1, does not reap orphans: each health check's wget leaves
     # its TLS helper (ssl_client) behind as a zombie, one every 2 s, until the
     # host runs out of processes. An init process reaps them.

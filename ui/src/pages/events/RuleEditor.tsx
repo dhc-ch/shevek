@@ -276,7 +276,7 @@ export function RuleEditor({ rule }: { rule?: Any }) {
                 seconds={d.pattern_window}
                 onChange={(v) => set('pattern_window', v)}
                 error={saveErrors.pattern_window}
-                help={d.pattern === 'absence' ? tr('From the first event: the rule fires at the end if nothing followed it.') : tr('Measured by when awxnext received each event.')}
+                help={d.pattern === 'absence' ? tr('From the first event: the rule fires at the end if nothing followed it.') : tr('Measured by when Shevek received each event.')}
               />
             )}
             {!d.pattern && (

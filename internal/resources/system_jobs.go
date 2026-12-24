@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/vars"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/vars"
 )
 
 // SystemJobTypes are the built-in management jobs, with their default schedule.
@@ -25,9 +25,9 @@ var SystemJobTypes = []struct {
 	// A periodic task in AWX (weekly); a management job here, so it can be
 	// scheduled and run on demand.
 	{"host_metric_summary_monthly", "Host Metric Summary Monthly", "Compute the monthly host metric summary", "FREQ=WEEKLY;INTERVAL=1;BYDAY=MO", map[string]any{}},
-	// awxnext's own (M14): each event stream's retention.
+	// Shevek's own (M14): each event stream's retention.
 	{"cleanup_event_streams", "Cleanup Event Streams", "Remove events older than their stream's retention, and the rule decisions on them", "FREQ=DAILY;INTERVAL=1", map[string]any{}},
-	// awxnext's own (M12): the hosts' task history, by HOST_HISTORY_DAYS.
+	// Shevek's own (M12): the hosts' task history, by HOST_HISTORY_DAYS.
 	{"cleanup_host_history", "Cleanup Host History", "Remove host task results older than the host history retention", "FREQ=DAILY;INTERVAL=1", map[string]any{}},
 }
 

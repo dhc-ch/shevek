@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/projectscan"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/projectscan"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // Requirements are the directories holding a project's installed roles and
@@ -41,8 +41,8 @@ func (r *Requirements) Mount(run *Run) {
 
 var requirementLocks sync.Map
 
-// hubServer is a Galaxy server of awxnext's own collection hub, whose URL
-// and token each run completes: where the run reaches awxnext, and a token
+// hubServer is a Galaxy server of Shevek's own collection hub, whose URL
+// and token each run completes: where the run reaches Shevek, and a token
 // minted for it.
 type hubServer struct {
 	prefix, path string
@@ -320,7 +320,7 @@ func pruneRequirements(base string, keep int) {
 
 // copyTree copies a directory tree, preserving file modes and symlinks. It
 // reads src and writes dst through an os.Root each, so a file swapped for a
-// symlink during the copy cannot make it read or write outside them (#144).
+// symlink during the copy cannot make it read or write outside them (damhau/awxnext#144).
 func copyTree(src, dst string) error {
 	sr, err := os.OpenRoot(src)
 	if err != nil {

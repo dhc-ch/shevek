@@ -43,11 +43,11 @@ export function FailingNote({ failing, deliveries }: { failing?: Failing | null;
 export interface NotificationEvent {
   key: string
   label: string
-  /** What an awxnext event means: a change from the template's previous runs. */
+  /** What a Shevek event means: a change from the template's previous runs. */
   hint?: string
 }
 
-/** The events a notification can be attached for, as the API names its sub-lists: AWX's, then awxnext's. */
+/** The events a notification can be attached for, as the API names its sub-lists: AWX's, then Shevek's. */
 export const notificationEvents: NotificationEvent[] = [
   { key: 'started', label: tr('Start') },
   { key: 'success', label: tr('Success') },
@@ -63,7 +63,7 @@ type NT = Base & { notification_type: string }
 /**
  * The notifications that fire for an object's jobs: every notification the
  * user can see, with a switch per event. `approvals` adds the approval event
- * (workflows and organizations), and `changes` awxnext's first failure,
+ * (workflows and organizations), and `changes` Shevek's first failure,
  * recovered and slow; `events` replaces them for objects with other events,
  * such as catalog items. Attaching needs change on the object and on the
  * notification.

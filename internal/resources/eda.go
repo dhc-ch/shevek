@@ -11,17 +11,17 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
 )
 
 // EDA's API (roadmap M14-10): /api/eda/v1/, the endpoints the ansible.eda
-// collection calls, as a thin layer over awxnext's own objects. Each
+// collection calls, as a thin layer over Shevek's own objects. Each
 // endpoint maps EDA's fields, filters and pagination onto a resource and
 // back; RBAC, validation and side effects are the resource's.
 const edaRoot = "/api/eda/v1/"
 
-// edaReceiverRoot is where EDA's senders post a stream's events: awxnext
+// edaReceiverRoot is where EDA's senders post a stream's events: Shevek
 // takes them there too, as at ReceiverPath.
 const edaReceiverRoot = edaRoot + "external_event_stream/"
 
@@ -30,15 +30,15 @@ const (
 	edaMaxPageSize     = 200
 )
 
-// edaSpec is one of EDA's collections over an awxnext resource.
+// edaSpec is one of EDA's collections over a Shevek resource.
 type edaSpec struct {
 	path string
 	res  string
-	// filters maps EDA's query parameters to awxnext's lookups.
+	// filters maps EDA's query parameters to Shevek's lookups.
 	filters map[string]string
 	// where restricts the objects EDA shows, as an extra predicate.
 	where func(c *Ctx, arg ArgFunc) string
-	// names maps awxnext's field names to EDA's in validation errors.
+	// names maps Shevek's field names to EDA's in validation errors.
 	names map[string]string
 	out   func(c *Ctx, o Obj) (Obj, error)
 	in    func(c *Ctx, body, old Obj) (Obj, error)
@@ -95,7 +95,7 @@ func (s *edaSpec) install(app *api.App) {
 // edaConfig is EDA's config/: the collection's modules read it to tell
 // EDA 2.5 and later, which have organizations, from 2.4.
 func edaConfig(c *Ctx, w http.ResponseWriter, r *http.Request) {
-	api.WriteJSON(w, 200, Obj{"time_zone": "UTC", "version": api.ProductVersion, "deployment_type": "awxnext", "server_name": c.App.Cfg.NodeName})
+	api.WriteJSON(w, 200, Obj{"time_zone": "UTC", "version": api.ProductVersion, "deployment_type": "shevek", "server_name": c.App.Cfg.NodeName})
 }
 
 // edaPage reads EDA's page and page_size.
@@ -138,7 +138,7 @@ func writeEDAPage(w http.ResponseWriter, r *http.Request, count int64, page, siz
 	api.WriteJSON(w, 200, Obj{"count": count, "next": next, "previous": prev, "page_size": size, "page": page, "results": results})
 }
 
-// writeEDAError writes err with awxnext's field names replaced by EDA's.
+// writeEDAError writes err with Shevek's field names replaced by EDA's.
 func writeEDAError(w http.ResponseWriter, err error, names map[string]string) {
 	var ae *api.Error
 	if errors.As(err, &ae) {
@@ -358,7 +358,7 @@ func (s *edaSpec) delete(c *Ctx, w http.ResponseWriter, r *http.Request) {
 }
 
 // edaCopy copies the fields EDA sends: those of keys, renamed by
-// names (EDA's name: awxnext's).
+// names (EDA's name: Shevek's).
 func edaCopy(body Obj, names map[string]string) Obj {
 	data := Obj{}
 	for k, v := range body {
@@ -449,7 +449,7 @@ func edaUsers() *edaSpec {
 	}
 }
 
-// edaRoleNames are EDA's names of awxnext's managed roles, where they
+// edaRoleNames are EDA's names of Shevek's managed roles, where they
 // differ.
 var edaRoleNames = map[string]string{"Organization Auditor": "Organization Audit"}
 
@@ -511,7 +511,7 @@ func edaRoleAssignments(path, actor string) *edaSpec {
 }
 
 // installEDATokens serves users/me/awx-tokens/: EDA's controller tokens,
-// which ansible-rulebook uses to launch templates. awxnext launches as
+// which ansible-rulebook uses to launch templates. Shevek launches as
 // each rule's owner, so they are stored, encrypted, and not used.
 func installEDATokens(app *api.App) {
 	base := edaRoot + "users/me/awx-tokens/"

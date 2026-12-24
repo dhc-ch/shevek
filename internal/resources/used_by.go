@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
-// used_by (awxnext): what refers to an object, for its "Used by" panel and
+// used_by (Shevek): what refers to an object, for its "Used by" panel and
 // its delete confirmation (roadmap M7-11). Each dependent says which of its
 // fields refers to the object and what deleting the object does to it:
 // "deleted" with it, or "cleared" (the dependent loses it). Dependents the

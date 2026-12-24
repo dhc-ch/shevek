@@ -154,7 +154,7 @@ func (s Spec) containerRun() ([]string, func(), error) {
 	var runArgs []string
 	cleanup := noop
 	if s.RegistryUser != "" {
-		dir, err := os.MkdirTemp("", "awxnext-auth-")
+		dir, err := os.MkdirTemp("", "shevek-auth-")
 		if err != nil {
 			return nil, noop, err
 		}

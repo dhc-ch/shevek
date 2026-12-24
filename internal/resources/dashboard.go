@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 // installDashboard adds AWX's /dashboard/ (deprecated in AWX, still called by

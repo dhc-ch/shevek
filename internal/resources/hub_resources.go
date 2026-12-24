@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 // The hub's collections, versions and imports on /api/v2/, for the UI's

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 // SmartFilterSQL compiles an AWX smart inventory host_filter into a SQL

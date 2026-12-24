@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/vars"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/vars"
 )
 
 // adHocPasswords collects credential passwords supplied with an ad hoc command request.

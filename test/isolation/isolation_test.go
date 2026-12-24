@@ -1,6 +1,6 @@
 // Package isolation tests job users on the all-in-one image (CI's compose
-// job): AWXNEXT_TEST_ISOLATION_URL is an awxnext started from
-// deploy/compose, AWXNEXT_TEST_ISOLATION_PASSWORD its admin password.
+// job): SHEVEK_TEST_ISOLATION_URL is a Shevek started from
+// deploy/compose, SHEVEK_TEST_ISOLATION_PASSWORD its admin password.
 package isolation
 
 import (
@@ -23,8 +23,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/hubsign"
-	"github.com/damhau/awxnext/internal/jobexec"
+	"github.com/dhc-ch/shevek/internal/hubsign"
+	"github.com/dhc-ch/shevek/internal/jobexec"
 )
 
 type api struct {
@@ -90,17 +90,17 @@ func (a *api) stdout(path string) string {
 // directories, and cannot write to a project checkout nor list them. Both
 // run as job users, each its own.
 func TestJobsIsolated(t *testing.T) {
-	base := os.Getenv("AWXNEXT_TEST_ISOLATION_URL")
+	base := os.Getenv("SHEVEK_TEST_ISOLATION_URL")
 	if base == "" {
-		t.Skip("AWXNEXT_TEST_ISOLATION_URL is not set (CI's compose job)")
+		t.Skip("SHEVEK_TEST_ISOLATION_URL is not set (CI's compose job)")
 	}
-	a := &api{t: t, base: strings.TrimRight(base, "/"), pass: os.Getenv("AWXNEXT_TEST_ISOLATION_PASSWORD")}
+	a := &api{t: t, base: strings.TrimRight(base, "/"), pass: os.Getenv("SHEVEK_TEST_ISOLATION_PASSWORD")}
 	for deadline := time.Now().Add(2 * time.Minute); ; time.Sleep(2 * time.Second) {
 		if status, _, _ := a.call("GET", "ping/", nil); status == 200 {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatal("awxnext is not answering")
+			t.Fatal("Shevek is not answering")
 		}
 	}
 	suffix := fmt.Sprint(time.Now().UnixNano())
@@ -114,7 +114,7 @@ func TestJobsIsolated(t *testing.T) {
 	for deadline := time.Now().Add(5 * time.Minute); ; time.Sleep(2 * time.Second) {
 		_, p, _ := a.call("GET", fmt.Sprintf("projects/%d/", project), nil)
 		if p["status"] == "successful" {
-			checkout = filepath.Join("/var/lib/awxnext/projects", fmt.Sprint(p["local_path"]))
+			checkout = filepath.Join("/var/lib/shevek/projects", fmt.Sprint(p["local_path"]))
 			break
 		}
 		if p["status"] == "failed" || p["status"] == "error" || time.Now().After(deadline) {
@@ -142,10 +142,10 @@ func TestJobsIsolated(t *testing.T) {
 	script := strings.Join([]string{
 		"id -un",
 		"m=holder-secret-; m=${m}" + suffix,
-		`echo "found: $(grep -rl "$m" /var/lib/awxnext /proc/[0-9]*/environ /proc/[0-9]*/cwd/ /tmp 2>/dev/null | head -3 | tr '\n' ' ')"`,
-		`echo "list jobs: $(ls /var/lib/awxnext/jobs 2>&1 | head -1)"`,
-		`echo "list work: $(ls /var/lib/awxnext/jobs/work 2>&1 | head -1)"`,
-		`echo "list projects: $(ls /var/lib/awxnext/projects 2>&1 | head -1)"`,
+		`echo "found: $(grep -rl "$m" /var/lib/shevek /proc/[0-9]*/environ /proc/[0-9]*/cwd/ /tmp 2>/dev/null | head -3 | tr '\n' ' ')"`,
+		`echo "list jobs: $(ls /var/lib/shevek/jobs 2>&1 | head -1)"`,
+		`echo "list work: $(ls /var/lib/shevek/jobs/work 2>&1 | head -1)"`,
+		`echo "list projects: $(ls /var/lib/shevek/projects 2>&1 | head -1)"`,
 		fmt.Sprintf(`echo "write checkout: $(touch %s/written 2>&1 && echo written)"`, checkout),
 		fmt.Sprintf(`echo "read checkout: $(cat %s/hello_world.yml 2>&1 | head -1)"`, checkout),
 	}, "\n")
@@ -177,7 +177,7 @@ func TestJobsIsolated(t *testing.T) {
 	if h["status"] != "successful" {
 		t.Fatalf("holder: %v\n%s", h["status"], hout)
 	}
-	user := regexp.MustCompile(`(?m)^(awxjob\d+)\s*$`)
+	user := regexp.MustCompile(`(?m)^(shevekjob\d+)\s*$`)
 	jobUser := func(s string) string {
 		if m := user.FindStringSubmatch(s); m != nil {
 			return m[1]
@@ -193,11 +193,11 @@ func TestJobsIsolated(t *testing.T) {
 // A canceled job leaves nothing running, not even a process it moved out
 // of its session: the helper kills all of the job user's processes.
 func TestCanceledJobLeavesNoProcess(t *testing.T) {
-	base := os.Getenv("AWXNEXT_TEST_ISOLATION_URL")
+	base := os.Getenv("SHEVEK_TEST_ISOLATION_URL")
 	if base == "" {
-		t.Skip("AWXNEXT_TEST_ISOLATION_URL is not set (CI's compose job)")
+		t.Skip("SHEVEK_TEST_ISOLATION_URL is not set (CI's compose job)")
 	}
-	a := &api{t: t, base: strings.TrimRight(base, "/"), pass: os.Getenv("AWXNEXT_TEST_ISOLATION_PASSWORD")}
+	a := &api{t: t, base: strings.TrimRight(base, "/"), pass: os.Getenv("SHEVEK_TEST_ISOLATION_PASSWORD")}
 	suffix := fmt.Sprint(time.Now().UnixNano())
 	org := a.create("organizations/", map[string]any{"name": "cancel-" + suffix})
 	inv := a.create("inventories/", map[string]any{"name": "cancel-" + suffix, "organization": org,
@@ -246,11 +246,11 @@ func TestCanceledJobLeavesNoProcess(t *testing.T) {
 // a signature and keyring made as the hub makes them: project syncs check
 // collection signatures with it.
 func TestGPGVerifiesAsJobUser(t *testing.T) {
-	base := os.Getenv("AWXNEXT_TEST_ISOLATION_URL")
+	base := os.Getenv("SHEVEK_TEST_ISOLATION_URL")
 	if base == "" {
-		t.Skip("AWXNEXT_TEST_ISOLATION_URL is not set (CI's compose job)")
+		t.Skip("SHEVEK_TEST_ISOLATION_URL is not set (CI's compose job)")
 	}
-	a := &api{t: t, base: strings.TrimRight(base, "/"), pass: os.Getenv("AWXNEXT_TEST_ISOLATION_PASSWORD")}
+	a := &api{t: t, base: strings.TrimRight(base, "/"), pass: os.Getenv("SHEVEK_TEST_ISOLATION_PASSWORD")}
 	key, err := hubsign.Generate("isolation", "")
 	if err != nil {
 		t.Fatal(err)
@@ -305,7 +305,7 @@ func collectionTarball(t *testing.T, ns, name string, files map[string]string) [
 	}
 	filesJSON, _ := json.Marshal(map[string]any{"files": entries, "format": 1})
 	manifest, _ := json.Marshal(map[string]any{
-		"collection_info": map[string]any{"namespace": ns, "name": name, "version": "1.0.0", "authors": []string{"awxnext tests"},
+		"collection_info": map[string]any{"namespace": ns, "name": name, "version": "1.0.0", "authors": []string{"Shevek tests"},
 			"readme": "README.md", "tags": []string{}, "description": "", "license": []string{"GPL-3.0-or-later"}, "dependencies": map[string]any{}},
 		"file_manifest_file": map[string]any{"name": "FILES.json", "ftype": "file", "chksum_type": "sha256", "chksum_sha256": sum(filesJSON), "format": 1},
 		"format":             1,
@@ -331,11 +331,11 @@ func collectionTarball(t *testing.T, ns, name string, files map[string]string) [
 // user: the code ansible-doc imports from the collection (a doc fragment)
 // doesn't run as the server's user.
 func TestCollectionDocsAsJobUser(t *testing.T) {
-	base := os.Getenv("AWXNEXT_TEST_ISOLATION_URL")
+	base := os.Getenv("SHEVEK_TEST_ISOLATION_URL")
 	if base == "" {
-		t.Skip("AWXNEXT_TEST_ISOLATION_URL is not set (CI's compose job)")
+		t.Skip("SHEVEK_TEST_ISOLATION_URL is not set (CI's compose job)")
 	}
-	a := &api{t: t, base: strings.TrimRight(base, "/"), pass: os.Getenv("AWXNEXT_TEST_ISOLATION_PASSWORD")}
+	a := &api{t: t, base: strings.TrimRight(base, "/"), pass: os.Getenv("SHEVEK_TEST_ISOLATION_PASSWORD")}
 	suffix := fmt.Sprint(time.Now().UnixNano())
 	org := a.create("organizations/", map[string]any{"name": "docs-" + suffix})
 	ns := "docs" + suffix

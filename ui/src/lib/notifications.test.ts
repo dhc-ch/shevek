@@ -69,7 +69,7 @@ describe('custom messages', () => {
       started: { message: '{{ job.name }} started', body: null },
     })
   })
-  it('keeps only the message for Teams, whose card awxnext builds', () => {
+  it('keeps only the message for Teams, whose card Shevek builds', () => {
     expect(buildMessages('teams', { running: { subject: 'Review {{ approval_node_name }}', body: 'ignored' } })).toEqual({
       workflow_approval: { running: { message: 'Review {{ approval_node_name }}', body: null } },
     })

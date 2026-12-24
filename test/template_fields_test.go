@@ -9,7 +9,7 @@ import (
 // The template form's fields (roadmap M7-01): each saves and reloads, the
 // instance groups keep their order (the form rebuilds the list when it
 // changes), the webhook key is shown and rotated, and start_at_task is
-// prompted at launch with awxnext's ask_start_at_task_on_launch.
+// prompted at launch with Shevek's ask_start_at_task_on_launch.
 func TestTemplateFormFields(t *testing.T) {
 	f := newLaunchFixture(t)
 	a := f.a

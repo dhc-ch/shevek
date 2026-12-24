@@ -1,6 +1,6 @@
-# awxnext against AWX 24.6.1 on the same runner: both in one kind cluster,
-# AWX from its operator, awxnext from the Helm chart, the jobs of both in
-# container group pods with the same execution environment. awxbench
+# Shevek against AWX 24.6.1 on the same runner: both in one kind cluster,
+# AWX from its operator, Shevek from the Helm chart, the jobs of both in
+# container group pods with the same execution environment. shevekbench
 # measures one after the other; the table goes to the job summary
 # (docs/benchmarks.md has the published run).
 name: bench
@@ -44,28 +44,28 @@ jobs:
             echo
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/awx-in-kind
-      - name: awxnext (Helm chart)
+      - name: Shevek (Helm chart)
         run: |
-          docker build --target all-in-one -t awxnext:bench .
-          kind load docker-image awxnext:bench --name bench
-          helm install awxnext deploy/helm/awxnext --namespace awxnext --create-namespace \
-            --set image.repository=awxnext --set image.tag=bench --set image.pullPolicy=Never \
+          docker build --target all-in-one -t shevek:bench .
+          kind load docker-image shevek:bench --name bench
+          helm install shevek deploy/helm/shevek --namespace shevek --create-namespace \
+            --set image.repository=shevek --set image.tag=bench --set image.pullPolicy=Never \
             --set defaultExecutionEnvironment=quay.io/ansible/awx-ee:24.6.1 --wait --timeout 10m
       - name: measure
         run: |
-          go build -o /tmp/awxbench ./cmd/awxbench
+          go build -o /tmp/shevekbench ./cmd/shevekbench
           kubectl -n awx port-forward svc/awx-service 8043:80 > /tmp/pf-awx.log 2>&1 &
-          kubectl -n awxnext port-forward svc/awxnext 8052:8052 > /tmp/pf-awxnext.log 2>&1 &
+          kubectl -n shevek port-forward svc/shevek 8052:8052 > /tmp/pf-shevek.log 2>&1 &
           sleep 5
           args="--hosts ${{ inputs.hosts }} --events ${{ inputs.events }} --launches ${{ inputs.launches }} --container-group --branch ${GITHUB_REF_NAME}"
-          AWXBENCH_PASSWORD="$(kubectl -n awx get secret awx-admin-password -o jsonpath='{.data.password}' | base64 -d)" \
-            /tmp/awxbench run --url http://127.0.0.1:8043 $args --out awx.json
-          AWXBENCH_PASSWORD="$(kubectl -n awxnext get secret awxnext-secrets -o jsonpath='{.data.admin-password}' | base64 -d)" \
-            /tmp/awxbench run --url http://127.0.0.1:8052 $args --out awxnext.json
+          SHEVEKBENCH_PASSWORD="$(kubectl -n awx get secret awx-admin-password -o jsonpath='{.data.password}' | base64 -d)" \
+            /tmp/shevekbench run --url http://127.0.0.1:8043 $args --out awx.json
+          SHEVEKBENCH_PASSWORD="$(kubectl -n shevek get secret shevek-secrets -o jsonpath='{.data.admin-password}' | base64 -d)" \
+            /tmp/shevekbench run --url http://127.0.0.1:8052 $args --out shevek.json
           {
             echo "## Results"
             echo
-            /tmp/awxbench table "AWX 24.6.1=awx.json" "awxnext=awxnext.json"
+            /tmp/shevekbench table "AWX 24.6.1=awx.json" "shevek=shevek.json"
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -77,4 +77,4 @@ jobs:
         run: |
           kubectl get pods -A || true
           kubectl -n awx logs deployment/awx-task --all-containers --tail 200 || true
-          kubectl -n awxnext logs deployment/awxnext --all-containers --tail 200 || true
+          kubectl -n shevek logs deployment/shevek --all-containers --tail 200 || true

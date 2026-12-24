@@ -17,13 +17,13 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/eventstreams"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/rules"
-	"github.com/damhau/awxnext/internal/tracing"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/rules"
+	"github.com/dhc-ch/shevek/internal/tracing"
 )
 
 // The rule engine evaluates each stream's events in order, on one node at
@@ -37,14 +37,14 @@ import (
 
 const (
 	rulesConsumer = "rules"
-	rulesChannel  = "awxnext_rules"
+	rulesChannel  = "shevek_rules"
 	// ruleLockClass is the first key of the streams' advisory locks; the
 	// second is the stream id.
 	ruleLockClass = 727277
 	// maxPostDepth bounds how many rules an event can go through, as one
 	// rule's posted event matches another's filter.
 	maxPostDepth   = 8
-	depthExtension = "awxnextdepth"
+	depthExtension = "shevekdepth"
 	// passBatches bounds the batches of one stream in a pass, so that one
 	// busy stream doesn't hold back the others.
 	passBatches = 20
@@ -393,7 +393,7 @@ func (e *RuleEngine) Step(ctx context.Context, stream int64) (int, error) {
 				return 0, err
 			}
 		}
-		span.SetAttributes(attribute.Int("awxnext.event_rules.not_matched", len(misses)-n))
+		span.SetAttributes(attribute.Int("shevek.event_rules.not_matched", len(misses)-n))
 		span.End()
 	}
 	if err := e.recordMisses(ctx, tx, after, stream, misses); err != nil {
@@ -431,8 +431,8 @@ func (e *RuleEngine) Step(ctx context.Context, stream int64) (int, error) {
 // event names in its traceparent extension, or in a new one.
 func eventSpan(ctx context.Context, ev eventstreams.Stored) (context.Context, trace.Span) {
 	ctx = tracing.WithTraceparent(ctx, extension(ev, "traceparent"), extension(ev, "tracestate"))
-	return tracing.StartSpan(ctx, "event_stream event", attribute.Int64("awxnext.event_stream.id", ev.Stream),
-		attribute.Int64("awxnext.event_stream.sequence", ev.Sequence), attribute.String("cloudevents.event_id", ev.ID),
+	return tracing.StartSpan(ctx, "event_stream event", attribute.Int64("shevek.event_stream.id", ev.Stream),
+		attribute.Int64("shevek.event_stream.sequence", ev.Sequence), attribute.String("cloudevents.event_id", ev.ID),
 		attribute.String("cloudevents.event_source", ev.Source), attribute.String("cloudevents.event_type", ev.Type))
 }
 
@@ -443,8 +443,8 @@ func ruleSpan(ctx context.Context, r *eventRule, ev eventstreams.Stored) (contex
 	if !trace.SpanContextFromContext(ctx).IsValid() {
 		ctx = tracing.WithTraceparent(ctx, extension(ev, "traceparent"), extension(ev, "tracestate"))
 	}
-	return tracing.StartSpan(ctx, "event_rule decide", attribute.Int64("awxnext.event_rule.id", r.ID),
-		attribute.String("awxnext.event_rule.name", r.Name), attribute.String("awxnext.event_rule.mode", r.Mode))
+	return tracing.StartSpan(ctx, "event_rule decide", attribute.Int64("shevek.event_rule.id", r.ID),
+		attribute.String("shevek.event_rule.name", r.Name), attribute.String("shevek.event_rule.mode", r.Mode))
 }
 
 func extension(ev eventstreams.Stored, name string) string {
@@ -612,7 +612,7 @@ func saveOutcome(ctx context.Context, db pgx.Tx, after *afterCommit, rule, id in
 	if details == nil {
 		details = map[string]any{}
 	}
-	trace.SpanFromContext(ctx).SetAttributes(attribute.String("awxnext.event_rule.outcome", out.name))
+	trace.SpanFromContext(ctx).SetAttributes(attribute.String("shevek.event_rule.outcome", out.name))
 	_, err := db.Exec(ctx, `UPDATE event_rule_decisions SET outcome = $3, reason = $4, key = $5, job_id = $6, window_id = coalesce($7, window_id),
 		mode = $8, guardrail = coalesce(nullif($9, ''), guardrail), fired = fired OR $10, approval_id = coalesce($11, approval_id), details = details || $12::jsonb, modified = now()
 		WHERE id = $1 AND received = $2`, id, received, out.name, out.reason, out.key, out.job, out.window, mode, out.guardrail, out.fired() && !out.extra, out.approval, details)
@@ -625,7 +625,7 @@ func saveOutcome(ctx context.Context, db pgx.Tx, after *afterCommit, rule, id in
 // record records a decision that doesn't act, unless the event was decided
 // before.
 func (e *RuleEngine) record(ctx context.Context, tx pgx.Tx, after *afterCommit, r *eventRule, ev eventstreams.Stored, out outcome) error {
-	trace.SpanFromContext(ctx).SetAttributes(attribute.String("awxnext.event_rule.outcome", out.name))
+	trace.SpanFromContext(ctx).SetAttributes(attribute.String("shevek.event_rule.outcome", out.name))
 	tag, err := tx.Exec(ctx, `INSERT INTO event_rule_decisions (rule_id, stream_id, sequence, event_id, event_source, event_type, received, node, outcome, reason, key, mode, trace_id)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) ON CONFLICT (rule_id, stream_id, sequence, received) DO NOTHING`,
 		r.ID, ev.Stream, ev.Sequence, ev.ID, ev.Source, ev.Type, ev.Received, e.node, out.name, out.reason, out.key, r.Mode, tracing.TraceID(ctx))
@@ -1147,7 +1147,7 @@ func (e *RuleEngine) resolveApproval(ctx context.Context, approval int64) error 
 		} else {
 			sctx, span := ruleSpan(ctx, r, members[0].ev)
 			out, err = e.act(sctx, tx, after, r, members, true, members[0].ev.Received)
-			span.SetAttributes(attribute.String("awxnext.event_rule.outcome", out.name))
+			span.SetAttributes(attribute.String("shevek.event_rule.outcome", out.name))
 			tracing.EndSpan(span, err)
 			if err != nil {
 				return err

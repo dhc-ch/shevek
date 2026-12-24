@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // Labels and instance groups saved on schedules and workflow nodes: attached

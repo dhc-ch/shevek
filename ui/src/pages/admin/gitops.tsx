@@ -76,7 +76,7 @@ export function GitOpsList() {
       title={tr('GitOps')}
       subtitle={
         <>
-          {tr('Declare templates, inventories, schedules and teams as YAML in git; each source keeps an organization in sync with a project.')} <a href="https://github.com/damhau/awxnext/blob/main/docs/gitops.md" target="_blank" rel="noreferrer">{tr('Format reference')}</a>
+          {tr('Declare templates, inventories, schedules and teams as YAML in git; each source keeps an organization in sync with a project.')} <a href="https://github.com/dhc-ch/shevek/blob/main/docs/gitops.md" target="_blank" rel="noreferrer">{tr('Format reference')}</a>
         </>
       }
       path="gitops_sources/"

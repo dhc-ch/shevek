@@ -19,7 +19,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/netguard"
+	"github.com/dhc-ch/shevek/internal/netguard"
 )
 
 // The credential types of event streams, by namespace.

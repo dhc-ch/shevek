@@ -9,11 +9,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
-// Event connectors (awxnext, roadmap M14-06): an ansible.eda source plugin,
+// Event connectors (Shevek, roadmap M14-06): an ansible.eda source plugin,
 // such as Kafka's, run where jobs run and posting its events to an event
 // stream. The runner and its placement are in connector_runs.go.
 
@@ -76,7 +76,7 @@ func registerEventConnectors() {
 			{Name: "max_restarts", Type: api.TInt, Default: 0, Validate: between(0, 10000),
 				Help: "Restarts in a row after which the connector stays failed. 0: no limit."},
 			{Name: "buffer_size", Type: api.TInt, Default: 1000, Validate: between(1, maxConnectorBuffer),
-				Help: "Events the connector holds while awxnext is unreachable. When it is full, the source waits."},
+				Help: "Events the connector holds while Shevek is unreachable. When it is full, the source waits."},
 			{Name: "status", Type: api.TChoice, ReadOnly: true, Choices: labelled(connectorPending, "Pending", connectorStarting, "Starting",
 				connectorRunning, "Running", connectorRestarting, "Restarting", connectorStopped, "Stopped", connectorCompleted, "Completed", connectorFailed, "Failed")},
 			{Name: "status_explanation", Type: api.TText, ReadOnly: true},
@@ -86,7 +86,7 @@ func registerEventConnectors() {
 			{Name: "next_start", Type: api.TDateTime, ReadOnly: true, Nullable: true, Help: "When a restarting connector starts again."},
 			{Name: "restart_count", Type: api.TInt, ReadOnly: true, Help: "Restarts in a row."},
 			{Name: "stats", Type: api.TJSON, ReadOnly: true,
-				Help: "What the connector last reported: events sent, buffered, dropped and rejected, retries, and whether awxnext is unreachable."},
+				Help: "What the connector last reported: events sent, buffered, dropped and rejected, retries, and whether Shevek is unreachable."},
 			rulebookField(),
 			rulebookKeyField(),
 		},

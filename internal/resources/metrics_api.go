@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/metrics"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/metrics"
 )
 
 // handleAWXMetrics serves /api/v2/metrics/ with AWX's metric names, computed

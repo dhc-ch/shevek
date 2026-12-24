@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/db"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/db"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -18,7 +18,7 @@ func freshDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	setup(t)
 	ctx := context.Background()
-	name := fmt.Sprintf("awxnext_kr_%d", time.Now().UnixNano())
+	name := fmt.Sprintf("shevek_kr_%d", time.Now().UnixNano())
 	admin, err := pgx.Connect(ctx, databaseURL("postgres"))
 	if err != nil {
 		t.Fatal(err)

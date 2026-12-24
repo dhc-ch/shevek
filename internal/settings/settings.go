@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/damhau/awxnext/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/crypto"
 )
 
 // Def describes a setting.
@@ -30,7 +30,7 @@ type Def struct {
 	// Validate performs extra validation on write.
 	Validate func(v any) error
 	// CompatOnly settings are accepted so AWX clients and imports keep
-	// working, but nothing in awxnext reads them; their help says why.
+	// working, but nothing in Shevek reads them; their help says why.
 	CompatOnly bool
 	// Nullable settings accept null, as those AWX registers with allow_null.
 	Nullable bool

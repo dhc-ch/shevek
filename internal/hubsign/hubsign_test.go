@@ -14,11 +14,11 @@ import (
 )
 
 func TestSignAndVerify(t *testing.T) {
-	key, err := Generate("awxnext collection hub", "")
+	key, err := Generate("Shevek collection hub", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(key.Fingerprint) != 40 || key.UserID != "awxnext collection hub" || !strings.Contains(key.PublicKey, "BEGIN PGP PUBLIC KEY BLOCK") {
+	if len(key.Fingerprint) != 40 || key.UserID != "Shevek collection hub" || !strings.Contains(key.PublicKey, "BEGIN PGP PUBLIC KEY BLOCK") {
 		t.Fatalf("key: %+v", key)
 	}
 	data := []byte(`{"collection_info": {"namespace": "acme"}}`)
@@ -76,7 +76,7 @@ func TestGPG(t *testing.T) {
 	if _, err := exec.LookPath("gpg"); err != nil {
 		t.Skip("gpg not installed")
 	}
-	key, err := Generate("awxnext collection hub", "")
+	key, err := Generate("Shevek collection hub", "")
 	if err != nil {
 		t.Fatal(err)
 	}

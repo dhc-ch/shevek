@@ -14,10 +14,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/resources"
-	"github.com/damhau/awxnext/internal/vars"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/dhc-ch/shevek/internal/vars"
 	"github.com/jackc/pgx/v5"
 	"gopkg.in/yaml.v3"
 )
@@ -183,7 +183,7 @@ func runInventoryUpdate(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 				return fail(fmt.Sprintf("Input inventory %d: %v", in, err))
 			}
 			b, _ := json.Marshal(script)
-			body := "#!/bin/sh\ncat <<'AWXNEXT_INVENTORY_EOF'\n" + string(b) + "\nAWXNEXT_INVENTORY_EOF\n"
+			body := "#!/bin/sh\ncat <<'SHEVEK_INVENTORY_EOF'\n" + string(b) + "\nSHEVEK_INVENTORY_EOF\n"
 			if err := run.WriteFile(fmt.Sprintf("inventory/input_%04d_%d", i, in), []byte(body), 0o700); err != nil {
 				return jobs.Result{Status: "error", Explanation: err.Error()}
 			}

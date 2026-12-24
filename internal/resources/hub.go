@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/blob"
-	"github.com/damhau/awxnext/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/blob"
+	"github.com/dhc-ch/shevek/internal/jobs"
 )
 
 // The collection hub (roadmap M13): collections in namespaces that

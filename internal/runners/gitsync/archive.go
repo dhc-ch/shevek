@@ -21,8 +21,8 @@ import (
 
 	"github.com/ulikunitz/xz"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // SyncProject syncs a project of the given scm_type: git or archive.

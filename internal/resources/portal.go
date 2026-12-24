@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
-// The portal (awxnext, roadmap M15-08): what the requesters' shell needs
+// The portal (Shevek, roadmap M15-08): what the requesters' shell needs
 // beyond the catalog's resources: whether the user only requests, the
 // organization's name and logo, what needs the user, the approvals a
 // request would wait for, and a request's progress.

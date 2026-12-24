@@ -60,7 +60,7 @@ export interface Section {
   title: string
   intro?: string
   rows: Row[]
-  /** Settings kept for AWX's clients, which do nothing in awxnext. */
+  /** Settings kept for AWX's clients, which do nothing in Shevek. */
   noEffect?: boolean
   /** Folded while this is false (an LDAP server without a URI). */
   on?: (values: Record<string, unknown>) => boolean
@@ -239,7 +239,7 @@ export const settingsPages: SettingsPage[] = [
     categories: ['system', 'named-url'],
     sections: [
       { id: 'service', title: tr('Service'), rows: [
-          row('TOWER_URL_BASE', { label: tr('Service URL'), help: tr('The address people reach awxnext at: links in notifications, callback URLs and SAML\'s entity ID start with it.') }),
+          row('TOWER_URL_BASE', { label: tr('Service URL'), help: tr('The address people reach Shevek at: links in notifications, callback URLs and SAML\'s entity ID start with it.') }),
           row('DEFAULT_EXECUTION_ENVIRONMENT', { label: tr('Default execution environment') }),
           row('INSTALL_UUID', { label: tr('Installation ID') }),
         ],
@@ -257,7 +257,7 @@ export const settingsPages: SettingsPage[] = [
       {
         id: 'event-streams',
         title: tr('Event streams'),
-        intro: tr('Outside systems post events to event streams. Senders with a client certificate show it to a proxy in front of awxnext, which passes it on in a header; senders with an OIDC token are checked against keys awxnext fetches from the token\'s issuer.'),
+        intro: tr('Outside systems post events to event streams. Senders with a client certificate show it to a proxy in front of Shevek, which passes it on in a header; senders with an OIDC token are checked against keys Shevek fetches from the token\'s issuer.'),
         rows: [
           row('EVENT_STREAM_TRUSTED_PROXIES', {
             label: tr('Proxies trusted to pass client certificates'),
@@ -267,8 +267,8 @@ export const settingsPages: SettingsPage[] = [
           row('EVENT_STREAM_CLIENT_CERT_HEADER', { label: tr('Client certificate header') }),
           row('EVENT_STREAM_ALLOWED_LOCAL_ADDRESSES', {
             label: tr('Local addresses token issuers may be at'),
-            help: tr('Loopback and link-local addresses and cloud metadata services are refused: they are awxnext\'s own host. One per entry: an address, a network, or an address and port.'),
-            consequence: tr('Anyone who may create a credential can then make awxnext send requests to these addresses.'),
+            help: tr('Loopback and link-local addresses and cloud metadata services are refused: they are Shevek\'s own host. One per entry: an address, a network, or an address and port.'),
+            consequence: tr('Anyone who may create a credential can then make Shevek send requests to these addresses.'),
           }),
           row('EVENT_RULE_DECISION_RETENTION_DAYS', {
             label: tr('Keep rule decisions for'),
@@ -286,7 +286,7 @@ export const settingsPages: SettingsPage[] = [
       {
         id: 'collection-hub',
         title: tr('Collection hub'),
-        intro: tr('ansible-galaxy publishes collections to awxnext and installs them from it at /api/galaxy/, as ansible-builder does. Their artifacts are kept in the database, or in object storage.'),
+        intro: tr('ansible-galaxy publishes collections to Shevek and installs them from it at /api/galaxy/, as ansible-builder does. Their artifacts are kept in the database, or in object storage.'),
         rows: [
           row('HUB_STORAGE', { label: tr('Artifacts kept in'), options: [['database', tr('Database')], ['s3', tr('Amazon S3 or S3-compatible')], ['azure_blob', asIs('Azure Blob Storage')]] }),
           row('HUB_STORAGE_BUCKET', { label: tr('Hub bucket or container') }),
@@ -311,15 +311,15 @@ export const settingsPages: SettingsPage[] = [
           }),
           row('HUB_REMOTE_ALLOWED_LOCAL_ADDRESSES', {
             label: tr('Local addresses remotes may be at'),
-            help: tr('Loopback and link-local addresses and cloud metadata services are refused: they are awxnext\'s own host. One per entry: an address, a network, or an address and port, such as 127.0.0.1:8080 for a Galaxy server or a proxy beside awxnext.'),
-            consequence: tr('Superusers can then make awxnext send requests to these addresses.'),
+            help: tr('Loopback and link-local addresses and cloud metadata services are refused: they are Shevek\'s own host. One per entry: an address, a network, or an address and port, such as 127.0.0.1:8080 for a Galaxy server or a proxy beside Shevek.'),
+            consequence: tr('Superusers can then make Shevek send requests to these addresses.'),
           }),
         ],
       },
       {
         id: 'mcp',
         title: tr('Assistants (MCP)'),
-        intro: tr('Assistants such as Claude Code call awxnext\'s tools at /api/mcp/, with a user\'s token and that user\'s rights. What the tools read reaches the assistant\'s model: host names and addresses, variables, extra vars and job output. Secrets come back as $encrypted$.'),
+        intro: tr('Assistants such as Claude Code call Shevek\'s tools at /api/mcp/, with a user\'s token and that user\'s rights. What the tools read reaches the assistant\'s model: host names and addresses, variables, extra vars and job output. Secrets come back as $encrypted$.'),
         rows: [
           row('MCP_ENABLED', { label: tr('Serve the MCP server') }),
           row('MCP_ALLOW_WRITE_OPERATIONS', {
@@ -438,7 +438,7 @@ export const settingsPages: SettingsPage[] = [
   {
     slug: 'saml',
     title: tr('SAML'),
-    blurb: tr('Single sign-on with SAML identity providers: the service provider awxnext is, the providers, and how their attributes map to access.'),
+    blurb: tr('Single sign-on with SAML identity providers: the service provider Shevek is, the providers, and how their attributes map to access.'),
     parent: 'signin',
     categories: ['saml'],
     sections: [
@@ -647,7 +647,7 @@ export const settingsPages: SettingsPage[] = [
           }),
           row('AWX_SHOW_PLAYBOOK_LINKS', {
             label: tr('Symbolic links in projects'),
-            help: tr('When awxnext lists a project\'s playbooks and inventory files.'),
+            help: tr('When Shevek lists a project\'s playbooks and inventory files.'),
             states: [tr('Inside the project only'), tr('Followed anywhere, as in AWX')],
             segmented: true,
             consequence: tr('Followed anywhere lets a project link to files elsewhere on the server and have them listed.'),
@@ -660,43 +660,43 @@ export const settingsPages: SettingsPage[] = [
         intro: tr('Credentials of an external type, such as HashiCorp Vault or Azure Key Vault, fetch secrets from the address the credential gives, when a job starts and when someone tests them. Anyone who may create a credential chooses that address.'),
         rows: [
           row('CREDENTIAL_LOOKUP_SERVER_IDENTITY_HOSTS', {
-            label: tr('Hosts that may receive awxnext\'s own identity'),
-            help: tr('Vault\'s Kubernetes login sends awxnext\'s service account token; Azure Key Vault without a client secret, its workload or managed identity. One host per entry: vault.example.com:8200, *.vault.azure.net, or http://vault.vault.svc:8200 for plain HTTP. Empty: never.'),
-            consequence: tr('Anyone who may create a credential can then read, on these hosts, whatever awxnext\'s identity can read there.'),
+            label: tr('Hosts that may receive Shevek\'s own identity'),
+            help: tr('Vault\'s Kubernetes login sends Shevek\'s service account token; Azure Key Vault without a client secret, its workload or managed identity. One host per entry: vault.example.com:8200, *.vault.azure.net, or http://vault.vault.svc:8200 for plain HTTP. Empty: never.'),
+            consequence: tr('Anyone who may create a credential can then read, on these hosts, whatever Shevek\'s identity can read there.'),
           }),
           row('CREDENTIAL_LOOKUP_ALLOWED_LOCAL_ADDRESSES', {
             label: tr('Local addresses lookups may reach'),
-            help: tr('Loopback and link-local addresses and cloud metadata services are refused: they are awxnext\'s own host. One per entry: an address, a network, or an address and port, such as 127.0.0.1:8200 for a Vault agent beside awxnext.'),
-            consequence: tr('Anyone who may create a credential can then make awxnext send requests to these addresses.'),
+            help: tr('Loopback and link-local addresses and cloud metadata services are refused: they are Shevek\'s own host. One per entry: an address, a network, or an address and port, such as 127.0.0.1:8200 for a Vault agent beside Shevek.'),
+            consequence: tr('Anyone who may create a credential can then make Shevek send requests to these addresses.'),
           }),
         ],
       },
       {
         id: 'rvav-sources',
         title: tr('rvav sources'),
-        intro: tr('awxnext reads rvav inventory sources itself, from the address their credential gives. Anyone who may create a credential chooses that address.'),
+        intro: tr('Shevek reads rvav inventory sources itself, from the address their credential gives. Anyone who may create a credential chooses that address.'),
         rows: [
           row('INVENTORY_SOURCE_ALLOWED_LOCAL_ADDRESSES', {
             label: tr('Local addresses rvav sources may reach'),
-            help: tr('Loopback and link-local addresses and cloud metadata services are refused: they are awxnext\'s own host. One per entry: an address, a network, or an address and port, such as 127.0.0.1:8080 for an rvav beside awxnext.'),
-            consequence: tr('Anyone who may create a credential can then make awxnext send requests to these addresses.'),
+            help: tr('Loopback and link-local addresses and cloud metadata services are refused: they are Shevek\'s own host. One per entry: an address, a network, or an address and port, such as 127.0.0.1:8080 for an rvav beside Shevek.'),
+            consequence: tr('Anyone who may create a credential can then make Shevek send requests to these addresses.'),
           }),
         ],
       },
       {
         id: 'choice-sources',
         title: tr('Choice sources'),
-        intro: tr('An http choice source lists a survey\'s choices from a JSON API that awxnext calls, at the address its organization\'s admins give.'),
+        intro: tr('An http choice source lists a survey\'s choices from a JSON API that Shevek calls, at the address its organization\'s admins give.'),
         rows: [
           row('CHOICE_SOURCE_HOSTS', {
             label: tr('Hosts choice sources may call'),
             help: tr('Their APIs and their OAuth token endpoints. One host per entry: netbox.example.com, *.example.com, or http://cmdb.cmdb.svc:8080 for plain HTTP. Empty: none.'),
-            consequence: tr('Anyone who may create a choice source can then make awxnext call these hosts, with a credential they may use.'),
+            consequence: tr('Anyone who may create a choice source can then make Shevek call these hosts, with a credential they may use.'),
           }),
           row('CHOICE_SOURCE_ALLOWED_LOCAL_ADDRESSES', {
             label: tr('Local addresses choice sources may reach'),
-            help: tr('Loopback and link-local addresses and cloud metadata services are refused, even for a listed host: they are awxnext\'s own host. One per entry: an address, a network, or an address and port.'),
-            consequence: tr('Anyone who may create a choice source can then make awxnext send requests to these addresses.'),
+            help: tr('Loopback and link-local addresses and cloud metadata services are refused, even for a listed host: they are Shevek\'s own host. One per entry: an address, a network, or an address and port.'),
+            consequence: tr('Anyone who may create a choice source can then make Shevek send requests to these addresses.'),
           }),
         ],
       },
@@ -857,7 +857,7 @@ export const settingsPages: SettingsPage[] = [
               ['activity_stream', tr('Activity stream records')],
               ['job_events', tr('Job events')],
               ['system_tracking', tr('Facts gathered by jobs')],
-              ['broadcast_websocket', tr('Websocket broadcasts: none in awxnext')],
+              ['broadcast_websocket', tr('Websocket broadcasts: none in Shevek')],
             ],
           }),
           row('LOG_AGGREGATOR_LEVEL', { label: tr('Least severe level sent') }),
@@ -963,14 +963,14 @@ export function settingLabel(key: string): string | undefined {
   return undefined
 }
 
-/** AWX's settings that do nothing in awxnext: the API's help says so first. */
-export const hasNoEffect = (help: string | undefined) => /^No effect in awxnext\b/.test(help ?? '')
+/** AWX's settings that do nothing in Shevek: the API's help says so first. */
+export const hasNoEffect = (help: string | undefined) => /^No effect in Shevek\b/.test(help ?? '')
 
 /**
  * A page's sections with the settings the API has (`categories`: each
  * key's AWX category): rows lose the keys it does not have, and the
  * settings of the page's categories the layout does not place are added,
- * so every setting can be reached: those with no effect in awxnext (`noEffect`)
+ * so every setting can be reached: those with no effect in Shevek (`noEffect`)
  * in a last section of their own, the others under "Other settings".
  */
 export function pageSections(page: SettingsPage, categories: Record<string, string>, noEffect: (key: string) => boolean = () => false): Section[] {
@@ -994,7 +994,7 @@ export function pageSections(page: SettingsPage, categories: Record<string, stri
   if (none.length)
     sections.push({
       id: 'no-effect',
-      title: tr('No effect in awxnext'),
+      title: tr('No effect in Shevek'),
       intro: tr('Kept so that AWX\'s clients can read and write them: changing them does nothing.'),
       noEffect: true,
       rows: none.map((k) => row(k)),
@@ -1003,7 +1003,7 @@ export function pageSections(page: SettingsPage, categories: Record<string, stri
 }
 
 /**
- * The sections shown: the settings with no effect in awxnext only when asked
+ * The sections shown: the settings with no effect in Shevek only when asked
  * for (`show`), or when one of them is wanted (linked to, edited, in error),
  * or their section is linked to (`hash`); and how many settings are hidden.
  */
@@ -1063,7 +1063,7 @@ const fold = (s: string) =>
  * The settings with every word searched for in their label, their key or
  * their help: those found by their label first, then by their key, then by
  * their help, each in the menu's order, the settings with no effect in
- * awxnext last. A key's words count apart: "job timeout" finds
+ * Shevek last. A key's words count apart: "job timeout" finds
  * DEFAULT_JOB_TIMEOUT. `labelOf` names a setting the layout does not.
  */
 export function searchSettings(query: string, info: Record<string, SettingInfo>, noEffect: (key: string) => boolean = () => false, labelOf?: (key: string) => string): Found[] {

@@ -1,5 +1,5 @@
 -- EDA's API (roadmap M14-10): what the ansible.eda collection sets that
--- awxnext's objects had no place for.
+-- Shevek's objects had no place for.
 
 -- A project's HTTP proxy for git, encrypted as other secrets are, and
 -- whether git checks the server's certificate.
@@ -14,7 +14,7 @@ ALTER TABLE event_streams ADD COLUMN additional_data_headers text NOT NULL DEFAU
 -- own stream or connector: the source's name, and the stream's id.
 ALTER TABLE rulebooks ADD COLUMN source_streams jsonb NOT NULL DEFAULT '{}';
 
--- EDA's controller tokens. awxnext launches as each rule's owner and
+-- EDA's controller tokens. Shevek launches as each rule's owner and
 -- uses none: they are kept, encrypted, for the collection's modules.
 CREATE TABLE eda_controller_tokens (
     id bigserial PRIMARY KEY,

@@ -26,7 +26,7 @@ func wantDependents(t *testing.T, what string, got map[string]bool, want ...stri
 }
 
 // What uses an inventory, project, credential, execution environment or
-// template (roadmap M7-11, awxnext's used_by), with what deleting it does
+// template (roadmap M7-11, Shevek's used_by), with what deleting it does
 // to each: deleted with it, or cleared. Dependents a user cannot see are
 // only counted.
 func TestUsedBy(t *testing.T) {

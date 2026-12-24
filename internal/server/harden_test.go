@@ -17,7 +17,7 @@ import (
 func TestHardenHidesEnvironmentFromJobs(t *testing.T) {
 	read := func(harden bool) string {
 		cmd := exec.Command(os.Args[0], "-test.run=^TestHardenHelper$", "-test.v")
-		cmd.Env = append(os.Environ(), "AWXNEXT_HARDEN_HELPER=1", "AWXNEXT_TEST_SECRET=s3cr3t-marker", fmt.Sprintf("AWXNEXT_HARDEN=%v", harden))
+		cmd.Env = append(os.Environ(), "SHEVEK_HARDEN_HELPER=1", "SHEVEK_TEST_SECRET=s3cr3t-marker", fmt.Sprintf("SHEVEK_HARDEN=%v", harden))
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			t.Fatalf("helper: %v\n%s", err, out)
@@ -34,10 +34,10 @@ func TestHardenHidesEnvironmentFromJobs(t *testing.T) {
 
 // TestHardenHelper is the server in TestHardenHidesEnvironmentFromJobs.
 func TestHardenHelper(t *testing.T) {
-	if os.Getenv("AWXNEXT_HARDEN_HELPER") != "1" {
+	if os.Getenv("SHEVEK_HARDEN_HELPER") != "1" {
 		t.Skip("helper process of TestHardenHidesEnvironmentFromJobs")
 	}
-	if os.Getenv("AWXNEXT_HARDEN") == "true" {
+	if os.Getenv("SHEVEK_HARDEN") == "true" {
 		if err := Harden(); err != nil {
 			t.Fatal(err)
 		}

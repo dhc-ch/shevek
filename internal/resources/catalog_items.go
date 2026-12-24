@@ -11,14 +11,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/rbac"
 	"github.com/expr-lang/expr"
 )
 
-// Catalog items (awxnext, roadmap M15-01): a job or workflow template
+// Catalog items (Shevek, roadmap M15-01): a job or workflow template
 // published for people who request it without any role on the template.
 // The item's form is a view over the template's survey: it rewords, hides
 // and narrows questions, sets defaults and fixes answers, and adds no

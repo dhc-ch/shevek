@@ -5,13 +5,13 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/damhau/awxnext/internal/netguard"
+	"github.com/dhc-ch/shevek/internal/netguard"
 )
 
 // The settings that let lookups go further than the user's own inputs.
 const (
 	// IdentityHostsSetting lists the hosts a lookup may authenticate to as
-	// awxnext itself: a HashiCorp Vault with Kubernetes auth (the pod's
+	// Shevek itself: a HashiCorp Vault with Kubernetes auth (the pod's
 	// service account token), an Azure Key Vault without a client secret
 	// (workload or managed identity). Empty: never.
 	IdentityHostsSetting = "CREDENTIAL_LOOKUP_SERVER_IDENTITY_HOSTS"
@@ -21,10 +21,10 @@ const (
 )
 
 // Policy is what an administrator allows lookups beyond the user's inputs.
-// The zero Policy allows nothing more: no lookup uses awxnext's identity or
+// The zero Policy allows nothing more: no lookup uses Shevek's identity or
 // reaches a loopback, link-local or cloud metadata address.
 type Policy struct {
-	// IdentityHosts may receive awxnext's own identity.
+	// IdentityHosts may receive Shevek's own identity.
 	IdentityHosts netguard.Hosts
 	// LocalAddresses are the loopback and link-local addresses allowed.
 	LocalAddresses netguard.Allowed
@@ -43,7 +43,7 @@ func (p Policy) guard() netguard.Guard {
 }
 
 // checkURL refuses rawURL before any request when its host is a refused
-// address written as such, and, when the lookup would send awxnext's own
+// address written as such, and, when the lookup would send Shevek's own
 // identity (what says how), when its host is not listed.
 func (p Policy) checkURL(rawURL string, identity string) error {
 	u, err := url.Parse(rawURL)
@@ -64,7 +64,7 @@ func identityError(how string, u *url.URL) error {
 }
 
 // transport guards a lookup's connections: every one is checked against the
-// refused addresses, and when the lookup authenticates as awxnext (identity
+// refused addresses, and when the lookup authenticates as Shevek (identity
 // says how), every request's URL, redirects included, must be listed in
 // IdentityHosts or in also.
 func (p Policy) transport(identity string, also netguard.Hosts) func(*http.Transport) http.RoundTripper {

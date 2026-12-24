@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/damhau/awxnext/internal/blob"
+	"github.com/dhc-ch/shevek/internal/blob"
 )
 
 // Job events of finished jobs leave the database after JOB_EVENTS_HOT_DAYS:

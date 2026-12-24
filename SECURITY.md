@@ -1,20 +1,20 @@
 # Security policy
 
-awxnext stores credentials (SSH keys, cloud and vault secrets, tokens) and runs playbooks on the
+Shevek stores credentials (SSH keys, cloud and vault secrets, tokens) and runs playbooks on the
 hosts it manages. A flaw in it can expose those secrets, or let someone run code on those hosts
-or on awxnext's own servers. Please report one privately, as below.
+or on Shevek's own servers. Please report one privately, as below.
 
 ## Supported versions
 
-awxnext has no releases yet. Only the latest image built from `main` is supported:
-`ghcr.io/damhau/awxnext-all-in-one:main`, also tagged `main-<commit time>-<commit>`. Fixes go
+Shevek has no releases yet. Only the latest image built from `main` is supported:
+`ghcr.io/dhc-ch/shevek-all-in-one:main`, also tagged `main-<commit time>-<commit>`. Fixes go
 into `main` and reach the next image; older images are not patched. Check that a flaw is still
 there in the latest image before reporting it, if you can.
 
 ## Reporting a vulnerability
 
 Report it through GitHub: the repository's **Security** tab, then **Report a vulnerability**
-(<https://github.com/damhau/awxnext/security/advisories/new>). Only the maintainer sees the
+(<https://github.com/dhc-ch/shevek/security/advisories/new>). Only the maintainer sees the
 report. Please do not open a public issue, pull request or discussion about it.
 
 Include what you can of:
@@ -38,8 +38,8 @@ Please give us the time to ship the fix before disclosing the flaw yourself.
 ## Out of scope
 
 - Vulnerabilities in AWX itself, Ansible, ansible-runner or an execution environment image:
-  report them to their projects. A way through awxnext to reach them is in scope.
+  report them to their projects. A way through Shevek to reach them is in scope.
 - What a user can already do with the rights they were given: running a playbook on the hosts
   of an inventory they may use, or reading the output of a job they may see.
-- Known vulnerabilities in dependencies that awxnext's code does not reach: CI checks for them
+- Known vulnerabilities in dependencies that Shevek's code does not reach: CI checks for them
   daily (docs/operations.md, "Security scanning") and Dependabot proposes the upgrades.

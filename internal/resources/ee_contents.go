@@ -7,14 +7,14 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/eecontents"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/eecontents"
 )
 
 // eeContentsTimeout bounds a read (downloading a large image's layers).
 const eeContentsTimeout = 30 * time.Minute
 
-// eeContentsAction is execution_environments/N/contents/ (awxnext's): GET
+// eeContentsAction is execution_environments/N/contents/ (Shevek's): GET
 // the image's contents as last read, POST to read them again, in the
 // background. A read reuses the contents of the same digest when they were
 // read before, for this environment or another.

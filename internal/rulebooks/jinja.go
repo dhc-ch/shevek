@@ -65,7 +65,7 @@ func (a *actCtx) text(s string) (string, error) {
 		return celString(s), nil
 	}
 	if strings.Contains(s, "{%") || strings.Contains(s, "{#") {
-		return "", refuse("the Jinja statement in %q: awxnext translates {{ expressions }} only", s)
+		return "", refuse("the Jinja statement in %q: Shevek translates {{ expressions }} only", s)
 	}
 	if t := strings.TrimSpace(s); strings.HasPrefix(t, "{{") && strings.HasSuffix(t, "}}") && strings.Count(t, "{{") == 1 {
 		// A string that is one expression keeps its value's type, as
@@ -105,7 +105,7 @@ func (a *actCtx) expr(s string) (string, error) {
 		filter := strings.TrimSpace(s[i+1:])
 		s = strings.TrimSpace(s[:i])
 		if !strings.HasPrefix(filter, "default(") || !strings.HasSuffix(filter, ")") {
-			return "", refuse("the Jinja filter %q: awxnext translates attribute paths, with default(value)", filter)
+			return "", refuse("the Jinja filter %q: Shevek translates attribute paths, with default(value)", filter)
 		}
 		arg := strings.TrimSpace(filter[len("default(") : len(filter)-1])
 		n, err := parseCondition(arg)
@@ -149,7 +149,7 @@ func (a *actCtx) expr(s string) (string, error) {
 			i, ok, err = j, true, nil
 		}
 		if !ok || err != nil || i < 0 || i >= a.conds {
-			return "", refuse("%s: awxnext names a pattern's events m_0 to m_%d, in the order they came", s, a.conds-1)
+			return "", refuse("%s: Shevek names a pattern's events m_0 to m_%d, in the order they came", s, a.conds-1)
 		}
 		v := a.v.on(fmt.Sprintf("events[%d]", i))
 		if len(parts) == 1 {
@@ -189,7 +189,7 @@ func jinjaPath(s string) (string, []any, error) {
 	p := &parser{toks: toks, src: s}
 	t := p.next()
 	if t.kind != "word" || !celIdent.MatchString(t.text) {
-		return "", nil, refuse("the Jinja expression %q: awxnext translates attribute paths", s)
+		return "", nil, refuse("the Jinja expression %q: Shevek translates attribute paths", s)
 	}
 	var parts []any
 	for p.peek().kind != "end" {
@@ -206,7 +206,7 @@ func jinjaPath(s string) (string, []any, error) {
 			parts = append(parts, k.(*literal).v)
 			p.next()
 		default:
-			return "", nil, refuse("the Jinja expression %q: awxnext translates attribute paths", s)
+			return "", nil, refuse("the Jinja expression %q: Shevek translates attribute paths", s)
 		}
 	}
 	return t.text, parts, nil

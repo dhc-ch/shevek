@@ -62,7 +62,7 @@ func (b bearerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func mcpConnect(t *testing.T, transport *mcp.StreamableClientTransport, opts *mcp.ClientOptions) *mcp.ClientSession {
 	t.Helper()
-	cl := mcp.NewClient(&mcp.Implementation{Name: "awxnext-test", Version: "1"}, opts)
+	cl := mcp.NewClient(&mcp.Implementation{Name: "shevek-test", Version: "1"}, opts)
 	s, err := cl.Connect(context.Background(), transport, nil)
 	if err != nil {
 		t.Fatalf("connect to %s: %v", transport.Endpoint, err)

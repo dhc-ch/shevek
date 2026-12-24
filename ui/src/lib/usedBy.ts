@@ -1,5 +1,5 @@
 import { tr } from './i18n'
-// What uses an object (awxnext's used_by): for its "Used by" panel and its
+// What uses an object (Shevek's used_by): for its "Used by" panel and its
 // delete confirmation, which says what deleting it does to each dependent.
 
 export interface Dependent {

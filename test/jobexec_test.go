@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/jobexec"
+	"github.com/dhc-ch/shevek/internal/jobexec"
 )
 
-// fakeJobExec stands in for awxnext-jobexec, as the same user: it records
+// fakeJobExec stands in for shevek-jobexec, as the same user: it records
 // its calls and runs the command in the directory it makes, in a session of
 // its own that SIGTERM kills.
 const fakeJobExec = `#!/bin/sh
@@ -37,7 +37,7 @@ exit $rc
 // Jobs on runtime none go through the job users' helper when it works:
 // the worker's command, home and temporary directory, a job user per
 // running job, and SIGTERM to the helper to cancel (it kills the job user's
-// processes, which the server cannot). awxnext-jobexec itself, as job users
+// processes, which the server cannot). shevek-jobexec itself, as job users
 // with its file capabilities, is tested on the all-in-one image
 // (test/isolation).
 func TestJobUsersHelper(t *testing.T) {
@@ -45,7 +45,7 @@ func TestJobUsersHelper(t *testing.T) {
 	a := f.a
 	dir := t.TempDir()
 	log := filepath.Join(dir, "calls")
-	helper := filepath.Join(dir, "awxnext-jobexec")
+	helper := filepath.Join(dir, "shevek-jobexec")
 	if err := os.WriteFile(helper, []byte(strings.ReplaceAll(fakeJobExec, "LOG", log)), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestJobUsersHelper(t *testing.T) {
 	homes := filepath.Join(dir, "open", "jobs", "home")
 	var lines []string
 	for _, n := range []int{0, 1, 3} {
-		lines = append(lines, fmt.Sprintf("awxjob%d:x:%d:%d::%s/awxjob%d:/usr/sbin/nologin", n, 50000+n, 50000+n, homes, n))
+		lines = append(lines, fmt.Sprintf("shevekjob%d:x:%d:%d::%s/shevekjob%d:/usr/sbin/nologin", n, 50000+n, 50000+n, homes, n))
 	}
 	os.WriteFile(passwd, []byte("root:x:0:0::/root:/bin/sh\n"+strings.Join(lines, "\n")+"\n"), 0o644)
 	if _, err := jobexec.Setup(context.Background(), "auto", filepath.Join(dir, "missing"), filepath.Join(dir, "jobs"), filepath.Join(dir, "projects"), passwd); err == nil {
@@ -72,7 +72,7 @@ func TestJobUsersHelper(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// awxjob3 is not one: the users go up to the first missing slot.
+	// shevekjob3 is not one: the users go up to the first missing slot.
 	if len(iso.Users) != 2 {
 		t.Fatalf("job users: %+v", iso.Users)
 	}
@@ -87,8 +87,8 @@ func TestJobUsersHelper(t *testing.T) {
 	if filepath.Dir(jobDir) != iso.Root || !strings.HasPrefix(filepath.Base(jobDir), fmt.Sprintf("%d-", job.id())) {
 		t.Fatalf("job_cwd %s, not in a directory of its own in %s", cwd, iso.Root)
 	}
-	want := fmt.Sprintf("run awxjob0 %s HOME=%s/awxjob0 TMPDIR=%s/tmp ansible-runner worker --private-data-dir=%s/pdd", jobDir, homes, jobDir, jobDir)
-	if c := calls(); !strings.Contains(c, want) || !strings.Contains(c, "done awxjob0") {
+	want := fmt.Sprintf("run shevekjob0 %s HOME=%s/shevekjob0 TMPDIR=%s/tmp ansible-runner worker --private-data-dir=%s/pdd", jobDir, homes, jobDir, jobDir)
+	if c := calls(); !strings.Contains(c, want) || !strings.Contains(c, "done shevekjob0") {
 		t.Fatalf("helper calls, want %q:\n%s", want, c)
 	}
 
@@ -121,7 +121,7 @@ func TestJobUsersHelper(t *testing.T) {
 		}
 	}
 	c := calls()
-	for _, u := range []string{"awxjob0", "awxjob1"} {
+	for _, u := range []string{"shevekjob0", "shevekjob1"} {
 		if !strings.Contains(c, "TERM "+u) || strings.Count(c, "run "+u+" ") < 1 {
 			t.Fatalf("%s did not run a slow job and get SIGTERM:\n%s", u, c)
 		}

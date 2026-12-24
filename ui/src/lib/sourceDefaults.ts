@@ -27,7 +27,7 @@ export function enabledHelp(source: string): string {
   return d ? `${base} Empty uses ${d.variable} = ${d.value}.` : base
 }
 
-/** File sources are created by `awxnext inventory-import` and never synced. */
+/** File sources are created by `shevek inventory-import` and never synced. */
 export function isImportedFile(source: string): boolean {
   return source === 'file'
 }
@@ -38,9 +38,9 @@ export function sourceChoices(choices: [string, string][], current?: string): [s
 }
 
 /**
- * rvav sources are read by awxnext itself, from rvav's API: no execution
+ * rvav sources are read by Shevek itself, from rvav's API: no execution
  * environment, plugin options or limit (the API refuses the last two).
  */
-export function isReadByAwxnext(source: string): boolean {
+export function isReadByShevek(source: string): boolean {
   return source === 'rvav'
 }

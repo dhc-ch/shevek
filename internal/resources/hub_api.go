@@ -14,8 +14,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 // Galaxy's v3 API, in galaxy_ng's URLs: ansible-galaxy and ansible-builder
@@ -66,7 +66,7 @@ func galaxyRootView(c *Ctx, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	api.WriteJSON(w, 200, Obj{"available_versions": Obj{"v3": "v3/"}, "current_version": "v3",
-		"server_version": api.ProductVersion, "description": "awxnext's collection hub"})
+		"server_version": api.ProductVersion, "description": "Shevek's collection hub"})
 }
 
 func hubRepository(c *Ctx, name string) (int64, error) {
@@ -469,7 +469,7 @@ func galaxyVersion(g *galaxyCall) {
 	})
 }
 
-// requestBase is the scheme and host the client reached awxnext at, which
+// requestBase is the scheme and host the client reached Shevek at, which
 // ansible-galaxy sends its token to for the download.
 func requestBase(r *http.Request) string {
 	scheme := "http"

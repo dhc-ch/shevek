@@ -5,7 +5,7 @@
 // access is guarded and the UI works without it.
 import { useCallback, useEffect, useState } from 'react'
 
-const prefix = 'awxnext:'
+const prefix = 'shevek:'
 
 export function load<T>(key: string, fallback: T): T {
   try {
@@ -22,7 +22,7 @@ export function save(key: string, value: unknown) {
   } catch {
     /* storage unavailable */
   }
-  window.dispatchEvent(new CustomEvent('awxnext-storage', { detail: key }))
+  window.dispatchEvent(new CustomEvent('shevek-storage', { detail: key }))
 }
 
 export function forget(key: string) {
@@ -40,8 +40,8 @@ export function useStored<T>(key: string, fallback: T): [T, (v: T | ((prev: T) =
     const on = (e: Event) => {
       if ((e as CustomEvent).detail === key) setValue(load(key, fallback))
     }
-    window.addEventListener('awxnext-storage', on)
-    return () => window.removeEventListener('awxnext-storage', on)
+    window.addEventListener('shevek-storage', on)
+    return () => window.removeEventListener('shevek-storage', on)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   const set = useCallback(

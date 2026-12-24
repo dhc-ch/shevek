@@ -22,7 +22,7 @@ describe('event connectors', () => {
     expect(statsText(null)).toBe('')
     expect(statsText({})).toBe('')
     expect(statsText({ sent: 0 })).toBe('0 sent')
-    expect(statsText({ sent: 1200, buffered: 30, dropped: 0, rejected: 2, unreachable: true })).toBe('1,200 sent · 30 buffered · 2 rejected · awxnext unreachable')
+    expect(statsText({ sent: 1200, buffered: 30, dropped: 0, rejected: 2, unreachable: true })).toBe('1,200 sent · 30 buffered · 2 rejected · Shevek unreachable')
   })
 
   it('checks a plugin’s full name', () => {

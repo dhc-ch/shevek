@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // The awx-manage instance commands, with AWX's options and output.

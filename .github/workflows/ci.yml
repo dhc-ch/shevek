@@ -43,7 +43,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      AWXNEXT_TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres?sslmode=disable
+      SHEVEK_TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -56,7 +56,7 @@ jobs:
       - name: test
         run: go test -short -count=1 ./...
       - name: build
-        run: go build -o bin/awxnext ./cmd/awxnext
+        run: go build -o bin/shevek ./cmd/shevek
 
   ui:
     runs-on: ubuntu-latest
@@ -85,12 +85,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: make pinned-actions
+      - name: no old name
+        run: make old-name
 
   # On main, once the tests pass: the all-in-one image, tagged
   # main-<commit time, UTC, YYYYMMDDHHMMSS>-<commit>, which sorts by date, and
   # main. Argo CD Image Updater follows the dated tags into the GitOps repo
   # (docs/operations.md, "With Argo CD or Flux"). Then the chart, as
-  # oci://ghcr.io/<owner>/charts/awxnext version <Chart.yaml's>-main.<commit
+  # oci://ghcr.io/<owner>/charts/shevek version <Chart.yaml's>-main.<commit
   # time>, a pre-release of the next release, with that image as its default.
   image:
     needs: [go, ui]
@@ -127,8 +129,8 @@ jobs:
             COMMIT=${{ github.sha }}
             BUILT=${{ steps.tag.outputs.built }}
           tags: |
-            ghcr.io/${{ github.repository_owner }}/awxnext-all-in-one:${{ steps.tag.outputs.tag }}
-            ghcr.io/${{ github.repository_owner }}/awxnext-all-in-one:main
+            ghcr.io/${{ github.repository_owner }}/shevek-all-in-one:${{ steps.tag.outputs.tag }}
+            ghcr.io/${{ github.repository_owner }}/shevek-all-in-one:main
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -142,7 +144,7 @@ jobs:
           STAMP: ${{ steps.tag.outputs.stamp }}
         run: |
           owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
-          version="$(sed -n 's/^version: *//p' deploy/helm/awxnext/Chart.yaml)-main.$STAMP"
+          version="$(sed -n 's/^version: *//p' deploy/helm/shevek/Chart.yaml)-main.$STAMP"
           echo "$TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          helm package deploy/helm/awxnext --version "$version" --app-version "$TAG"
-          helm push "awxnext-$version.tgz" "oci://ghcr.io/$owner/charts"
+          helm package deploy/helm/shevek --version "$version" --app-version "$TAG"
+          helm push "shevek-$version.tgz" "oci://ghcr.io/$owner/charts"

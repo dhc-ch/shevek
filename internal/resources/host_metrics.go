@@ -1,7 +1,7 @@
 package resources
 
 import (
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 // adminOrAuditor shows rows to superusers and system auditors only, as AWX's

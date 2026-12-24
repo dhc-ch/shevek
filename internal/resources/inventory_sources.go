@@ -6,9 +6,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/vars"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/vars"
 )
 
 // InventoryPlugins maps AWX source names to the inventory plugin and the file
@@ -56,14 +56,14 @@ var inventorySourceChoices = labelled("file", "File, Directory or Script", "scm"
 	"insights", "Red Hat Insights", "terraform", "Terraform State", "openshift_virtualization", "OpenShift Virtualization",
 	"rvav", "rvav")
 
-// RvavSource is the source type awxnext reads itself, from rvav's API, and
+// RvavSource is the source type Shevek reads itself, from rvav's API, and
 // RvavNamespace the namespace of the only credential type it takes.
 const (
 	RvavSource    = "rvav"
 	RvavNamespace = "rvav"
 )
 
-// checkRvavSource checks what an rvav source is given. awxnext reads rvav's
+// checkRvavSource checks what an rvav source is given. Shevek reads rvav's
 // inventory itself, so the source takes no plugin options and no limit, and
 // its credential is an rvav one. It may be saved without a credential: rvav
 // sets one when it makes the source's token (Administration, AWX, Inventory
@@ -201,9 +201,9 @@ func registerInventorySources() {
 			c.DB().QueryRow(c, "SELECT organization_id, kind FROM inventories WHERE id = $1", inv).Scan(&org, &kind)
 			data["organization"] = org
 			source := str(merged["source"])
-			// File sources record `awxnext inventory-import` runs; nothing syncs them.
+			// File sources record `shevek inventory-import` runs; nothing syncs them.
 			if source == "file" && (old == nil || str(old["source"]) != "file") {
-				return api.FieldError("source", "File sources are created by the awxnext inventory-import command.")
+				return api.FieldError("source", "File sources are created by the shevek inventory-import command.")
 			}
 			if kind == "smart" {
 				return api.FieldError("inventory", "Cannot create Inventory Source for Smart Inventory")

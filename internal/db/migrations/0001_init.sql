@@ -1,4 +1,4 @@
--- AWX Next initial schema.
+-- Shevek initial schema.
 
 CREATE TABLE users (
     id bigserial PRIMARY KEY,

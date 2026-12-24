@@ -1,4 +1,4 @@
-// About awxnext, and the keyboard shortcuts overlay (roadmap M7-15). Both
+// About Shevek, and the keyboard shortcuts overlay (roadmap M7-15). Both
 // open from the account menu, the command palette, and "?" for shortcuts.
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -11,25 +11,25 @@ import { tr } from '../lib/i18n'
 
 interface Config {
   version: string
-  awxnext?: { version: string; commit: string; built: string; modified: boolean; go: string }
+  shevek?: { version: string; commit: string; built: string; modified: boolean; go: string }
 }
 
-const REPO = 'https://github.com/damhau/awxnext'
+const REPO = 'https://github.com/dhc-ch/shevek'
 
 export function AboutDialog({ onClose }: { onClose: () => void }) {
   const config = useQuery({ queryKey: ['config/'], queryFn: () => api.get<Config>('config/'), staleTime: 300_000 })
   const [copied, setCopied] = useState(false)
   const c = config.data
-  const own = c?.awxnext
+  const own = c?.shevek
   const built = own?.built ? new Date(own.built) : null
   const details = own
-    ? [`awxnext ${own.version}`, own.commit && `commit ${own.commit}${own.modified ? ' (modified)' : ''}`, own.built && `built ${own.built}`, `AWX API ${c?.version}`, own.go, navigator.userAgent]
+    ? [`Shevek ${own.version}`, own.commit && `commit ${own.commit}${own.modified ? ' (modified)' : ''}`, own.built && `built ${own.built}`, `AWX API ${c?.version}`, own.go, navigator.userAgent]
         .filter(Boolean)
         .join('\n')
     : ''
   return (
     <Dialog
-      title={tr('About awxnext')}
+      title={tr('About Shevek')}
       onClose={onClose}
       footer={
         <>

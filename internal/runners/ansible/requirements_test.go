@@ -41,7 +41,7 @@ func TestCopyTree(t *testing.T) {
 }
 
 // A file replaced by a symlink while the tree is copied must not bring in
-// what the link points to outside the tree (#144).
+// what the link points to outside the tree (damhau/awxnext#144).
 func TestCopyTreeSymlinkSwap(t *testing.T) {
 	secret := filepath.Join(t.TempDir(), "secret")
 	os.WriteFile(secret, []byte("OUTSIDE-SECRET"), 0o600)

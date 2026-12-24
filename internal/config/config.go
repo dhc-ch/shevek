@@ -43,7 +43,7 @@ type Config struct {
 	MetricsToken string
 	// LogFormat is "text" or "json"; LogLevel is debug, info, warn or error.
 	LogFormat, LogLevel string
-	// ShimImage is the image whose /awxnext binary is copied into job pods (container groups).
+	// ShimImage is the image whose /shevek binary is copied into job pods (container groups).
 	ShimImage string
 	// ServiceURL is how job pods reach the control plane (defaults to BaseURL).
 	ServiceURL string
@@ -60,30 +60,30 @@ type Config struct {
 func Load() *Config {
 	host, _ := os.Hostname()
 	c := &Config{
-		DatabaseURL:      env("AWXNEXT_DATABASE_URL", "postgres://postgres@localhost:5432/awxnext?sslmode=disable"),
-		Listen:           env("AWXNEXT_LISTEN", ":8052"),
-		SecretKey:        env("AWXNEXT_SECRET_KEY", ""),
-		BaseURL:          strings.TrimRight(env("AWXNEXT_BASE_URL", "http://localhost:8052"), "/"),
-		NodeName:         env("AWXNEXT_NODE_NAME", host),
-		ProjectsRoot:     env("AWXNEXT_PROJECTS_ROOT", "/var/lib/awxnext/projects"),
-		JobsRoot:         env("AWXNEXT_JOBS_ROOT", "/var/lib/awxnext/jobs"),
-		ContainerRuntime: env("AWXNEXT_CONTAINER_RUNTIME", "podman"),
-		DefaultEEImage:   env("AWXNEXT_DEFAULT_EE_IMAGE", "quay.io/ansible/awx-ee:latest"),
-		RunnerCommand:    env("AWXNEXT_RUNNER_CMD", "ansible-runner"),
-		JobIsolation:     env("AWXNEXT_JOB_ISOLATION", "auto"),
-		JobExec:          env("AWXNEXT_JOB_EXEC", "/usr/local/libexec/awxnext-jobexec"),
-		UIDir:            env("AWXNEXT_UI_DIR", ""),
-		Capacity:         envInt("AWXNEXT_CAPACITY", 0),
-		DevMode:          env("AWXNEXT_DEV", "") != "",
-		InternalURL:      strings.TrimRight(env("AWXNEXT_INTERNAL_URL", ""), "/"),
-		MetricsToken:     env("AWXNEXT_METRICS_TOKEN", ""),
-		LogFormat:        env("AWXNEXT_LOG_FORMAT", "text"),
-		LogLevel:         env("AWXNEXT_LOG_LEVEL", "info"),
-		JobPods:          env("AWXNEXT_JOB_PODS", ""),
-		ShimImage:        env("AWXNEXT_SHIM_IMAGE", "ghcr.io/damhau/awxnext:latest"),
+		DatabaseURL:      env("SHEVEK_DATABASE_URL", "postgres://postgres@localhost:5432/shevek?sslmode=disable"),
+		Listen:           env("SHEVEK_LISTEN", ":8052"),
+		SecretKey:        env("SHEVEK_SECRET_KEY", ""),
+		BaseURL:          strings.TrimRight(env("SHEVEK_BASE_URL", "http://localhost:8052"), "/"),
+		NodeName:         env("SHEVEK_NODE_NAME", host),
+		ProjectsRoot:     env("SHEVEK_PROJECTS_ROOT", "/var/lib/shevek/projects"),
+		JobsRoot:         env("SHEVEK_JOBS_ROOT", "/var/lib/shevek/jobs"),
+		ContainerRuntime: env("SHEVEK_CONTAINER_RUNTIME", "podman"),
+		DefaultEEImage:   env("SHEVEK_DEFAULT_EE_IMAGE", "quay.io/ansible/awx-ee:latest"),
+		RunnerCommand:    env("SHEVEK_RUNNER_CMD", "ansible-runner"),
+		JobIsolation:     env("SHEVEK_JOB_ISOLATION", "auto"),
+		JobExec:          env("SHEVEK_JOB_EXEC", "/usr/local/libexec/shevek-jobexec"),
+		UIDir:            env("SHEVEK_UI_DIR", ""),
+		Capacity:         envInt("SHEVEK_CAPACITY", 0),
+		DevMode:          env("SHEVEK_DEV", "") != "",
+		InternalURL:      strings.TrimRight(env("SHEVEK_INTERNAL_URL", ""), "/"),
+		MetricsToken:     env("SHEVEK_METRICS_TOKEN", ""),
+		LogFormat:        env("SHEVEK_LOG_FORMAT", "text"),
+		LogLevel:         env("SHEVEK_LOG_LEVEL", "info"),
+		JobPods:          env("SHEVEK_JOB_PODS", ""),
+		ShimImage:        env("SHEVEK_SHIM_IMAGE", "ghcr.io/dhc-ch/shevek:latest"),
 	}
-	c.AutoDeprovisionInstances, _ = strconv.ParseBool(os.Getenv("AWXNEXT_AUTO_DEPROVISION_INSTANCES"))
-	c.ServiceURL = strings.TrimRight(env("AWXNEXT_SERVICE_URL", c.BaseURL), "/")
+	c.AutoDeprovisionInstances, _ = strconv.ParseBool(os.Getenv("SHEVEK_AUTO_DEPROVISION_INSTANCES"))
+	c.ServiceURL = strings.TrimRight(env("SHEVEK_SERVICE_URL", c.BaseURL), "/")
 	return c
 }
 

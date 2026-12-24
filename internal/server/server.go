@@ -12,35 +12,35 @@ import (
 	"runtime"
 	"sync"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/config"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/db"
-	"github.com/damhau/awxnext/internal/gitops"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/kms"
-	"github.com/damhau/awxnext/internal/logship"
-	"github.com/damhau/awxnext/internal/mcpserver"
-	"github.com/damhau/awxnext/internal/metrics"
-	"github.com/damhau/awxnext/internal/resources"
-	"github.com/damhau/awxnext/internal/runners/ansible"
-	"github.com/damhau/awxnext/internal/runners/gitsync"
-	"github.com/damhau/awxnext/internal/runners/system"
-	"github.com/damhau/awxnext/internal/settings"
-	"github.com/damhau/awxnext/internal/tracing"
-	"github.com/damhau/awxnext/internal/ws"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/config"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/db"
+	"github.com/dhc-ch/shevek/internal/gitops"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/kms"
+	"github.com/dhc-ch/shevek/internal/logship"
+	"github.com/dhc-ch/shevek/internal/mcpserver"
+	"github.com/dhc-ch/shevek/internal/metrics"
+	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/dhc-ch/shevek/internal/runners/ansible"
+	"github.com/dhc-ch/shevek/internal/runners/gitsync"
+	"github.com/dhc-ch/shevek/internal/runners/system"
+	"github.com/dhc-ch/shevek/internal/settings"
+	"github.com/dhc-ch/shevek/internal/tracing"
+	"github.com/dhc-ch/shevek/internal/ws"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const devSecretKey = "awxnext-insecure-development-key"
+const devSecretKey = "shevek-insecure-development-key"
 
 // Setup connects to the database, applies migrations and bootstraps the app.
 func Setup(ctx context.Context, cfg *config.Config) (*api.App, error) {
-	if cfg.SecretKey == "" && (os.Getenv("AWXNEXT_KMS") == "" || os.Getenv("AWXNEXT_KMS") == "local") {
+	if cfg.SecretKey == "" && (os.Getenv("SHEVEK_KMS") == "" || os.Getenv("SHEVEK_KMS") == "local") {
 		if !cfg.DevMode {
-			return nil, errors.New("AWXNEXT_SECRET_KEY (or AWXNEXT_KMS) is required (set AWXNEXT_DEV=1 for an insecure development key)")
+			return nil, errors.New("SHEVEK_SECRET_KEY (or SHEVEK_KMS) is required (set SHEVEK_DEV=1 for an insecure development key)")
 		}
 		slog.Warn("using insecure development secret key")
 		cfg.SecretKey = devSecretKey
@@ -57,7 +57,7 @@ func Setup(ctx context.Context, cfg *config.Config) (*api.App, error) {
 	if err := db.Migrate(ctx, pool); err != nil {
 		return nil, err
 	}
-	kek, err := kms.FromEnv("AWXNEXT_", cfg.SecretKey)
+	kek, err := kms.FromEnv("SHEVEK_", cfg.SecretKey)
 	if err != nil {
 		return nil, err
 	}
@@ -78,16 +78,16 @@ var processMetrics sync.Once
 func registerProcessMetrics(app *api.App) {
 	processMetrics.Do(func() {
 		reg := metrics.Default
-		reg.NewGaugeFunc("awxnext_goroutines", "Number of goroutines.", func() float64 { return float64(runtime.NumGoroutine()) })
-		reg.NewGaugeFunc("awxnext_heap_alloc_bytes", "Bytes of allocated heap objects.", func() float64 {
+		reg.NewGaugeFunc("shevek_goroutines", "Number of goroutines.", func() float64 { return float64(runtime.NumGoroutine()) })
+		reg.NewGaugeFunc("shevek_heap_alloc_bytes", "Bytes of allocated heap objects.", func() float64 {
 			var ms runtime.MemStats
 			runtime.ReadMemStats(&ms)
 			return float64(ms.HeapAlloc)
 		})
-		reg.NewGaugeFunc("awxnext_db_pool_acquired_connections", "Database connections in use.", func() float64 { return float64(app.DB.Stat().AcquiredConns()) })
-		reg.NewGaugeFunc("awxnext_db_pool_idle_connections", "Idle database connections.", func() float64 { return float64(app.DB.Stat().IdleConns()) })
-		reg.NewGaugeFunc("awxnext_db_pool_max_connections", "Maximum database connections.", func() float64 { return float64(app.DB.Stat().MaxConns()) })
-		reg.NewGaugeFunc("awxnext_db_pool_wait_seconds_total", "Time spent waiting for a database connection.", func() float64 {
+		reg.NewGaugeFunc("shevek_db_pool_acquired_connections", "Database connections in use.", func() float64 { return float64(app.DB.Stat().AcquiredConns()) })
+		reg.NewGaugeFunc("shevek_db_pool_idle_connections", "Idle database connections.", func() float64 { return float64(app.DB.Stat().IdleConns()) })
+		reg.NewGaugeFunc("shevek_db_pool_max_connections", "Maximum database connections.", func() float64 { return float64(app.DB.Stat().MaxConns()) })
+		reg.NewGaugeFunc("shevek_db_pool_wait_seconds_total", "Time spent waiting for a database connection.", func() float64 {
 			return app.DB.Stat().AcquireDuration().Seconds()
 		})
 	})
@@ -190,6 +190,6 @@ func OpenKeyless(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, crypto
 	if err := db.Migrate(ctx, pool); err != nil {
 		return nil, nil, err
 	}
-	kek, err := kms.FromEnv("AWXNEXT_", cfg.SecretKey)
+	kek, err := kms.FromEnv("SHEVEK_", cfg.SecretKey)
 	return pool, kek, err
 }

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/eventstreams"
-	"github.com/damhau/awxnext/internal/rules"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/rules"
 )
 
 // The rule editor's check (roadmap M14-05): a draft's expressions, its

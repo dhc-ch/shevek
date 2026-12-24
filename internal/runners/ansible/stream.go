@@ -66,7 +66,7 @@ func zipDirs(w io.Writer, mounts []Mount) error {
 }
 
 // zipDir reads dir through an os.Root, so a file swapped for a symlink
-// between the walk and the read cannot make it read outside dir (#142).
+// between the walk and the read cannot make it read outside dir (damhau/awxnext#142).
 func zipDir(zw *zip.Writer, dir, prefix string) error {
 	root, err := os.OpenRoot(dir)
 	if err != nil {

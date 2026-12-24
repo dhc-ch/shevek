@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/db"
+	"github.com/dhc-ch/shevek/internal/db"
 )
 
 type reportRun struct {

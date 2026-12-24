@@ -10,7 +10,7 @@
 #   "pyyaml>=6",
 # ]
 # ///
-"""Runs AWX's own client test suites against an awxnext and reports each test.
+"""Runs AWX's own client test suites against a Shevek and reports each test.
 
 Suites:
   collection  the awx.awx integration targets from AWX's release tag: each
@@ -20,7 +20,7 @@ Suites:
               after its own fixture playbook (with awx.awx standing in for
               the certified collections, and ansible.eda for EDA's tasks)
   eda         the ansible.eda integration targets from the collection's
-              release tag, against awxnext's EDA API (/api/eda/v1/)
+              release tag, against Shevek's EDA API (/api/eda/v1/)
 
 Results are compared with compat/known-failures.yml. A failure that is not
 listed, or a listed test that now passes, fails the run, so the list stays
@@ -50,7 +50,7 @@ TF_PROVIDER_TAG = "v1.5.0"
 EDA_TAG = "v2.13.0"
 HERE = Path(__file__).resolve().parent
 KNOWN = HERE / "known-failures.yml"
-CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "awxnext-compat"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "shevek-compat"
 BIN = Path(sys.executable).parent
 
 
@@ -387,7 +387,7 @@ def fixture_tasks(tasks):
     """The provider's fixture tasks with awx.awx in place of the certified
     collections, the platform token attempt replaced by its controller
     token fallback. EDA's tasks lose their rescue, which would hide a
-    failure of awxnext's EDA API."""
+    failure of Shevek's EDA API."""
     out = []
     for t in tasks:
         if "block" in t:
@@ -447,8 +447,8 @@ def write_known(results, known):
 
 
 def markdown(results, known, new, fixed, server):
-    out = [f"# awxnext compatibility report", "",
-           f"awxnext {server} · awx.awx and awxkit {AWX_TAG} · terraform-provider-aap {TF_PROVIDER_TAG} · ansible.eda {EDA_TAG}", ""]
+    out = [f"# Shevek compatibility report", "",
+           f"Shevek {server} · awx.awx and awxkit {AWX_TAG} · terraform-provider-aap {TF_PROVIDER_TAG} · ansible.eda {EDA_TAG}", ""]
     out += ["| Suite | Passed | Known failures | New failures | Now passing |", "|---|---|---|---|---|"]
     for suite in sorted({r.suite for r in results}):
         rs = [r for r in results if r.suite == suite]

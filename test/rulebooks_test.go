@@ -11,7 +11,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/damhau/awxnext/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
 )
 
 // syncProject updates a project and waits for the update to end.

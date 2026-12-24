@@ -17,7 +17,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/empty"
 	"github.com/google/go-containerregistry/pkg/v1/mutate"
 
-	"github.com/damhau/awxnext/internal/eecontents"
+	"github.com/dhc-ch/shevek/internal/eecontents"
 )
 
 // eeImage pushes an image made of layers of files to ref.
@@ -126,12 +126,12 @@ func TestExecutionEnvironmentContents(t *testing.T) {
 }
 
 // The contents of a real execution environment, read from its registry
-// (full.yml sets AWXNEXT_TEST_EE_IMAGE to quay.io/ansible/awx-ee).
+// (full.yml sets SHEVEK_TEST_EE_IMAGE to quay.io/ansible/awx-ee).
 func TestRealExecutionEnvironmentContents(t *testing.T) {
 	slow(t)
-	ref := os.Getenv("AWXNEXT_TEST_EE_IMAGE")
+	ref := os.Getenv("SHEVEK_TEST_EE_IMAGE")
 	if ref == "" {
-		t.Skip("AWXNEXT_TEST_EE_IMAGE is not set")
+		t.Skip("SHEVEK_TEST_EE_IMAGE is not set")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// awxnext has no subscriptions: the endpoints answer as an upstream AWX
+// Shevek has no subscriptions: the endpoints answer as an upstream AWX
 // does with its OpenLicense.
 func TestLicenseEndpoints(t *testing.T) {
 	a := adminClient(t)

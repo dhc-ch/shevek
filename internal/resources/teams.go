@@ -13,11 +13,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
 )
 
-// Microsoft Teams notifications are awxnext's own type, since AWX has none:
+// Microsoft Teams notifications are Shevek's own type, since AWX has none:
 // an Adaptive Card posted to the webhook URL of a Teams workflow.
 
 // teamsFields is the teams notification_configuration: the workflow's URL,

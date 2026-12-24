@@ -8,7 +8,7 @@ paths:
   # first lines repeat them. Tests and their data are not shipped, so their
   # sample keys and passwords are not findings; docs, the compatibility
   # harness (AWX's own suites, run against a throwaway stack) and the built UI
-  # are not awxnext's code.
+  # are not Shevek's code.
   skip:
     - .git/
     - vendor/

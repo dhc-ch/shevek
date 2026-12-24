@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/blob"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/blob"
 )
 
 // archiveStore opens the job event archive storage of a kind from the

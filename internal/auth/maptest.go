@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/settings"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/settings"
 )
 
 // The map tester, POST /api/v2/settings/maps/test/: one login's

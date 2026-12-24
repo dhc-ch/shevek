@@ -13,7 +13,7 @@ import (
 
 // The kinds of event a ruleset reads, by the source that sends them: each
 // has its own shape under ansible-rulebook, and its own place in the
-// CloudEvent awxnext keeps.
+// CloudEvent Shevek keeps.
 const (
 	// KindConnector: a source plugin run by a connector, or an event a rule
 	// posted. The CloudEvent's data is the whole event ansible-rulebook sees.
@@ -38,7 +38,7 @@ func refuse(format string, args ...any) error {
 	return &untranslatable{reason: fmt.Sprintf(format, args...)}
 }
 
-// view says where ansible-rulebook's event lives in an awxnext event.
+// view says where ansible-rulebook's event lives in a Shevek event.
 type view struct {
 	kind string
 	// hostPath is where an Alertmanager alert names its host: its
@@ -83,7 +83,7 @@ func (v view) resolve(parts []any) (ref, error) {
 			return data, nil
 		case "meta":
 			if len(parts) > 1 && (parts[1] == "endpoint" || parts[1] == "headers") {
-				return ref{}, refuse("event.meta.%v: an awxnext stream doesn't keep the webhook request's path and headers.", parts[1])
+				return ref{}, refuse("event.meta.%v: a Shevek stream doesn't keep the webhook request's path and headers.", parts[1])
 			}
 			return ref{absent: true}, nil
 		case "":
@@ -103,11 +103,11 @@ func (v view) resolve(parts []any) (ref, error) {
 				return ref{expr: v.hosts(), guard: "true"}, nil
 			}
 			if len(parts) > 1 && (parts[1] == "endpoint" || parts[1] == "headers") {
-				return ref{}, refuse("event.meta.%v: an awxnext stream doesn't keep Alertmanager's request path and headers.", parts[1])
+				return ref{}, refuse("event.meta.%v: a Shevek stream doesn't keep Alertmanager's request path and headers.", parts[1])
 			}
 			return ref{absent: true}, nil
 		case "payload":
-			return ref{}, refuse("event.payload: an awxnext Alertmanager stream gives rules each alert, not the notification that carries them.")
+			return ref{}, refuse("event.payload: a Shevek Alertmanager stream gives rules each alert, not the notification that carries them.")
 		case "":
 			return ref{}, refuse("the whole event: an Alertmanager stream's event is event.alert.")
 		}
@@ -550,7 +550,7 @@ func (c *condCtx) operand(n node) (operand, error) {
 			s, err := celLiteral(v)
 			return operand{expr: s, lit: &literal{v: v}}, err
 		case "events", "facts":
-			return operand{}, refuse("%s: awxnext's conditions read the event they test, not the other events of the rule.", x.text)
+			return operand{}, refuse("%s: Shevek's conditions read the event they test, not the other events of the rule.", x.text)
 		}
 		r, err := c.v.resolve(x.parts)
 		if err != nil {

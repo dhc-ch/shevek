@@ -86,7 +86,7 @@ export function CatalogItemList() {
       ]}
       empty={
         <Empty title={tr('No catalog items yet')} action={canPublish && <Link to="/catalog-items/new" className="btn primary">{tr('Publish a template')}</Link>}>
-          {tr('An item puts a job or workflow template in the portal, for people who request it without seeing awxnext.')}
+          {tr('An item puts a job or workflow template in the portal, for people who request it without seeing Shevek.')}
         </Empty>
       }
     />

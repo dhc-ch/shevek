@@ -16,13 +16,13 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/eventstreams"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/jsonpath"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/jsonpath"
 )
 
-// Event streams (awxnext, roadmap M14-01): where outside systems post
+// Event streams (Shevek, roadmap M14-01): where outside systems post
 // events, each stream at its own URL, with its own credential, format and
 // retention. What they post is kept in the event log (stream_events),
 // which the rules of later tasks read.

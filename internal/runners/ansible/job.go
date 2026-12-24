@@ -13,16 +13,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/outputs"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/resources"
-	"github.com/damhau/awxnext/internal/runnercmd"
-	"github.com/damhau/awxnext/internal/runners/gitsync"
-	"github.com/damhau/awxnext/internal/settings"
-	"github.com/damhau/awxnext/internal/vars"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/outputs"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/dhc-ch/shevek/internal/runnercmd"
+	"github.com/dhc-ch/shevek/internal/runners/gitsync"
+	"github.com/dhc-ch/shevek/internal/settings"
+	"github.com/dhc-ch/shevek/internal/vars"
 	"gopkg.in/yaml.v3"
 )
 
@@ -433,7 +433,7 @@ func writeInventory(ctx context.Context, app *api.App, run *Run, inv int64, slic
 	if err != nil {
 		return err
 	}
-	body := "#!/bin/sh\ncat <<'AWXNEXT_INVENTORY_EOF'\n" + string(b) + "\nAWXNEXT_INVENTORY_EOF\n"
+	body := "#!/bin/sh\ncat <<'SHEVEK_INVENTORY_EOF'\n" + string(b) + "\nSHEVEK_INVENTORY_EOF\n"
 	return run.WriteFile("inventory/hosts", []byte(body), 0o700)
 }
 

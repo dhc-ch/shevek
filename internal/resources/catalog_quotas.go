@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
-// Quotas (awxnext, roadmap M15-07): an item limits the deployments each
+// Quotas (Shevek, roadmap M15-07): an item limits the deployments each
 // team, or each user requesting for no team, has at once, and the requests
 // they make in 24 hours. Over quota, a request is refused or waits for the
 // item's owner team.

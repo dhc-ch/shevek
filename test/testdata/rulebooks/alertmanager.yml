@@ -1,6 +1,6 @@
 # The Alertmanager rulebook of TestRulebookAlertmanager: run by
-# ansible-rulebook against awxnext as its controller, and imported into
-# awxnext, it launches the same jobs for the same alerts.
+# ansible-rulebook against Shevek as its controller, and imported into
+# Shevek, it launches the same jobs for the same alerts.
 - name: Alertmanager
   hosts: all
   sources:

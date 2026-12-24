@@ -14,17 +14,17 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
 
-	"github.com/damhau/awxnext/internal/credplugins"
+	"github.com/dhc-ch/shevek/internal/credplugins"
 )
 
 // TestAWSSecretsManagerMoto runs the AWS Secrets Manager lookup against moto
 // with its authentication on: moto checks the access key, the signature and
 // the user's policy, as AWS does. CI starts motoserver/moto, and
-// AWXNEXT_TEST_MOTO_ENDPOINT is its URL, with an IP address.
+// SHEVEK_TEST_MOTO_ENDPOINT is its URL, with an IP address.
 func TestAWSSecretsManagerMoto(t *testing.T) {
-	endpoint := strings.TrimRight(os.Getenv("AWXNEXT_TEST_MOTO_ENDPOINT"), "/")
+	endpoint := strings.TrimRight(os.Getenv("SHEVEK_TEST_MOTO_ENDPOINT"), "/")
 	if endpoint == "" {
-		t.Skip("AWXNEXT_TEST_MOTO_ENDPOINT is not set (a moto server)")
+		t.Skip("SHEVEK_TEST_MOTO_ENDPOINT is not set (a moto server)")
 	}
 	key, secret := motoSecrets(t, endpoint)
 	a := adminClient(t)
@@ -104,7 +104,7 @@ func motoSecrets(t *testing.T, endpoint string) (string, string) {
 
 	setup := iam.New(iam.Options{Region: "us-east-1", BaseEndpoint: aws.String(endpoint),
 		Credentials: credentials.NewStaticCredentialsProvider("AKIAMOTOSETUP0000000", "setup", "")})
-	user := aws.String("awxnext-lookup")
+	user := aws.String("shevek-lookup")
 	if _, err := setup.CreateUser(ctx, &iam.CreateUserInput{UserName: user}); err != nil {
 		t.Fatal(err)
 	}

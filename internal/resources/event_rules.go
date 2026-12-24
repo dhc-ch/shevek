@@ -12,15 +12,15 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/eventstreams"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/rulebooks"
-	"github.com/damhau/awxnext/internal/rules"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/rulebooks"
+	"github.com/dhc-ch/shevek/internal/rules"
 )
 
-// Event rules (awxnext, roadmap M14-02): a CEL filter over the events of
+// Event rules (Shevek, roadmap M14-02): a CEL filter over the events of
 // some streams, a key and a throttle per key, and an action the rule runs
 // as its owner: a launch, a notification, or an event posted to another
 // stream. The evaluator is in rule_engine.go, the guardrails that hold

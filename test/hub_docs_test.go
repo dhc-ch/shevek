@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // waitDocs waits until the hub has read a version's docs, or found it
@@ -120,7 +120,7 @@ options:
     required: true
 extends_documentation_fragment:
   - %s.common
-author: awxnext tests
+author: shevek tests
 '''
 EXAMPLES = r'''
 - %s.hello:
@@ -163,7 +163,7 @@ func TestHubDocs(t *testing.T) {
 	reader, readerID := newUser(t, a)
 	namespaceRole(t, a, "CollectionNamespace Read", readerID, nsID)
 	tmp := os.TempDir()
-	before, _ := filepath.Glob(filepath.Join(tmp, "awxnext-docs-*"))
+	before, _ := filepath.Glob(filepath.Join(tmp, "shevek-docs-*"))
 	tok := writePAT(t, a)
 	files := map[string]string{
 		"plugins/modules/hello.py":        fmt.Sprintf(docsModule, ns+".kit", ns+".kit"),
@@ -199,7 +199,7 @@ class LookupModule(LookupBase):
 		index["role/web"]["short_description"] != "Sets up a web server" || index["module/broken"]["error"] == "" {
 		t.Fatalf("contents: %v", d.Body["contents"])
 	}
-	if e := fmt.Sprint(index["module/broken"]["error"]); !strings.Contains(e, "plugins/modules/broken.py") || strings.Contains(e, "awxnext-docs-") {
+	if e := fmt.Sprint(index["module/broken"]["error"]); !strings.Contains(e, "plugins/modules/broken.py") || strings.Contains(e, "shevek-docs-") {
 		t.Errorf("the broken module's error names its file in the collection, not the temporary directory: %s", e)
 	}
 	hello := must(t, reader.get(fmt.Sprintf("collection_versions/%d/docs/?type=module&name=hello", id)), 200)
@@ -217,7 +217,7 @@ class LookupModule(LookupBase):
 	if msgs := importMessages(t, a, id); !strings.Contains(msgs, "Docs: ansible-doc read 3") {
 		t.Errorf("the import's log: %s", msgs)
 	}
-	after, _ := filepath.Glob(filepath.Join(tmp, "awxnext-docs-*"))
+	after, _ := filepath.Glob(filepath.Join(tmp, "shevek-docs-*"))
 	if len(after) != len(before) {
 		t.Errorf("temporary directories left: %v, before %v", after, before)
 	}

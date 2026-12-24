@@ -10,13 +10,13 @@ import (
 	"os"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/azureclient"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/vaultclient"
+	"github.com/dhc-ch/shevek/internal/azureclient"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/vaultclient"
 )
 
 // FromEnv builds the master key from environment variables with the given
-// prefix (normally "AWXNEXT_"; "AWXNEXT_OLD_" is used when re-wrapping).
+// prefix (normally "SHEVEK_"; "SHEVEK_OLD_" is used when re-wrapping).
 //
 //	<P>KMS                       local (default) | vault-transit | azure-keyvault
 //	<P>SECRET_KEY                local: secret the master key is derived from

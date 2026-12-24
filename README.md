@@ -1,4 +1,4 @@
-# AWX Next
+# Shevek
 
 A re-implementation of [AWX](https://github.com/ansible/awx) with a Go control plane,
 an AWX-compatible `/api/v2`, and a new UI. See [docs/PLAN.md](docs/PLAN.md) for the
@@ -14,31 +14,31 @@ importer and the web UI are in place; see [docs/PLAN.md](docs/PLAN.md) for what'
 
 ```sh
 cd deploy/compose
-export AWXNEXT_SECRET_KEY=$(openssl rand -hex 32) AWXNEXT_DB_PASSWORD=$(openssl rand -hex 16)
-AWXNEXT_ADMIN_PASSWORD=admin docker compose up -d --build
-docker compose exec awxnext seed-demo --jobs    # optional demo content
+export SHEVEK_SECRET_KEY=$(openssl rand -hex 32) SHEVEK_DB_PASSWORD=$(openssl rand -hex 16)
+SHEVEK_ADMIN_PASSWORD=admin docker compose up -d --build
+docker compose exec shevek seed-demo --jobs    # optional demo content
 ```
 
 Keep the secret key: it decrypts the stored credentials. The database password only
 applies when the database volume is first created.
 
 Open http://localhost:8052 and sign in as `admin`. The Compose install uses the
-`all-in-one` image, where jobs run inside the awxnext container with ansible-runner
+`all-in-one` image, where jobs run inside the Shevek container with ansible-runner
 (ansible-core only: install collections with a project `requirements.yml`).
-`AWXNEXT_ADMIN_PASSWORD` creates the admin user, and resets its password on every start
+`SHEVEK_ADMIN_PASSWORD` creates the admin user, and resets its password on every start
 while it is set.
 
 ## Install on Kubernetes with Helm
 
 ```bash
-helm install awxnext oci://ghcr.io/damhau/charts/awxnext --devel --namespace awxnext --create-namespace
-kubectl -n awxnext get secret awxnext-secrets -o jsonpath='{.data.admin-password}' | base64 -d
+helm install shevek oci://ghcr.io/dhc-ch/charts/shevek --devel --namespace shevek --create-namespace
+kubectl -n shevek get secret shevek-secrets -o jsonpath='{.data.admin-password}' | base64 -d
 ```
 
 `--devel` takes the newest chart of `main`, published with its image by each push that passes
 CI; drop it to install the latest release instead.
 
-The chart (`deploy/helm/awxnext`) runs the all-in-one image:
+The chart (`deploy/helm/shevek`) runs the all-in-one image:
 
 - `replicaCount` API and control plane replicas, each an instance named after its pod,
   reaching the others by its pod IP;
@@ -52,7 +52,7 @@ The chart (`deploy/helm/awxnext`) runs the all-in-one image:
 - an optional remote execution node (`agent.enabled`, with its instance's token in
   `agent.tokenSecret`).
 
-Keep a copy of the master key (or a key escrow, `awxnext keys export`): the secret is kept when
+Keep a copy of the master key (or a key escrow, `shevek keys export`): the secret is kept when
 the release is uninstalled, and secrets cannot be read without it.
 
 ## Run from source
@@ -60,10 +60,10 @@ the release is uninstalled, and secrets cannot be read without it.
 Needs Go, Node 22 (or 20.19+), PostgreSQL and, to run jobs, ansible-runner on the PATH.
 
 ```sh
-make dev-db                     # local PostgreSQL (or point AWXNEXT_DATABASE_URL at your own)
+make dev-db                     # local PostgreSQL (or point SHEVEK_DATABASE_URL at your own)
 make ui build                   # web UI, then the binary that embeds it
-AWXNEXT_DEV=1 ./bin/awxnext createsuperuser --username admin --password admin
-export AWXNEXT_CONTAINER_RUNTIME=none AWXNEXT_PROJECTS_ROOT=~/.local/share/awxnext/projects AWXNEXT_JOBS_ROOT=~/.local/share/awxnext/jobs
+SHEVEK_DEV=1 ./bin/shevek createsuperuser --username admin --password admin
+export SHEVEK_CONTAINER_RUNTIME=none SHEVEK_PROJECTS_ROOT=~/.local/share/shevek/projects SHEVEK_JOBS_ROOT=~/.local/share/shevek/jobs
 make run                        # http://localhost:8052
 ```
 
@@ -90,9 +90,9 @@ INFO messages, so they need `LOG_AGGREGATOR_LEVEL` at INFO.
 
 ### Job isolation and the `none` runtime
 
-With `AWXNEXT_CONTAINER_RUNTIME=none`, the default of the all-in-one image, jobs are not
+With `SHEVEK_CONTAINER_RUNTIME=none`, the default of the all-in-one image, jobs are not
 containers but processes. In the all-in-one image each job runs as a job user of its own
-(`awxjob0` to `awxjob127`), through `awxnext-jobexec`, a helper that only the server's group
+(`shevekjob0` to `shevekjob127`), through `shevek-jobexec`, a helper that only the server's group
 can run and that has the file capabilities setuid, setgid, chown and kill and no others
 ([internal/jobexec](internal/jobexec/jobexec.go)):
 
@@ -110,7 +110,7 @@ Playbooks that wrote to a shared place, such as one `/tmp` file used by several 
 get "Operation not permitted" when the file was made by another job: use the job's own
 `TMPDIR`. Jobs can still reach the database and the API over the network, as in AWX.
 
-`AWXNEXT_JOB_ISOLATION` is `auto` (the default: job users when the helper works, else jobs
+`SHEVEK_JOB_ISOLATION` is `auto` (the default: job users when the helper works, else jobs
 run as the server's user with a warning at start), `users` (the server does not start
 without them) or `off`. The helper does not work where no_new_privs is set on the server
 (`allowPrivilegeEscalation: false`, Docker's `no-new-privileges`), and job users are refused
@@ -125,25 +125,25 @@ warning at start when jobs run as its own user or with the Compose example secre
 ### Backup and restore
 
 ```sh
-awxnext backup -o awxnext.tar.gz --passphrase-file pass.txt   # or AWXNEXT_BACKUP_PASSPHRASE
-awxnext restore --passphrase-file pass.txt awxnext.tar.gz      # into an empty database
+shevek backup -o shevek.tar.gz --passphrase-file pass.txt   # or SHEVEK_BACKUP_PASSPHRASE
+shevek restore --passphrase-file pass.txt shevek.tar.gz      # into an empty database
 ```
 
 A backup holds the database (`pg_dump`, so PostgreSQL's client tools of the server's major
-version are needed; the image has them, or set `AWXNEXT_PG_DUMP` and `AWXNEXT_PG_RESTORE`) and
+version are needed; the image has them, or set `SHEVEK_PG_DUMP` and `SHEVEK_PG_RESTORE`) and
 a manifest of the install's settings that are not secrets. With a passphrase it also holds the
 data keys' escrow, encrypted with it (scrypt and AES-256-GCM): the backup then restores under
 another master key. Without one, restoring needs the backed up install's master key.
 
-`restore` loads the backup into the empty database `AWXNEXT_DATABASE_URL` names, re-wraps the
+`restore` loads the backup into the empty database `SHEVEK_DATABASE_URL` names, re-wraps the
 data keys with this install's master key, applies this version's migrations, marks the backed
 up install's nodes unavailable (they come back when they connect to this database), and queues
 an update of every SCM project, run when the server starts, to rebuild the project checkouts.
 The files of manual projects are not in the backup. With Compose:
 
 ```sh
-docker compose exec -T awxnext awxnext backup -o - > awxnext.tar.gz
-gzip -t awxnext.tar.gz                # no output: the file is complete
+docker compose exec -T shevek shevek backup -o - > shevek.tar.gz
+gzip -t shevek.tar.gz                # no output: the file is complete
 ```
 
 ### Encryption keys
@@ -151,10 +151,10 @@ gzip -t awxnext.tar.gz                # no output: the file is complete
 Secrets are encrypted with data keys that are wrapped by the master key. Keep an escrow copy:
 
 ```sh
-awxnext keys export > keys.json   # store offline; recovers secrets if the master key is lost
-awxnext keys import keys.json     # restore with the currently configured master key
-awxnext keys rotate               # new data key for new secrets
-awxnext keys rewrap               # move to a new master key (old one in AWXNEXT_OLD_*)
+shevek keys export > keys.json   # store offline; recovers secrets if the master key is lost
+shevek keys import keys.json     # restore with the currently configured master key
+shevek keys rotate               # new data key for new secrets
+shevek keys rewrap               # move to a new master key (old one in SHEVEK_OLD_*)
 ```
 
 ## API
@@ -167,12 +167,12 @@ provider work against it. Additions: `/api/v2/folders/`, `/<resource>/<id>/histo
 
 ### Importing an inventory file
 
-`awxnext inventory-import` is `awx-manage inventory_import`, with the same options. It runs
+`shevek inventory-import` is `awx-manage inventory_import`, with the same options. It runs
 `ansible-inventory` on the machine running the command and records the import as an update
 of a `file` source of the inventory:
 
 ```bash
-awxnext inventory-import --inventory-name Production --source /etc/ansible/hosts --overwrite
+shevek inventory-import --inventory-name Production --source /etc/ansible/hosts --overwrite
 ```
 
 ### Instances and instance groups
@@ -182,14 +182,14 @@ underscores. Control nodes register themselves when they start; these are for ot
 for groups:
 
 ```bash
-awxnext provision-instance --hostname exec-1.example.com --node_type execution   # or --uuid U
-awxnext deprovision-instance --hostname exec-1.example.com
-awxnext register-queue --queuename dmz --hostnames exec-1.example.com,exec-2.example.com \
+shevek provision-instance --hostname exec-1.example.com --node_type execution   # or --uuid U
+shevek deprovision-instance --hostname exec-1.example.com
+shevek register-queue --queuename dmz --hostnames exec-1.example.com,exec-2.example.com \
   --instance_minimum 1 --instance_percent 0       # also --is_container_group, --pod_spec_override,
                                                   # --max_forks, --max_concurrent_jobs
-awxnext remove-from-queue --queuename dmz --hostname exec-2.example.com
-awxnext unregister-queue --queuename dmz
-awxnext list-instances --no-color
+shevek remove-from-queue --queuename dmz --hostname exec-2.example.com
+shevek unregister-queue --queuename dmz
+shevek list-instances --no-color
 ```
 
 As in AWX, `register-queue` only adds instances, and sets the percentage and minimum (0 when not
@@ -219,12 +219,12 @@ make test-full   # vet + every test, with the race detector
 cd ui && npx tsc --noEmit -p . && npx vitest run   # UI typecheck and unit tests
 ```
 
-The integration tests use the PostgreSQL server in `AWXNEXT_TEST_DATABASE_URL`, or start a
+The integration tests use the PostgreSQL server in `SHEVEK_TEST_DATABASE_URL`, or start a
 throwaway PostgreSQL 16 when it isn't set (its binaries are downloaded once from Maven Central
 into the user cache directory). The short suite skips the slow tests (`slow(t)` in `test/`):
 those that run jobs with ansible-runner, and a few others. In the full suite, job tests run only
 when `ansible-runner` is on the PATH, and the object storage tests when
-`AWXNEXT_TEST_S3_ENDPOINT` (MinIO) and `AWXNEXT_TEST_AZURITE_BLOB_ENDPOINT` (Azurite) are set.
+`SHEVEK_TEST_S3_ENDPOINT` (MinIO) and `SHEVEK_TEST_AZURITE_BLOB_ENDPOINT` (Azurite) are set.
 
 CI runs in tiers:
 

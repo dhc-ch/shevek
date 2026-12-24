@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/ui"
+	"github.com/dhc-ch/shevek/ui"
 )
 
 // uiHandler serves the web UI: static assets, and index.html for every other
@@ -23,7 +23,7 @@ func uiHandler(dir string) http.Handler {
 	}
 	index, err := fs.ReadFile(files, "index.html")
 	if err != nil {
-		index = []byte(`<!doctype html><meta charset="utf-8"><title>awxnext</title>
+		index = []byte(`<!doctype html><meta charset="utf-8"><title>Shevek</title>
 <p style="font-family:sans-serif">The web UI is not built into this binary. Run <code>make ui</code> and rebuild, or use the API at <a href="/api/v2/">/api/v2/</a>.</p>`)
 	}
 	modTime := time.Now()

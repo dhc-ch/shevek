@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/credplugins"
+	"github.com/dhc-ch/shevek/internal/credplugins"
 )
 
 // lookupValue resolves a secret through a credential of the external type

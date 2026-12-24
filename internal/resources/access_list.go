@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/rbac"
 )
 
 // legacyRoleOfAction maps a permission's action to the AWX role field that

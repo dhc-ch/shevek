@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobs"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -29,7 +29,7 @@ func InstanceTick(ctx context.Context, m *jobs.Manager) {
 // HandleLostInstances marks the lost ready nodes unavailable, without
 // capacity and with AWX's error, so their groups' capacity drops; their
 // next heartbeat makes them ready again (jobs.Manager.Beat). With
-// deprovision (AWXNEXT_AUTO_DEPROVISION_INSTANCES) it deletes them instead,
+// deprovision (SHEVEK_AUTO_DEPROVISION_INSTANCES) it deletes them instead,
 // once the reaper has failed the jobs they control, and applies the group
 // policies again.
 func HandleLostInstances(ctx context.Context, app *api.App, leader string, deprovision bool) {

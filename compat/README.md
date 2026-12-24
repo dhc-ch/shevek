@@ -1,13 +1,13 @@
 # Compatibility suites
 
-`run.py` points AWX's own clients at an awxnext and reports every test:
+`run.py` points AWX's own clients at a Shevek and reports every test:
 
 | Suite | What runs | One test is |
 |---|---|---|
 | `collection` | the `awx.awx` integration targets from AWX 24.6.1, each run as a role, and `targets/` here for modules the collection ships no test for (`license`, `subscriptions`: what an upstream AWX without a subscription answers) | a target (module) |
 | `cli` | smoke steps of the `awx` CLI from awxkit 24.6.1: login, CRUD, lookups by name, roles, launch and monitor, stdout, settings, export/import | a step |
-| `terraform` | the acceptance tests of `ansible/terraform-provider-aap` v1.5.0, after its fixture playbook (`awx.awx` stands in for `ansible.controller`/`ansible.platform`; its EDA tasks run with `ansible.eda` against awxnext's EDA API) | a Go test |
-| `eda` | the `ansible.eda` integration targets from the collection's v2.13.0 tag, each run as a role against awxnext's EDA API (`/api/eda/v1/`) | a target |
+| `terraform` | the acceptance tests of `ansible/terraform-provider-aap` v1.5.0, after its fixture playbook (`awx.awx` stands in for `ansible.controller`/`ansible.platform`; its EDA tasks run with `ansible.eda` against Shevek's EDA API) | a Go test |
+| `eda` | the `ansible.eda` integration targets from the collection's v2.13.0 tag, each run as a role against Shevek's EDA API (`/api/eda/v1/`) | a target |
 
 Each run writes `report.md`, `report.json` and one log per test to the report
 directory (`compat-report/` by default).
@@ -16,23 +16,23 @@ directory (`compat-report/` by default).
 
 You need Docker, [uv](https://docs.astral.sh/uv/), Go and Terraform for the
 `terraform` suite. The sources of the collections and the provider are cloned
-once into `~/.cache/awxnext-compat`.
+once into `~/.cache/shevek-compat`.
 
 For the `eda` suite the stack has two more services: `eda-collection` clones
-`ansible.eda` v2.13.0 into a volume that awxnext reads as
+`ansible.eda` v2.13.0 into a volume that Shevek reads as
 `/usr/share/ansible/collections`, so its activations' connectors run the
 collection's event source plugins (the `activation` target waits for
 `ansible.eda.range` to run); `squid` is the proxy, with basic auth, that the
 `project` target syncs through (`http://eda:testpass@squid:3128`).
 
 ```sh
-docker compose -f compat/docker-compose.yml up -d --build --wait   # throwaway awxnext
+docker compose -f compat/docker-compose.yml up -d --build --wait   # throwaway shevek
 uv run --script compat/run.py                                       # all suites
 uv run --script compat/run.py --suite collection --only job_launch  # one target
 docker compose -f compat/docker-compose.yml down
 ```
 
-The suites reach awxnext at `https://localhost:8054`, through a Caddy proxy
+The suites reach Shevek at `https://localhost:8054`, through a Caddy proxy
 with a self-signed certificate, as AWX's own test environment serves HTTPS
 (the `organization` target checks that certificates are verified). Plain
 HTTP stays on port 8053. `--host`, `--username` and `--password` point the

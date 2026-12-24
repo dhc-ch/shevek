@@ -16,7 +16,7 @@ const report: RulebookReport = {
           reasons: ['A filter isn’t translated.'],
           actions: [
             { action: 'post_event', status: 'translated', object: { type: 'event_rule', id: 10, name: 'ops/web.yml: Web / Both' } },
-            { action: 'run_playbook', status: 'not_translated', reason: 'awxnext runs playbooks through templates.' },
+            { action: 'run_playbook', status: 'not_translated', reason: 'Shevek runs playbooks through templates.' },
           ],
         },
         { name: 'Stop', status: 'not_translated', actions: [{ action: 'shutdown', status: 'not_translated', reason: 'Nothing to stop.' }] },
@@ -39,7 +39,7 @@ describe('a rulebook report', () => {
   })
   it('says why a rule is not all translated', () => {
     const [, both, stop] = report.rulesets![0].rules
-    expect(ruleReasons(both)).toEqual(['A filter isn’t translated.', 'run_playbook: awxnext runs playbooks through templates.'])
+    expect(ruleReasons(both)).toEqual(['A filter isn’t translated.', 'run_playbook: Shevek runs playbooks through templates.'])
     expect(ruleReasons(stop)).toEqual(['shutdown: Nothing to stop.'])
     expect(ruleReasons(report.rulesets![0].rules[0])).toEqual([])
   })

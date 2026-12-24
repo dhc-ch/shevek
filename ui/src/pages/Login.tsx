@@ -46,7 +46,7 @@ export function Login({ onDone, expired, replaced }: { onDone: () => void; expir
       <form className="login-card" onSubmit={submit} aria-labelledby="login-title">
         <div className="brand">
           <BrandMark />
-          <span>{tr('awxnext')}</span>
+          <span>{tr('Shevek')}</span>
         </div>
         {root.data?.custom_logo && <img className="login-logo" src={root.data.custom_logo} alt="" />}
         <div>

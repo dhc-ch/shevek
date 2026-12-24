@@ -15,8 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobs"
 )
 
 // Slack notifications, as AWX's Slack backend: a chat.postMessage per
@@ -24,7 +24,7 @@ import (
 
 // slackFields are AWX's Slack notification_configuration fields. hex_color
 // isn't one of AWX's init_parameters, so AWX stores it only when it is set.
-// thread_failures is awxnext's: one thread per failure of a template.
+// thread_failures is Shevek's: one thread per failure of a template.
 var slackFields = []configField{
 	{name: "token", typ: "password"},
 	{name: "channels", typ: "list"},

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enabledDefault, enabledHelp, isImportedFile, isReadByAwxnext, sourceChoices } from './sourceDefaults'
+import { enabledDefault, enabledHelp, isImportedFile, isReadByShevek, sourceChoices } from './sourceDefaults'
 
 describe('enabled variable defaults', () => {
   it('gives AWX defaults for cloud sources', () => {
@@ -29,8 +29,8 @@ describe('file sources', () => {
 })
 
 describe('rvav sources', () => {
-  it('are read by awxnext, unlike plugin and project sources', () => {
-    expect(isReadByAwxnext('rvav')).toBe(true)
-    expect(['scm', 'vmware', 'constructed'].some(isReadByAwxnext)).toBe(false)
+  it('are read by Shevek, unlike plugin and project sources', () => {
+    expect(isReadByShevek('rvav')).toBe(true)
+    expect(['scm', 'vmware', 'constructed'].some(isReadByShevek)).toBe(false)
   })
 })

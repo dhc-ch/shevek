@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
 )
 
 // The rule editor's check type-checks a draft as a save does and runs it on

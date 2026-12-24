@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -182,7 +182,7 @@ func pemOf(der []byte) string {
 }
 
 func xfcc(der []byte) string {
-	return `By=spiffe://cluster.local/ns/awx/sa/awxnext;Hash=00ff;Cert="` + url.PathEscape(pemOf(der)) + `";Subject="CN=x"`
+	return `By=spiffe://cluster.local/ns/awx/sa/shevek;Hash=00ff;Cert="` + url.PathEscape(pemOf(der)) + `";Subject="CN=x"`
 }
 
 // mTLS: the client certificate a trusted proxy passes on, in the formats
@@ -244,7 +244,7 @@ func TestEventStreamOIDC(t *testing.T) {
 	a := adminClient(t)
 	org := newOrg(t, a)
 	idp := newFakeIdP(t)
-	inputs := map[string]any{"issuer": idp.srv.URL, "audience": "awxnext-events", "claims": `claims.repository ==`}
+	inputs := map[string]any{"issuer": idp.srv.URL, "audience": "shevek-events", "claims": `claims.repository ==`}
 	must(t, a.post("credentials/", map[string]any{"name": uniq("o"), "organization": org, "credential_type": credType(t, a, eventstreams.CredOIDC), "inputs": inputs}), 400)
 	inputs["claims"] = `claims.repository == "org/app" && claims.ref.startsWith("refs/heads/")`
 	cred := streamCredential(t, a, org, eventstreams.CredOIDC, inputs)
@@ -255,11 +255,11 @@ func TestEventStreamOIDC(t *testing.T) {
 		code, _, _ := s.post(t, `{"x":1}`, headers("Content-Type", "application/json", "Authorization", "Bearer "+token))
 		return code
 	}
-	if code := post(idp.sign(t, claims, "awxnext-events")); code != 503 {
+	if code := post(idp.sign(t, claims, "shevek-events")); code != 503 {
 		t.Fatalf("an issuer on loopback, not allowed: %d", code)
 	}
 	setSystemSetting(t, a, "EVENT_STREAM_ALLOWED_LOCAL_ADDRESSES", []any{"127.0.0.1", "::1"}, []any{})
-	if code := post(idp.sign(t, claims, "awxnext-events")); code != 202 {
+	if code := post(idp.sign(t, claims, "shevek-events")); code != 202 {
 		t.Fatalf("valid token: %d", code)
 	}
 	otherKey, _ := rsa.GenerateKey(rand.Reader, 2048)
@@ -269,11 +269,11 @@ func TestEventStreamOIDC(t *testing.T) {
 		want  int
 	}{
 		"another audience": {idp.sign(t, claims, "someone-else"), 401},
-		"another key":      {idp.signWith(t, otherKey, claims, "awxnext-events", time.Now().Add(time.Minute)), 401},
-		"expired":          {idp.signWith(t, idp.key, claims, "awxnext-events", time.Now().Add(-time.Minute)), 401},
+		"another key":      {idp.signWith(t, otherKey, claims, "shevek-events", time.Now().Add(time.Minute)), 401},
+		"expired":          {idp.signWith(t, idp.key, claims, "shevek-events", time.Now().Add(-time.Minute)), 401},
 		"not a token":      {"abc", 401},
-		"other claims":     {idp.sign(t, other, "awxnext-events"), 403},
-		"missing claim":    {idp.sign(t, map[string]any{"repository": "org/app"}, "awxnext-events"), 403},
+		"other claims":     {idp.sign(t, other, "shevek-events"), 403},
+		"missing claim":    {idp.sign(t, map[string]any{"repository": "org/app"}, "shevek-events"), 403},
 	} {
 		if code := post(tc.token); code != tc.want {
 			t.Errorf("%s: %d, want %d", name, code, tc.want)
@@ -369,7 +369,7 @@ func TestEventStreamFormats(t *testing.T) {
 	// status, so the repeats of a group are duplicates.
 	am := newEventStream(t, a, org, cred, eventstreams.TypeAlertmanager, nil)
 	group := func(status string) string {
-		return `{"version":"4","groupKey":"{}:{alertname=\"DiskFull\"}","status":"` + status + `","receiver":"awxnext","externalURL":"http://alertmanager:9093",
+		return `{"version":"4","groupKey":"{}:{alertname=\"DiskFull\"}","status":"` + status + `","receiver":"shevek","externalURL":"http://alertmanager:9093",
 			"groupLabels":{"alertname":"DiskFull"},"commonLabels":{"alertname":"DiskFull"},"alerts":[
 			{"status":"` + status + `","labels":{"alertname":"DiskFull","instance":"web-01"},"startsAt":"2026-11-15T08:00:00Z","endsAt":"2026-11-15T09:00:00Z","fingerprint":"f1"},
 			{"status":"firing","labels":{"alertname":"DiskFull","instance":"web-02"},"startsAt":"2026-11-15T08:05:00Z","endsAt":"0001-01-01T00:00:00Z","fingerprint":"f2"}]}`
@@ -384,14 +384,14 @@ func TestEventStreamFormats(t *testing.T) {
 	}
 	check(evs[0], map[string]any{"event_id": "f1/2026-11-15T08:00:00Z/firing", "event_type": "alert.firing", "subject": "DiskFull", "source": "http://alertmanager:9093"})
 	sameTime(t, evs[0]["event_time"], "2026-11-15T08:00:00Z")
-	if d := evs[0]["data"].(map[string]any); d["receiver"] != "awxnext" || d["labels"].(map[string]any)["instance"] != "web-01" || d["groupKey"] == nil {
+	if d := evs[0]["data"].(map[string]any); d["receiver"] != "shevek" || d["labels"].(map[string]any)["instance"] != "web-01" || d["groupKey"] == nil {
 		t.Errorf("alert data: %v", d)
 	}
 	check(evs[2], map[string]any{"event_id": "f1/2026-11-15T08:00:00Z/resolved", "event_type": "alert.resolved"})
 	sameTime(t, evs[2]["event_time"], "2026-11-15T09:00:00Z")
 
 	gr := newEventStream(t, a, org, cred, eventstreams.TypeGrafana, nil)
-	accept(gr, `{"receiver":"awxnext","status":"firing","orgId":1,"externalURL":"https://grafana.example.com/","title":"[FIRING:1] HighCPU",
+	accept(gr, `{"receiver":"shevek","status":"firing","orgId":1,"externalURL":"https://grafana.example.com/","title":"[FIRING:1] HighCPU",
 		"alerts":[{"status":"firing","labels":{"alertname":"HighCPU"},"startsAt":"2026-11-15T07:00:00Z","fingerprint":"g1","values":{"B":97.5},
 		"dashboardURL":"https://grafana.example.com/d/x"}]}`, h(), 1, 0)
 	evs = gr.events(t, a)

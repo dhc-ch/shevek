@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/auth"
+	"github.com/dhc-ch/shevek/internal/auth"
 )
 
 // AWX's LOCAL_PASSWORD_MIN_* rules, through the API: on create, update and

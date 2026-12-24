@@ -29,10 +29,10 @@ func TestMetricsEndpoints(t *testing.T) {
 	res.Body.Close()
 	out := string(b)
 	for _, want := range []string{
-		`awxnext_http_requests_total{method="GET",route="/api/v2/organizations",code="200"}`,
-		"# TYPE awxnext_http_request_duration_seconds histogram",
-		"awxnext_db_pool_max_connections",
-		"awxnext_goroutines",
+		`shevek_http_requests_total{method="GET",route="/api/v2/organizations",code="200"}`,
+		"# TYPE shevek_http_request_duration_seconds histogram",
+		"shevek_db_pool_max_connections",
+		"shevek_goroutines",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("missing %q in /metrics:\n%.3000s", want, out)

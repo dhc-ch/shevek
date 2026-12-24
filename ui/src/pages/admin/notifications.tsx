@@ -530,7 +530,7 @@ function NTForm({ nt }: { nt?: NT }) {
             <TextInput label={tr('Timeout (seconds)')} type="number" value={e.timeout} onChange={(v) => setEmail({ timeout: v })} help={tr('For the whole exchange with the server.')} />
             <TextInput label={tr('Sender')} value={e.sender} onChange={(v) => setEmail({ sender: v })} placeholder={tr('AWX <awx@example.com>')} />
             <TextArea label={tr('Recipients')} mono rows={3} value={e.recipients} onChange={(v) => setEmail({ recipients: v })} help={tr('One address per line, or separated by commas.')} />
-            <TextInput label={tr('Username')} optional value={e.username} onChange={(v) => setEmail({ username: v })} help={tr('awxnext logs in only when both are set.')} />
+            <TextInput label={tr('Username')} optional value={e.username} onChange={(v) => setEmail({ username: v })} help={tr('Shevek logs in only when both are set.')} />
             <TextInput label={tr('Password')} optional type="password" value={e.password} onChange={(v) => setEmail({ password: v })} help={nt && wasEmail && cfg.password ? tr('Stored encrypted; leave as is to keep it.') : undefined} />
           </div>
           {e.security === 'none' && e.username && <div className="help">{tr('Without STARTTLS or TLS, the password crosses the network unencrypted.')}</div>}

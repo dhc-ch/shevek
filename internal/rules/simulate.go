@@ -8,7 +8,7 @@ import (
 
 // The simulator decides events as the rule engine does, in memory: the
 // filter, the key, the throttle or the pattern, the circuit breaker and
-// the check of each fix by a resolving event, without the database. Backtests and `awxnext rules test` run it; the caller's Act
+// the check of each fix by a resolving event, without the database. Backtests and `shevek rules test` run it; the caller's Act
 // stands for the guardrails and the action.
 
 // SimRule is what the simulator needs of a rule.

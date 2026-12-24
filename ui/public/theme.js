@@ -5,7 +5,7 @@
 ;(function () {
   var choice = 'system'
   try {
-    choice = JSON.parse(localStorage.getItem('awxnext:theme') || '"system"')
+    choice = JSON.parse(localStorage.getItem('shevek:theme') || '"system"')
   } catch (e) {
     /* storage unavailable */
   }

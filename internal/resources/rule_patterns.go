@@ -7,10 +7,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/eventstreams"
-	"github.com/damhau/awxnext/internal/rules"
-	"github.com/damhau/awxnext/internal/tracing"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/rules"
+	"github.com/dhc-ch/shevek/internal/tracing"
 )
 
 // The patterns of event rules (roadmap M14-07): a rule waits, for each key,

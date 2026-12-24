@@ -30,7 +30,7 @@ label of each value.
 
 ## Choice sources
 
-A choice source is an organization's list of choices from outside awxnext: VLANs
+A choice source is an organization's list of choices from outside Shevek: VLANs
 from NetBox, applications from a CMDB, or golden images that a job finds. Any
 survey of the organization's templates can use it as
 `choices_from: {type: source, source: 4}`, so the launch form, the operator view
@@ -54,9 +54,9 @@ A source's `kind` sets where the list comes from:
 | Field | Kind | What it sets |
 |---|---|---|
 | `url` | `http` | The API's URL. Its host must be listed in `CHOICE_SOURCE_HOSTS`. |
-| `credential` | `http` | How awxnext authenticates: an `HTTP API Token` credential (a header, `Authorization: Bearer <token>` by default), `HTTP API Basic Authentication`, or `OAuth 2.0 Client Credentials` (awxnext gets a token from `token_url`, whose host must be listed too). Credential lookups work as for jobs. You need `Use` on the credential. |
+| `credential` | `http` | How Shevek authenticates: an `HTTP API Token` credential (a header, `Authorization: Bearer <token>` by default), `HTTP API Basic Authentication`, or `OAuth 2.0 Client Credentials` (Shevek gets a token from `token_url`, whose host must be listed too). Credential lookups work as for jobs. You need `Use` on the credential. |
 | `parameters` | `http` | Query parameters added to the URL, by name. A value can use the earlier answers and the user: `{"site": "{{ answers.datacenter }}", "owner": "{{ user.username }}"}`. Values are URL-encoded; an unanswered question gives an empty value. Password answers are never passed. |
-| `cache_seconds` | `http` | How long awxnext keeps a list before calling the API again for the same parameters. Default: 300. |
+| `cache_seconds` | `http` | How long Shevek keeps a list before calling the API again for the same parameters. Default: 300. |
 | `job_template` | `job` | The template whose run publishes the list. |
 | `refresh_minutes` | `job` | Minutes between refreshes. Default: 0, only by hand. |
 
@@ -83,7 +83,7 @@ Duplicate and empty values are left out. A list holds at most 500 items.
 
 ### Limits and failures
 
-awxnext calls an API only within these limits:
+Shevek calls an API only within these limits:
 
 - It calls only the hosts listed in `CHOICE_SOURCE_HOSTS` (Settings, Jobs):
   `netbox.example.com`, `netbox.example.com:8443`, `*.example.com`, or
@@ -97,7 +97,7 @@ awxnext calls an API only within these limits:
 - A reply must answer within 5 seconds, with a 2xx status and at most 1 MB of
   JSON.
 
-When the API can't be reached, awxnext lists the last list it got for the same
+When the API can't be reached, Shevek lists the last list it got for the same
 parameters, for up to a day. With nothing cached, the question lists nothing and
 says why, and a launch that answers it is refused with that reason.
 

@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/hubsign"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/hubsign"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // fakeGalaxy serves collections on Galaxy's v3 API as galaxy_ng does: the
@@ -359,7 +359,7 @@ func TestHubRemoteSync(t *testing.T) {
 		t.Fatal("no managed hub credential")
 	}
 	if r := a.post("collection_remotes/", body(map[string]any{"credential": hubCred})); r.Status != 400 || !strings.Contains(r.Raw, "another server") {
-		t.Errorf("awxnext's own hub as a remote: %d %s", r.Status, r.Raw)
+		t.Errorf("Shevek's own hub as a remote: %d %s", r.Status, r.Raw)
 	}
 	must(t, member.post("collection_remotes/", body(nil)), 403)
 
@@ -630,7 +630,7 @@ func countRows(t *testing.T, query string, args ...any) int {
 // TestHubRemoteAnsibleGalaxy: ansible-galaxy installs mirrored collections
 // from the remote's repository, checking their mirrored signatures; then
 // what ansible-galaxy collection download wrote from the server, with
-// signatures beside it, goes into a hub through awxnext hub import.
+// signatures beside it, goes into a hub through shevek hub import.
 func TestHubRemoteAnsibleGalaxy(t *testing.T) {
 	requireAnsible(t)
 	for _, tool := range []string{"ansible-galaxy", "gpg"} {
@@ -706,11 +706,11 @@ func TestHubRemoteAnsibleGalaxy(t *testing.T) {
 	if hasVersion(t, ns, "app", "1.0.0") {
 		t.Fatal("app 1.0.0 outlived its remote")
 	}
-	bin := buildAwxnext(t)
+	bin := buildShevek(t)
 	keyFile := filepath.Join(t.TempDir(), "upstream.asc")
 	os.WriteFile(keyFile, []byte(upstream.PublicKey), 0o644)
-	env := append(os.Environ(), "AWXNEXT_DATABASE_URL="+app.Cfg.DatabaseURL, "AWXNEXT_SECRET_KEY="+app.Cfg.SecretKey,
-		"AWXNEXT_PROJECTS_ROOT="+app.Cfg.ProjectsRoot, "AWXNEXT_JOBS_ROOT="+app.Cfg.JobsRoot)
+	env := append(os.Environ(), "SHEVEK_DATABASE_URL="+app.Cfg.DatabaseURL, "SHEVEK_SECRET_KEY="+app.Cfg.SecretKey,
+		"SHEVEK_PROJECTS_ROOT="+app.Cfg.ProjectsRoot, "SHEVEK_JOBS_ROOT="+app.Cfg.JobsRoot)
 	run := func(args ...string) (string, error) {
 		t.Helper()
 		cmd := exec.Command(bin, append([]string{"hub", "import"}, args...)...)
@@ -734,7 +734,7 @@ func TestHubRemoteAnsibleGalaxy(t *testing.T) {
 		}
 		sort.Strings(origins)
 		// The hub signs what enters published, besides the imported signature.
-		if len(origins) != 2 || !slices.Contains(origins, "import/"+upstream.Fingerprint) || !strings.HasPrefix(origins[0], "awxnext/") {
+		if len(origins) != 2 || !slices.Contains(origins, "import/"+upstream.Fingerprint) || !strings.HasPrefix(origins[1], "shevek/") {
 			t.Errorf("%s signatures: %v", v.name, origins)
 		}
 	}
@@ -768,10 +768,10 @@ func TestHubRemoteAnsibleGalaxy(t *testing.T) {
 
 // TestHubRemoteGalaxyAnsibleCom mirrors a small collection and its
 // dependency from galaxy.ansible.com. It needs internet access: full.yml
-// runs it with AWXNEXT_TEST_GALAXY_REMOTE=1.
+// runs it with SHEVEK_TEST_GALAXY_REMOTE=1.
 func TestHubRemoteGalaxyAnsibleCom(t *testing.T) {
-	if os.Getenv("AWXNEXT_TEST_GALAXY_REMOTE") == "" {
-		t.Skip("set AWXNEXT_TEST_GALAXY_REMOTE=1 to mirror from galaxy.ansible.com")
+	if os.Getenv("SHEVEK_TEST_GALAXY_REMOTE") == "" {
+		t.Skip("set SHEVEK_TEST_GALAXY_REMOTE=1 to mirror from galaxy.ansible.com")
 	}
 	a := adminClient(t)
 	org := newOrg(t, a)

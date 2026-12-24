@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/hubsign"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/hubsign"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // artifactMember reads a member of a collection artifact.
@@ -131,7 +131,7 @@ func TestHubSigning(t *testing.T) {
 	}
 	summary, _ := v.Body["summary_fields"].(map[string]any)["signatures"].([]any)
 	if len(summary) != 1 || fmt.Sprint(summary[0].(map[string]any)["created_by"]) != approverC.user ||
-		summary[0].(map[string]any)["origin"] != "awxnext" {
+		summary[0].(map[string]any)["origin"] != "shevek" {
 		t.Fatalf("summary signatures: %v", v.Body["summary_fields"])
 	}
 	sigs := versionSignatures(t, readPAT, ns, "tools", "1.0.0")
@@ -235,9 +235,9 @@ func TestHubSigning(t *testing.T) {
 
 	// Rotation: the new key signs from then on, every published version at
 	// once; the old key's signatures stay until it is deleted.
-	must(t, approverC.post("collection_signing_keys/", map[string]any{"name": "awxnext hub 2"}), 403)
+	must(t, approverC.post("collection_signing_keys/", map[string]any{"name": "Shevek hub 2"}), 403)
 	must(t, readerC.get("collection_signing_keys/"), 200)
-	k2 := must(t, a.post("collection_signing_keys/", map[string]any{"name": "awxnext hub 2", "email": "hub@example.com"}), 201)
+	k2 := must(t, a.post("collection_signing_keys/", map[string]any{"name": "Shevek hub 2", "email": "hub@example.com"}), 201)
 	fp2 := fmt.Sprint(k2.Body["fingerprint"])
 	if k2.Body["active"] != true || fp2 == fp || k2.Body["algorithm"] != "RSA 3072" {
 		t.Fatalf("new key: %s", k2.Raw)
@@ -278,7 +278,7 @@ func TestHubSigning(t *testing.T) {
 	if got := signedBy(versionSignatures(t, readPAT, ns, "tools", "1.0.0")); fmt.Sprint(got) != fmt.Sprint([]string{fp2}) {
 		t.Fatalf("signed by %v after a key that signs nothing published", got)
 	}
-	if k3.Body["name"] != "awxnext collection hub" {
+	if k3.Body["name"] != "Shevek collection hub" {
 		t.Fatalf("default name: %s", k3.Raw)
 	}
 }

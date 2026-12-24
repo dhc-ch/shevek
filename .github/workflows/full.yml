@@ -33,24 +33,24 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      AWXNEXT_TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres?sslmode=disable
-      AWXNEXT_TEST_S3_ENDPOINT: http://127.0.0.1:9000
-      AWXNEXT_TEST_S3_ACCESS_KEY: awxnext
-      AWXNEXT_TEST_S3_SECRET_KEY: awxnext-test-secret
-      AWXNEXT_TEST_AZURITE_BLOB_ENDPOINT: http://127.0.0.1:10000/devstoreaccount1
-      AWXNEXT_TEST_MOTO_ENDPOINT: http://127.0.0.1:5000
+      SHEVEK_TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres?sslmode=disable
+      SHEVEK_TEST_S3_ENDPOINT: http://127.0.0.1:9000
+      SHEVEK_TEST_S3_ACCESS_KEY: shevek
+      SHEVEK_TEST_S3_SECRET_KEY: shevek-test-secret
+      SHEVEK_TEST_AZURITE_BLOB_ENDPOINT: http://127.0.0.1:10000/devstoreaccount1
+      SHEVEK_TEST_MOTO_ENDPOINT: http://127.0.0.1:5000
       # Email notifications through Mailpit in each mode: <SMTP>,<API>.
-      AWXNEXT_TEST_MAILPIT_PLAIN: 127.0.0.1:1025,http://127.0.0.1:8025
-      AWXNEXT_TEST_MAILPIT_STARTTLS: 127.0.0.1:1026,http://127.0.0.1:8026
-      AWXNEXT_TEST_MAILPIT_TLS: 127.0.0.1:1027,http://127.0.0.1:8027
-      AWXNEXT_TEST_MAILPIT_CA: /tmp/mailpit/cert.pem
+      SHEVEK_TEST_MAILPIT_PLAIN: 127.0.0.1:1025,http://127.0.0.1:8025
+      SHEVEK_TEST_MAILPIT_STARTTLS: 127.0.0.1:1026,http://127.0.0.1:8026
+      SHEVEK_TEST_MAILPIT_TLS: 127.0.0.1:1027,http://127.0.0.1:8027
+      SHEVEK_TEST_MAILPIT_CA: /tmp/mailpit/cert.pem
       # A real execution environment's contents, read from its registry.
-      AWXNEXT_TEST_EE_IMAGE: quay.io/ansible/awx-ee:24.6.1
-      AWXNEXT_TEST_KAFKA_BOOTSTRAP: localhost:9092
+      SHEVEK_TEST_EE_IMAGE: quay.io/ansible/awx-ee:24.6.1
+      SHEVEK_TEST_KAFKA_BOOTSTRAP: localhost:9092
       # The differential test of imported rulebooks runs this command.
-      AWXNEXT_TEST_ANSIBLE_RULEBOOK: ansible-rulebook
+      SHEVEK_TEST_ANSIBLE_RULEBOOK: ansible-rulebook
       # A collection remote mirrors community.docker from galaxy.ansible.com.
-      AWXNEXT_TEST_GALAXY_REMOTE: "1"
+      SHEVEK_TEST_GALAXY_REMOTE: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -67,7 +67,7 @@ jobs:
       - name: ansible.eda for the connector tests
         run: |
           pip install pyyaml==6.0.3 aiokafka==0.15.0 aiohttp==3.14.5 fastavro==1.13.1
-          ansible-galaxy collection install ansible.eda:==2.13.0 -p ~/.cache/awxnext/collections
+          ansible-galaxy collection install ansible.eda:==2.13.0 -p ~/.cache/shevek/collections
       # ansible-rulebook runs its rules in Drools, on a JVM of Java 17 or later.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -93,7 +93,7 @@ jobs:
       # access keys and signatures. Services cannot be given a command.
       - name: MinIO, Azurite, Kafka and moto
         run: |
-          docker run -d --name minio -p 9000:9000 -e MINIO_ROOT_USER=awxnext -e MINIO_ROOT_PASSWORD=awxnext-test-secret \
+          docker run -d --name minio -p 9000:9000 -e MINIO_ROOT_USER=shevek -e MINIO_ROOT_PASSWORD=shevek-test-secret \
             pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
           docker run -d --name azurite -p 10000:10000 mcr.microsoft.com/azure-storage/azurite:3.36.0 \
             azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck --loose
@@ -124,25 +124,25 @@ jobs:
         # -timeout of 10m (the nightly run of 2026-11-02 stopped at 601 s).
         run: go test -race -count=1 -timeout 30m ./...
       # Again with -v: its log shows that ansible.eda's sources and Kafka
-      # ran. With AWXNEXT_TEST_KAFKA_BOOTSTRAP set they fail, not skip, when
+      # ran. With SHEVEK_TEST_KAFKA_BOOTSTRAP set they fail, not skip, when
       # a piece is missing.
       - name: ansible.eda and Kafka connector tests, verbose
         run: go test -count=1 -run 'TestEventConnector(EDA|Kafka)' -v ./test/
-      # Its log shows ansible-rulebook's outcome and awxnext's. With
-      # AWXNEXT_TEST_ANSIBLE_RULEBOOK set it fails, not skips, when
+      # Its log shows ansible-rulebook's outcome and Shevek's. With
+      # SHEVEK_TEST_ANSIBLE_RULEBOOK set it fails, not skips, when
       # ansible-rulebook or Java is missing.
       - name: rulebook differential test against ansible-rulebook, verbose
         run: go test -count=1 -run 'TestRulebookAlertmanagerDifferential' -v ./test/
-      # Its log shows the sync's output. With AWXNEXT_TEST_GALAXY_REMOTE set
+      # Its log shows the sync's output. With SHEVEK_TEST_GALAXY_REMOTE set
       # it fails, not skips, when galaxy.ansible.com can't be reached.
       - name: collection remote of galaxy.ansible.com, verbose
         run: go test -count=1 -run 'TestHubRemoteGalaxyAnsibleCom' -v ./test/
       # Its log shows the lookup ran against moto. With
-      # AWXNEXT_TEST_MOTO_ENDPOINT set it fails, not skips, when moto is down.
+      # SHEVEK_TEST_MOTO_ENDPOINT set it fails, not skips, when moto is down.
       - name: AWS Secrets Manager lookup against moto, verbose
         run: go test -count=1 -run 'TestAWSSecretsManagerMoto' -v ./test/
       # Its log shows the messages went through each Mailpit. With the
-      # AWXNEXT_TEST_MAILPIT_* variables set it fails, not skips, when one is down.
+      # SHEVEK_TEST_MAILPIT_* variables set it fails, not skips, when one is down.
       - name: email notifications through Mailpit, verbose
         run: go test -count=1 -run 'TestEmailMailpit' -v ./test/
 

@@ -109,14 +109,14 @@ func runRunner(t *testing.T, base string, cfg Config) (string, int) {
 
 func fakeConfig(t *testing.T) Config {
 	return Config{Connector: 7, Name: "fake", PostPath: "/api/v2/event_streams/x/post/", Token: "tok-secret", Source: "test.fake.burst",
-		Args:    map[string]any{"count": 5, "file": "@@AWXNEXT_FILE_0@@"},
+		Args:    map[string]any{"count": 5, "file": "@@SHEVEK_FILE_0@@"},
 		Filters: []map[string]any{{"test.fake.tag": map[string]any{"key": "tagged", "value": "yes"}}, {"eda.builtin.insert_meta_info": nil}},
-		Env:     map[string]any{"FAKE_ENV": "from-env"}, Files: []File{{Placeholder: "@@AWXNEXT_FILE_0@@", Content: "file-content"}},
+		Env:     map[string]any{"FAKE_ENV": "from-env"}, Files: []File{{Placeholder: "@@SHEVEK_FILE_0@@", Content: "file-content"}},
 		Buffer: 10, Batch: 2}
 }
 
 // The runner posts each event once, in batches, with its filters and meta,
-// after awxnext comes back, and keeps the token out of its log.
+// after Shevek comes back, and keeps the token out of its log.
 func TestRunnerPostsThroughOutage(t *testing.T) {
 	if testing.Short() {
 		t.Skip("slow: it waits out the runner's backoff")

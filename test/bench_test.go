@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/bench"
+	"github.com/dhc-ch/shevek/internal/bench"
 )
 
-// awxbench's steps against this server, small: what the benchmark workflow
-// runs against AWX and awxnext at scale.
+// shevekbench's steps against this server, small: what the benchmark workflow
+// runs against AWX and Shevek at scale.
 func TestBenchmark(t *testing.T) {
 	requireAnsible(t)
 	a := adminClient(t)

@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/logship"
+	"github.com/dhc-ch/shevek/internal/logship"
 )
 
 // receiver collects what a log aggregator receives.

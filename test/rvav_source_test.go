@@ -46,9 +46,9 @@ func startFakeRvav(t *testing.T) (*httptest.Server, *atomic.Int32) {
 	return srv, &n
 }
 
-// An rvav source is read by awxnext itself, with no execution environment:
+// An rvav source is read by Shevek itself, with no execution environment:
 // it takes an rvav credential and no plugin options or limit, says what to
-// do when it has no credential or rvav refuses the token, refuses awxnext's
+// do when it has no credential or rvav refuses the token, refuses Shevek's
 // own addresses unless allowed, and imports rvav's hosts and groups.
 func TestRvavSource(t *testing.T) {
 	a := adminClient(t)
@@ -104,7 +104,7 @@ func TestRvavSource(t *testing.T) {
 	failsWith("no credential", "Inventory token")
 	must(t, a.patch(fmt.Sprintf("inventory_sources/%d/", src), map[string]any{"credential": cred}), 200)
 
-	// awxnext's own addresses, the fake's among them, are refused unless allowed.
+	// Shevek's own addresses, the fake's among them, are refused unless allowed.
 	setJobs(t, a, "INVENTORY_SOURCE_ALLOWED_LOCAL_ADDRESSES", []any{})
 	failsWith("loopback", "INVENTORY_SOURCE_ALLOWED_LOCAL_ADDRESSES")
 	if n := requests.Load(); n != 0 {

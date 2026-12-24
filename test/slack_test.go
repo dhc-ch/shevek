@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 const slackToken = "xoxb-test-token"

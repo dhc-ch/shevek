@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/resources"
-	"github.com/damhau/awxnext/internal/vars"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/dhc-ch/shevek/internal/vars"
 )
 
 func registerAdHoc() {

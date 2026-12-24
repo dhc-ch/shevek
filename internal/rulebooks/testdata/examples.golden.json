@@ -254,7 +254,7 @@
         }
        ],
        "notes": [
-        "set_fact posts the fact as an event: awxnext keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
+        "set_fact posts the fact as an event: Shevek keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
        ]
       },
       {
@@ -499,7 +499,7 @@
         }
        ],
        "notes": [
-        "set_fact posts the fact as an event: awxnext keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
+        "set_fact posts the fact as an event: Shevek keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
        ]
       },
       {
@@ -509,7 +509,7 @@
         {
          "action": "retract_fact",
          "status": "not_translated",
-         "reason": "awxnext keeps no facts to retract; set_fact posts an event."
+         "reason": "Shevek keeps no facts to retract; set_fact posts an event."
         }
        ]
       },
@@ -1243,7 +1243,7 @@
        ],
        "notes": [
         "The pattern's window is the ruleset's default_events_ttl, 7200 seconds: how long ansible-rulebook keeps a partial match.",
-        "ansible-rulebook matches each event with one condition; an awxnext pattern can count an event for several."
+        "ansible-rulebook matches each event with one condition; a Shevek pattern can count an event for several."
        ]
       }
      ],
@@ -1494,7 +1494,7 @@
        ],
        "notes": [
         "The pattern's window is the ruleset's default_events_ttl, 7200 seconds: how long ansible-rulebook keeps a partial match.",
-        "ansible-rulebook matches each event with one condition; an awxnext pattern can count an event for several."
+        "ansible-rulebook matches each event with one condition; a Shevek pattern can count an event for several."
        ]
       }
      ],
@@ -1576,7 +1576,7 @@
         }
        ],
        "notes": [
-        "set_fact posts the fact as an event: awxnext keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
+        "set_fact posts the fact as an event: Shevek keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
        ]
       },
       {
@@ -1744,7 +1744,7 @@
         }
        ],
        "notes": [
-        "set_fact posts the fact as an event: awxnext keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
+        "set_fact posts the fact as an event: Shevek keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
        ]
       },
       {
@@ -1754,7 +1754,7 @@
         {
          "action": "retract_fact",
          "status": "not_translated",
-         "reason": "awxnext keeps no facts to retract; set_fact posts an event."
+         "reason": "Shevek keeps no facts to retract; set_fact posts an event."
         }
        ]
       },
@@ -1875,7 +1875,7 @@
         {
          "action": "run_playbook",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       }
@@ -2187,7 +2187,7 @@
        ],
        "notes": [
         "The pattern's window is the ruleset's default_events_ttl, 7200 seconds: how long ansible-rulebook keeps a partial match.",
-        "ansible-rulebook matches each event with one condition; an awxnext pattern can count an event for several."
+        "ansible-rulebook matches each event with one condition; a Shevek pattern can count an event for several."
        ]
       }
      ],
@@ -2272,7 +2272,7 @@
        ],
        "notes": [
         "The pattern's window is the ruleset's default_events_ttl, 7200 seconds: how long ansible-rulebook keeps a partial match.",
-        "ansible-rulebook matches each event with one condition; an awxnext pattern can count an event for several."
+        "ansible-rulebook matches each event with one condition; a Shevek pattern can count an event for several."
        ]
       }
      ]
@@ -2393,7 +2393,7 @@
         {
          "action": "run_module",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       },
@@ -2480,7 +2480,7 @@
         {
          "action": "run_module",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       }
@@ -2523,7 +2523,7 @@
         {
          "action": "run_module",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       }
@@ -2561,7 +2561,7 @@
         {
          "action": "run_module",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       }
@@ -2602,7 +2602,7 @@
         {
          "action": "run_playbook",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       }
@@ -2643,7 +2643,7 @@
         {
          "action": "run_playbook",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       }
@@ -2688,7 +2688,7 @@
         }
        ],
        "notes": [
-        "set_fact posts the fact as an event: awxnext keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
+        "set_fact posts the fact as an event: Shevek keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
        ]
       },
       {
@@ -2876,7 +2876,7 @@
         }
        ],
        "notes": [
-        "set_fact posts the fact as an event: awxnext keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
+        "set_fact posts the fact as an event: Shevek keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
        ]
       },
       {
@@ -3061,7 +3061,7 @@
        ],
        "notes": [
         "The pattern's window is the ruleset's default_events_ttl, 7200 seconds: how long ansible-rulebook keeps a partial match.",
-        "ansible-rulebook matches each event with one condition; an awxnext pattern can count an event for several."
+        "ansible-rulebook matches each event with one condition; a Shevek pattern can count an event for several."
        ]
       },
       {
@@ -3076,14 +3076,14 @@
        ],
        "notes": [
         "The pattern's window is the ruleset's default_events_ttl, 7200 seconds: how long ansible-rulebook keeps a partial match.",
-        "ansible-rulebook matches each event with one condition; an awxnext pattern can count an event for several.",
-        "Rule \"Host 1 rule\" comes before this one and waits for several events: ansible-rulebook gives it the events it matches first, awxnext gives them to this rule too."
+        "ansible-rulebook matches each event with one condition; a Shevek pattern can count an event for several.",
+        "Rule \"Host 1 rule\" comes before this one and waits for several events: ansible-rulebook gives it the events it matches first, Shevek gives them to this rule too."
        ]
       }
      ],
      "notes": [
       "None of the ruleset's sources is translated: its rules take the events posted to its stream only.",
-      "gather_facts isn't translated: awxnext's rules don't see the hosts' facts.",
+      "gather_facts isn't translated: Shevek's rules don't see the hosts' facts.",
       "match_multiple_rules is false: an event goes to the first rule it matches. Each rule's filter leaves out the events of the rules before it."
      ]
     }
@@ -3193,7 +3193,7 @@
         {
          "action": "shutdown",
          "status": "not_translated",
-         "reason": "An awxnext rule runs until it is disabled: shutdown has nothing to stop."
+         "reason": "A Shevek rule runs until it is disabled: shutdown has nothing to stop."
         }
        ]
       }
@@ -3768,13 +3768,13 @@
         }
        ],
        "notes": [
-        "set_facts posts the job's artifacts as an event: awxnext keeps no facts, so they match the rules once, as they come."
+        "set_facts posts the job's artifacts as an event: Shevek keeps no facts, so they match the rules once, as they come."
        ]
       }
      ],
      "notes": [
       "None of the ruleset's sources is translated: its rules take the events posted to its stream only.",
-      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. awxnext's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
+      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. Shevek's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
      ]
     }
    ],
@@ -4744,7 +4744,7 @@
         }
        ],
        "notes": [
-        "ansible-rulebook matches each event with one condition; an awxnext pattern can count an event for several."
+        "ansible-rulebook matches each event with one condition; a Shevek pattern can count an event for several."
        ]
       }
      ]
@@ -6179,7 +6179,7 @@
         {
          "action": "run_playbook",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       }
@@ -6221,7 +6221,7 @@
         {
          "action": "shutdown",
          "status": "not_translated",
-         "reason": "An awxnext rule runs until it is disabled: shutdown has nothing to stop."
+         "reason": "A Shevek rule runs until it is disabled: shutdown has nothing to stop."
         }
        ]
       }
@@ -6343,7 +6343,7 @@
         {
          "action": "run_playbook",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       }
@@ -6385,7 +6385,7 @@
         {
          "action": "shutdown",
          "status": "not_translated",
-         "reason": "An awxnext rule runs until it is disabled: shutdown has nothing to stop."
+         "reason": "A Shevek rule runs until it is disabled: shutdown has nothing to stop."
         }
        ]
       }
@@ -7231,7 +7231,7 @@
         }
        ],
        "reasons": [
-        "Its condition: events.my_bool: awxnext's conditions read the event they test, not the other events of the rule."
+        "Its condition: events.my_bool: Shevek's conditions read the event they test, not the other events of the rule."
        ]
       },
       {
@@ -7245,7 +7245,7 @@
         }
        ],
        "reasons": [
-        "Its condition: events.my_str: awxnext's conditions read the event they test, not the other events of the rule."
+        "Its condition: events.my_str: Shevek's conditions read the event they test, not the other events of the rule."
        ],
        "notes": [
         "Rule \"Match bool in list\" comes before this one and isn't translated: the events it would take reach this rule."
@@ -7262,7 +7262,7 @@
         }
        ],
        "reasons": [
-        "Its condition: events.my_null: awxnext's conditions read the event they test, not the other events of the rule."
+        "Its condition: events.my_null: Shevek's conditions read the event they test, not the other events of the rule."
        ],
        "notes": [
         "Rule \"Match bool in list\" comes before this one and isn't translated: the events it would take reach this rule.",
@@ -7280,7 +7280,7 @@
         }
        ],
        "reasons": [
-        "Its condition: events.my_int: awxnext's conditions read the event they test, not the other events of the rule."
+        "Its condition: events.my_int: Shevek's conditions read the event they test, not the other events of the rule."
        ],
        "notes": [
         "Rule \"Match bool in list\" comes before this one and isn't translated: the events it would take reach this rule.",
@@ -7299,7 +7299,7 @@
         }
        ],
        "reasons": [
-        "Its condition: events.my_float: awxnext's conditions read the event they test, not the other events of the rule."
+        "Its condition: events.my_float: Shevek's conditions read the event they test, not the other events of the rule."
        ],
        "notes": [
         "Rule \"Match bool in list\" comes before this one and isn't translated: the events it would take reach this rule.",
@@ -7426,7 +7426,7 @@
         }
        ],
        "reasons": [
-        "Its condition: events.m_0.request.friend_name: awxnext's conditions read the event they test, not the other events of the rule."
+        "Its condition: events.m_0.request.friend_name: Shevek's conditions read the event they test, not the other events of the rule."
        ]
       }
      ]
@@ -7469,7 +7469,7 @@
         }
        ],
        "reasons": [
-        "Its condition: events.m_0.request.friend_name: awxnext's conditions read the event they test, not the other events of the rule."
+        "Its condition: events.m_0.request.friend_name: Shevek's conditions read the event they test, not the other events of the rule."
        ]
       }
      ]
@@ -7513,7 +7513,7 @@
        ],
        "notes": [
         "The pattern's window is the ruleset's default_events_ttl, 2 seconds: how long ansible-rulebook keeps a partial match.",
-        "ansible-rulebook matches each event with one condition; an awxnext pattern can count an event for several."
+        "ansible-rulebook matches each event with one condition; a Shevek pattern can count an event for several."
        ]
       },
       {
@@ -7527,7 +7527,7 @@
         }
        ],
        "notes": [
-        "Rule \"r1\" comes before this one and waits for several events: ansible-rulebook gives it the events it matches first, awxnext gives them to this rule too."
+        "Rule \"r1\" comes before this one and waits for several events: ansible-rulebook gives it the events it matches first, Shevek gives them to this rule too."
        ]
       }
      ],
@@ -7642,7 +7642,7 @@
         }
        ],
        "notes": [
-        "set_fact posts the fact as an event: awxnext keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
+        "set_fact posts the fact as an event: Shevek keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions."
        ]
       },
       {
@@ -7652,7 +7652,7 @@
         {
          "action": "retract_fact",
          "status": "not_translated",
-         "reason": "awxnext keeps no facts to retract; set_fact posts an event."
+         "reason": "Shevek keeps no facts to retract; set_fact posts an event."
         }
        ]
       },
@@ -7777,13 +7777,13 @@
         }
        ],
        "notes": [
-        "set_facts posts the job's artifacts as an event: awxnext keeps no facts, so they match the rules once, as they come."
+        "set_facts posts the job's artifacts as an event: Shevek keeps no facts, so they match the rules once, as they come."
        ]
       }
      ],
      "notes": [
       "None of the ruleset's sources is translated: its rules take the events posted to its stream only.",
-      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. awxnext's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
+      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. Shevek's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
      ]
     }
    ],
@@ -7877,7 +7877,7 @@
      ],
      "notes": [
       "None of the ruleset's sources is translated: its rules take the events posted to its stream only.",
-      "match_multiple_rules: each rule acts on every event it matches, as each awxnext rule does."
+      "match_multiple_rules: each rule acts on every event it matches, as each Shevek rule does."
      ]
     }
    ],
@@ -8351,7 +8351,7 @@
       }
      ],
      "notes": [
-      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. awxnext's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
+      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. Shevek's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
      ]
     }
    ],
@@ -8435,7 +8435,7 @@
       }
      ],
      "notes": [
-      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. awxnext's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
+      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. Shevek's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
      ]
     }
    ],
@@ -8519,7 +8519,7 @@
       }
      ],
      "notes": [
-      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. awxnext's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
+      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. Shevek's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
      ]
     }
    ],
@@ -8603,7 +8603,7 @@
       }
      ],
      "notes": [
-      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. awxnext's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
+      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. Shevek's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
      ]
     }
    ],
@@ -8687,7 +8687,7 @@
       }
      ],
      "notes": [
-      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. awxnext's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
+      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. Shevek's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
      ]
     }
    ],
@@ -8998,7 +8998,7 @@
      ],
      "notes": [
       "None of the ruleset's sources is translated: its rules take the events posted to its stream only.",
-      "gather_facts isn't translated: awxnext's rules don't see the hosts' facts."
+      "gather_facts isn't translated: Shevek's rules don't see the hosts' facts."
      ]
     }
    ],
@@ -9296,7 +9296,7 @@
         {
          "action": "run_job_template",
          "status": "not_translated",
-         "reason": "The template's name comes from the event: awxnext looks the template up when it imports the rulebook."
+         "reason": "The template's name comes from the event: Shevek looks the template up when it imports the rulebook."
         }
        ]
       },
@@ -9307,7 +9307,7 @@
         {
          "action": "run_job_template",
          "status": "not_translated",
-         "reason": "The template's name comes from the event: awxnext looks the template up when it imports the rulebook."
+         "reason": "The template's name comes from the event: Shevek looks the template up when it imports the rulebook."
         }
        ]
       },
@@ -9318,7 +9318,7 @@
         {
          "action": "run_job_template",
          "status": "not_translated",
-         "reason": "The template's name comes from the event: awxnext looks the template up when it imports the rulebook."
+         "reason": "The template's name comes from the event: Shevek looks the template up when it imports the rulebook."
         }
        ]
       }
@@ -9326,7 +9326,7 @@
      "notes": [
       "None of the ruleset's sources is translated: its rules take the events posted to its stream only.",
       "match_multiple_rules is false: an event goes to the first rule it matches. Each rule's filter leaves out the events of the rules before it.",
-      "execution_strategy parallel: awxnext's rules act as their events come, without waiting for each other's jobs."
+      "execution_strategy parallel: Shevek's rules act as their events come, without waiting for each other's jobs."
      ]
     }
    ],
@@ -9367,7 +9367,7 @@
         }
        ],
        "notes": [
-        "The decision log doesn't record the message: the Jinja filter \"replace('.com','')\": awxnext translates attribute paths, with default(value)."
+        "The decision log doesn't record the message: the Jinja filter \"replace('.com','')\": Shevek translates attribute paths, with default(value)."
        ]
       },
       {
@@ -9377,7 +9377,7 @@
         {
          "action": "post_event",
          "status": "not_translated",
-         "reason": "Its event: the Jinja filter \"regex_replace('Bamm','Betty',count=1)\": awxnext translates attribute paths, with default(value)."
+         "reason": "Its event: the Jinja filter \"regex_replace('Bamm','Betty',count=1)\": Shevek translates attribute paths, with default(value)."
         }
        ]
       },
@@ -9532,17 +9532,17 @@
         {
          "action": "post_event",
          "status": "not_translated",
-         "reason": "Its event: the Jinja filter \"normpath\": awxnext translates attribute paths, with default(value)."
+         "reason": "Its event: the Jinja filter \"normpath\": Shevek translates attribute paths, with default(value)."
         },
         {
          "action": "post_event",
          "status": "not_translated",
-         "reason": "Its event: the Jinja filter \"normpath | dirname\": awxnext translates attribute paths, with default(value)."
+         "reason": "Its event: the Jinja filter \"normpath | dirname\": Shevek translates attribute paths, with default(value)."
         },
         {
          "action": "post_event",
          "status": "not_translated",
-         "reason": "Its event: the Jinja filter \"normpath | basename\": awxnext translates attribute paths, with default(value)."
+         "reason": "Its event: the Jinja filter \"normpath | basename\": Shevek translates attribute paths, with default(value)."
         }
        ]
       }
@@ -10054,7 +10054,7 @@
       }
      ],
      "notes": [
-      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. awxnext's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
+      "execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. Shevek's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap."
      ]
     }
    ],
@@ -10277,7 +10277,7 @@
         {
          "action": "run_playbook",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       },
@@ -10365,7 +10365,7 @@
         {
          "action": "run_playbook",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       },
@@ -10693,7 +10693,7 @@
         {
          "action": "run_playbook",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       }
@@ -10816,7 +10816,7 @@
         {
          "action": "shutdown",
          "status": "not_translated",
-         "reason": "An awxnext rule runs until it is disabled: shutdown has nothing to stop."
+         "reason": "A Shevek rule runs until it is disabled: shutdown has nothing to stop."
         }
        ]
       }
@@ -10915,7 +10915,7 @@
         {
          "action": "shutdown",
          "status": "not_translated",
-         "reason": "An awxnext rule runs until it is disabled: shutdown has nothing to stop."
+         "reason": "A Shevek rule runs until it is disabled: shutdown has nothing to stop."
         }
        ]
       }
@@ -11026,7 +11026,7 @@
         {
          "action": "run_playbook",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       },
@@ -11037,7 +11037,7 @@
         {
          "action": "run_playbook",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       },
@@ -11126,7 +11126,7 @@
         {
          "action": "run_playbook",
          "status": "not_translated",
-         "reason": "awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
+         "reason": "Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template."
         }
        ]
       },

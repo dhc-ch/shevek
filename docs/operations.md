@@ -1,27 +1,27 @@
 # Operator guide
 
-Installing, upgrading and running awxnext, and moving to it from AWX. Every variable and
+Installing, upgrading and running Shevek, and moving to it from AWX. Every variable and
 setting named here is in the [configuration reference](configuration.md).
 
 ## Install
 
-awxnext is one binary (`awxnext serve`) and a PostgreSQL database: 16 is the version CI tests, 13
-or newer has what awxnext uses. Two
+Shevek is one binary (`shevek serve`) and a PostgreSQL database: 16 is the version CI tests, 13
+or newer has what Shevek uses. Two
 images are built from the [Dockerfile](../Dockerfile):
 
-- **all-in-one** (`ghcr.io/damhau/awxnext-all-in-one`): the binary, git, ansible-core and
+- **all-in-one** (`ghcr.io/dhc-ch/shevek-all-in-one`): the binary, git, ansible-core and
   ansible-runner, and PostgreSQL 16's client tools. Jobs can run inside the server's
-  container (`AWXNEXT_CONTAINER_RUNTIME=none`); Compose and the Helm chart use it.
-- **default** (`ghcr.io/damhau/awxnext`): the binary only, on distroless. Jobs run in
+  container (`SHEVEK_CONTAINER_RUNTIME=none`); Compose and the Helm chart use it.
+- **default** (`ghcr.io/dhc-ch/shevek`): the binary only, on distroless. Jobs run in
   execution environment containers or container groups. Project syncs need `git`, so control
   nodes run from the all-in-one image or an image of yours with git.
 
 An execution environment's image can't start with `-` or hold spaces or control characters:
 podman and docker would read it as an option. One saved before this check, or
-`AWXNEXT_DEFAULT_EE_IMAGE`, fails its jobs with that message.
+`SHEVEK_DEFAULT_EE_IMAGE`, fails its jobs with that message.
 
 Whatever the install, choose the **master key** first (see [Master key](#master-key)): with
-the default local provider it is `AWXNEXT_SECRET_KEY`, and losing it makes every stored
+the default local provider it is `SHEVEK_SECRET_KEY`, and losing it makes every stored
 secret unreadable.
 
 A new install starts with one organization, `Default`, whose Galaxy credential is the public
@@ -31,58 +31,58 @@ created. Each start creates `Default` again when no organization is left. An
 
 ### Docker Compose
 
-For one machine: PostgreSQL and awxnext ([deploy/compose](../deploy/compose/docker-compose.yml)).
+For one machine: PostgreSQL and Shevek ([deploy/compose](../deploy/compose/docker-compose.yml)).
 
 ```sh
 cd deploy/compose
-export AWXNEXT_SECRET_KEY=$(openssl rand -hex 32) AWXNEXT_DB_PASSWORD=$(openssl rand -hex 16)
-echo "AWXNEXT_SECRET_KEY=$AWXNEXT_SECRET_KEY" >> .env    # keep both: docker compose reads .env
-echo "AWXNEXT_DB_PASSWORD=$AWXNEXT_DB_PASSWORD" >> .env
-AWXNEXT_ADMIN_PASSWORD='a strong password' docker compose up -d --build
+export SHEVEK_SECRET_KEY=$(openssl rand -hex 32) SHEVEK_DB_PASSWORD=$(openssl rand -hex 16)
+echo "SHEVEK_SECRET_KEY=$SHEVEK_SECRET_KEY" >> .env    # keep both: docker compose reads .env
+echo "SHEVEK_DB_PASSWORD=$SHEVEK_DB_PASSWORD" >> .env
+SHEVEK_ADMIN_PASSWORD='a strong password' docker compose up -d --build
 ```
 
-Then open `http://localhost:8052` and sign in as `admin`. Set `AWXNEXT_BASE_URL` to the URL
-users reach it at (behind a TLS proxy: `https://awxnext.example.com`). The database password
-applies only when its volume is first created. Jobs run inside the awxnext container
+Then open `http://localhost:8052` and sign in as `admin`. Set `SHEVEK_BASE_URL` to the URL
+users reach it at (behind a TLS proxy: `https://shevek.example.com`). The database password
+applies only when its volume is first created. Jobs run inside the Shevek container
 (runtime `none`), each as a job user of its own; the log says "jobs run as job users" at
 start. See "Job isolation" in the [README](../README.md#job-isolation-and-the-none-runtime).
 
 ### Kubernetes with Helm
 
-Each release (a `v*` tag) publishes the images and the chart, as `oci://ghcr.io/damhau/charts/awxnext`:
+Each release (a `v*` tag) publishes the images and the chart, as `oci://ghcr.io/dhc-ch/charts/shevek`:
 
 ```sh
-helm install awxnext oci://ghcr.io/damhau/charts/awxnext --namespace awxnext --create-namespace \
-  --set ingress.enabled=true --set ingress.host=awxnext.example.com
-kubectl -n awxnext get secret awxnext-secrets -o jsonpath='{.data.admin-password}' | base64 -d
+helm install shevek oci://ghcr.io/dhc-ch/charts/shevek --namespace shevek --create-namespace \
+  --set ingress.enabled=true --set ingress.host=shevek.example.com
+kubectl -n shevek get secret shevek-secrets -o jsonpath='{.data.admin-password}' | base64 -d
 ```
 
 Each push to `main` that passes CI also publishes the chart, as a pre-release of the next
 release: version `<next release>-main.<commit time>` (UTC, `YYYYMMDDHHMMSS`), such as
 `0.1.0-main.20261119110604`, whose default image is that commit's
-`awxnext-all-in-one:main-<commit time>-<commit>`. Helm skips pre-releases unless you pass
+`shevek-all-in-one:main-<commit time>-<commit>`. Helm skips pre-releases unless you pass
 `--devel` (the newest) or `--version`, so before the first release, add one of them to the
 command above.
 
 From a checkout instead (to try a change), build the all-in-one
 image, push it where the cluster pulls from (or `kind load docker-image`), and install the chart
-from `deploy/helm/awxnext`:
+from `deploy/helm/shevek`:
 
 ```sh
-docker build --target all-in-one -t registry.example.com/awxnext-all-in-one:dev .
-docker push registry.example.com/awxnext-all-in-one:dev
-helm install awxnext deploy/helm/awxnext --namespace awxnext --create-namespace \
-  --set image.repository=registry.example.com/awxnext-all-in-one --set image.tag=dev
+docker build --target all-in-one -t registry.example.com/shevek-all-in-one:dev .
+docker push registry.example.com/shevek-all-in-one:dev
+helm install shevek deploy/helm/shevek --namespace shevek --create-namespace \
+  --set image.repository=registry.example.com/shevek-all-in-one --set image.tag=dev
 ```
 
-The chart ([deploy/helm/awxnext](../deploy/helm/awxnext/values.yaml)) creates the master key,
+The chart ([deploy/helm/shevek](../deploy/helm/shevek/values.yaml)) creates the master key,
 the admin password and, with the bundled PostgreSQL, its password, in the secret
-`awxnext-secrets`, kept across upgrades and when the release is uninstalled. For production:
+`shevek-secrets`, kept across upgrades and when the release is uninstalled. For production:
 
 - an external PostgreSQL: `--set postgresql.bundled=false --set postgresql.external.existingSecret=db`,
   the secret holding the URL under `url` (or `postgresql.external.key`: `uri` for the
   `<cluster>-app` secret of a CloudNativePG cluster);
-- your own master key: `--set secretKey.existingSecret=awxnext-master-key` (key `secret-key`), or
+- your own master key: `--set secretKey.existingSecret=shevek-master-key` (key `secret-key`), or
   a KMS (Vault Transit, Azure Key Vault) through `env`;
 - `replicaCount: 2` or more (see [High availability](#high-availability));
 - jobs: nothing to set up. As in AWX, each playbook runs in a pod of its own, in the release's
@@ -120,53 +120,54 @@ start.
 
 ```yaml
 admin:
-  existingSecret: awxnext-secrets     # key "password"
+  existingSecret: shevek-secrets     # key "password"
 secretKey:
-  existingSecret: awxnext-secrets     # key "secret-key"
+  existingSecret: shevek-secrets     # key "secret-key"
 postgresql:
   bundled: false
   external:
-    existingSecret: awxnext-db-app    # a CloudNativePG cluster's secret
+    existingSecret: shevek-db-app    # a CloudNativePG cluster's secret
     key: uri
 migrations:
   enabled: false
 ```
 
-The images of `main` are published as `ghcr.io/damhau/awxnext-all-in-one:main-<commit time>-<commit>`
+The images of `main` are published as `ghcr.io/dhc-ch/shevek-all-in-one:main-<commit time>-<commit>`
 (UTC, `YYYYMMDDHHMMSS`), so they sort by date: Argo CD Image Updater can follow them with the
 `alphabetical` strategy and `allowTags: regexp:^main-[0-9]{14}-[0-9a-f]{7}$`. When it, or
-kustomize, changes the image, `AWXNEXT_SHIM_IMAGE` keeps the chart's: copy the image into it
+kustomize, changes the image, `SHEVEK_SHIM_IMAGE` keeps the chart's: copy the image into it
 with a kustomize replacement, so container group job pods get the server's own version.
 Pin the chart itself at one of `main`'s versions, as kustomize's `helmCharts` take it
-(`repo: oci://ghcr.io/damhau/charts`, `version: 0.1.0-main.<commit time>`), and move it
+(`repo: oci://ghcr.io/dhc-ch/charts`, `version: 0.1.0-main.<commit time>`), and move it
 when the chart changes: the Image Updater moves only the image.
 
 ### From the binary
 
 ```sh
-export AWXNEXT_DATABASE_URL=postgres://awxnext:...@db:5432/awxnext AWXNEXT_SECRET_KEY=...
-awxnext createsuperuser --username admin --password '...'
-awxnext serve
+export SHEVEK_DATABASE_URL=postgres://shevek:...@db:5432/shevek SHEVEK_SECRET_KEY=...
+shevek createsuperuser --username admin --password '...'
+shevek serve
 ```
 
 `serve` applies the database migrations at start. It needs `git` for project syncs, and for
-`AWXNEXT_CONTAINER_RUNTIME` either `podman`, `docker`, or `none` with ansible-runner on the PATH.
+`SHEVEK_CONTAINER_RUNTIME` either `podman`, `docker`, or `none` with ansible-runner on the PATH.
 
 ## Upgrade
 
-1. **Back up** (`awxnext backup`, see [below](#backup-and-restore)). Migrations only go forward:
+1. **Back up** (`shevek backup`, see [below](#backup-and-restore)). Migrations only go forward:
    to go back to a previous version, restore the backup taken before the upgrade.
 2. **Upgrade**:
    - Compose: `git pull` (or a new image tag), then `docker compose up -d --build`. The new
      container applies the migrations as it starts.
-   - Helm: `helm upgrade awxnext oci://ghcr.io/damhau/charts/awxnext --version <new>
-     --reuse-values` (or `deploy/helm/awxnext` with the new image tag). A Job applies the
+   - Helm: `helm upgrade shevek oci://ghcr.io/dhc-ch/charts/shevek --version <new>
+     --reuse-values` (or `deploy/helm/shevek` with the new image tag). A Job applies the
      migrations, then the replicas roll.
    - Binary: replace it, then restart each node. The first to start migrates; the others wait
      on the migration lock.
-3. Check the version with `awxnext version` on each node, or in the UI's About dialog (`awxnext` in
-   `GET /api/v2/config/`), and `awxnext list-instances` (every node back). `GET /api/v2/ping/`
-   reports the AWX API version awxnext answers to, 24.6.1, whatever awxnext's own.
+3. **Upgrade the remote agents** together with the server: they speak the same version of its protocol.
+4. Check the version with `shevek version` on each node, or in the UI's About dialog (`shevek` in
+   `GET /api/v2/config/`), and `shevek list-instances` (every node back). `GET /api/v2/ping/`
+   reports the AWX API version Shevek answers to, 24.6.1, whatever Shevek's own.
 
 Jobs running on a node that stops are failed when it starts again ("Task was marked as running
 at system start up"), and jobs of a node that never comes back are reaped, as in AWX. Workflow
@@ -174,11 +175,11 @@ jobs keep running.
 
 ## Migrate from AWX
 
-`awxnext import-awx` reads an AWX 24 database and copies its configuration:
+`shevek import-awx` reads an AWX 24 database and copies its configuration:
 
 - users (with their password hashes), organizations and teams;
 - credential types and credentials, decrypted with AWX's `SECRET_KEY` and encrypted again
-  with awxnext's keys;
+  with Shevek's keys;
 - execution environments and instance groups;
 - inventories and their sources;
 - projects, job templates and workflows;
@@ -187,9 +188,9 @@ jobs keep running.
 - role grants;
 - the login settings: LDAP, SAML, OIDC, GitHub, Google and Azure AD.
 
-Job history and instances (nodes) are not imported. Import into a new awxnext: users and execution
+Job history and instances (nodes) are not imported. Import into a new Shevek: users and execution
 environments that exist already there are kept, with a warning, and organizations of the same
-name merged. AWX's managed credentials and execution environment map onto awxnext's own.
+name merged. AWX's managed credentials and execution environment map onto Shevek's own.
 
 1. **Find AWX's database URL and `SECRET_KEY`.** With awx-operator, they are in the secrets
    `<awx>-postgres-configuration` and `<awx>-secret-key` (key `secret_key`); the bundled database
@@ -197,14 +198,14 @@ name merged. AWX's managed credentials and execution environment map onto awxnex
    key is `/etc/tower/SECRET_KEY`.
 2. **Dry run.** Everything is imported in a transaction that is then rolled back, and a report
    is printed: counts and warnings, for what is skipped (Subversion projects, inventory sources
-   and notification types awxnext does not have, RADIUS and TACACS+ settings).
+   and notification types Shevek does not have, RADIUS and TACACS+ settings).
 
    ```sh
-   awxnext import-awx --source 'postgres://awx:...@awx-db:5432/awx' --secret-key "$AWX_SECRET_KEY" --dry-run
+   shevek import-awx --source 'postgres://awx:...@awx-db:5432/awx' --secret-key "$AWX_SECRET_KEY" --dry-run
    ```
 
-3. **Import.** Run it again without `--dry-run`, on an awxnext connected to its own database.
-   AWX keeps running: the import only reads. A running awxnext sees the imported settings within
+3. **Import.** Run it again without `--dry-run`, on a Shevek connected to its own database.
+   AWX keeps running: the import only reads. A running Shevek sees the imported settings within
    5 seconds.
 4. **After the import:**
    - sync the projects (Projects, **Sync**);
@@ -213,35 +214,35 @@ name merged. AWX's managed credentials and execution environment map onto awxnex
    - for secret lookups that log in as the server itself (Vault's `kubernetes_role`, Azure Key
      Vault without a client secret), list their hosts in
      `CREDENTIAL_LOOKUP_SERVER_IDENTITY_HOSTS` ([Secret lookups](#secret-lookups));
-   - point users, webhooks and callbacks at awxnext's URL.
+   - point users, webhooks and callbacks at Shevek's URL.
 
-The `awx` CLI, the `awx.awx` collection and the Terraform provider work against awxnext
+The `awx` CLI, the `awx.awx` collection and the Terraform provider work against Shevek
 unchanged ([parity](parity.md)).
 
 ### What differs after an import
 
 Through `/api/v2`, the imported objects match AWX's, with these exceptions:
 
-- **What awxnext's install created stays.** `admin` keeps its account. `AWX EE (latest)` keeps
-  the image of `AWXNEXT_DEFAULT_EE_IMAGE`, and `default` stays awxnext's instance group, however
+- **What Shevek's install created stays.** `admin` keeps its account. `AWX EE (latest)` keeps
+  the image of `SHEVEK_DEFAULT_EE_IMAGE`, and `default` stays Shevek's instance group, however
   it was set up in AWX.
 - **Notification types.** Only email, Slack and webhook templates come along; the report lists
   the others, and their links are lost.
-- **Computed values.** The callback and metadata URLs of the login settings come from awxnext's
-  URL, and a project's `local_path` from its id, which changes when awxnext already uses it.
-  awxnext counts the hosts and sources of an inventory, where AWX shows a counter it hasn't
+- **Computed values.** The callback and metadata URLs of the login settings come from Shevek's
+  URL, and a project's `local_path` from its id, which changes when Shevek already uses it.
+  Shevek counts the hosts and sources of an inventory, where AWX shows a counter it hasn't
   refreshed.
 - **Empty values.** A workflow's unset `job_tags`, `skip_tags` and `scm_branch`, and an
   inventory's unset `host_filter`, read `""` where AWX has null.
 - **Managed credential types.** AWS, Azure Resource Manager, Google Compute Engine, OpenStack,
   Satellite, Terraform and vCenter show their injectors, which AWX builds in code and shows as
   `{}`. An Azure Key Vault lookup needs no client, secret or tenant: without them, it uses
-  awxnext's own Azure identity.
+  Shevek's own Azure identity.
 
 ### How the importer is tested
 
 `.github/workflows/import-awx.yml` runs by hand and every night from `full.yml`. It installs
-AWX 24.6.1 and awxnext in kind, and `test/awximport/awximport.py` fills AWX through its API:
+AWX 24.6.1 and Shevek in kind, and `test/awximport/awximport.py` fills AWX through its API:
 users, teams and role grants; credentials of several types, one a secret lookup; login settings;
 regular, smart and constructed inventories; a project; job templates with a survey; a workflow
 with an approval node; schedules and notification templates. It then checks that the dry run
@@ -258,28 +259,28 @@ is the fast test: the same importer on a copy of the AWX tables it reads.
 
 Run two or more control nodes on one database:
 
-- each with a unique `AWXNEXT_NODE_NAME`, and an `AWXNEXT_INTERNAL_URL` the others reach (the
+- each with a unique `SHEVEK_NODE_NAME`, and an `SHEVEK_INTERNAL_URL` the others reach (the
   Helm chart sets both from the pod);
-- the same master key configuration, and the same `AWXNEXT_BASE_URL`;
+- the same master key configuration, and the same `SHEVEK_BASE_URL`;
 - behind a load balancer: any node serves the API, the UI and websockets, with health checks
   on `/api/v2/ping/`. No session affinity is needed; live job events reach viewers on every
   node.
 
 One node at a time dispatches jobs, by a database lock; when it stops, another takes over. Each
 node runs jobs up to its capacity. Instance groups choose where jobs run: AWX's membership
-policies, `max_concurrent_jobs` and `max_forks`. `awxnext list-instances` shows the nodes,
+policies, `max_concurrent_jobs` and `max_forks`. `shevek list-instances` shows the nodes,
 their groups and heartbeats.
 
 A control node sends a heartbeat every 15 seconds. When one has been silent for 2 minutes, the
 dispatching node fails the jobs it was running and marks it lost, as AWX does: **unavailable**,
 with no capacity, so its groups' capacity drops. Its next heartbeat makes it ready again. With
-`AWXNEXT_AUTO_DEPROVISION_INSTANCES=true` a lost node is deleted instead, once its jobs have
+`SHEVEK_AUTO_DEPROVISION_INSTANCES=true` a lost node is deleted instead, once its jobs have
 failed, and the group policies apply again. A node deleted that way registers again if it
 comes back. The Helm chart turns this on (`autoDeprovisionInstances`), because each rollout's
-pods have new names. A node provisioned with `awxnext provision-instance` that has not started
+pods have new names. A node provisioned with `shevek provision-instance` that has not started
 yet is never lost.
 
-Remote execution nodes run `awxnext agent`, which dials back to the control plane: no inbound
+Remote execution nodes run `shevek agent`, which dials back to the control plane: no inbound
 port, any node can take its connection. Container groups run each job in a pod.
 
 The database is the one shared piece: use a PostgreSQL with failover, such as a managed
@@ -288,20 +289,20 @@ service, Patroni or CloudNativePG. Nodes reconnect when it comes back.
 ## Master key
 
 Secrets (credential inputs, secret settings) are encrypted with data keys, which are wrapped by
-the master key. The master key provider is `AWXNEXT_KMS`:
+the master key. The master key provider is `SHEVEK_KMS`:
 
-- `local` (default): derived from `AWXNEXT_SECRET_KEY`. Generate it with
+- `local` (default): derived from `SHEVEK_SECRET_KEY`. Generate it with
   `openssl rand -hex 32` and store it like a password.
-- `vault-transit`: a Vault Transit key (`AWXNEXT_KMS_VAULT_ADDR`, `_KEY`, and a token, AppRole or
+- `vault-transit`: a Vault Transit key (`SHEVEK_KMS_VAULT_ADDR`, `_KEY`, and a token, AppRole or
   Kubernetes authentication). The key never leaves Vault.
-- `azure-keyvault`: an Azure Key Vault key (`AWXNEXT_KMS_AZURE_VAULT_URL`, `_KEY`, and a service
+- `azure-keyvault`: an Azure Key Vault key (`SHEVEK_KMS_AZURE_VAULT_URL`, `_KEY`, and a service
   principal, workload identity or managed identity).
 
 Keep an escrow of the data keys offline: it recovers the secrets if the master key is lost.
 
 ```sh
-awxnext keys export > keys.json        # the data keys, in clear: store it offline
-awxnext keys import keys.json          # wrap them with the master key configured now
+shevek keys export > keys.json        # the data keys, in clear: store it offline
+shevek keys import keys.json          # wrap them with the master key configured now
 ```
 
 Each secret opens only in the table, column and row it was stored in: someone who can write to
@@ -313,10 +314,10 @@ ids, so they restore as before.
 
 **Rotation:**
 
-- `awxnext keys rotate` makes a new data key for new secrets; existing secrets keep theirs.
+- `shevek keys rotate` makes a new data key for new secrets; existing secrets keep theirs.
 - To move to a **new master key** (a new secret, another KMS), set the new one in the usual
-  variables and the old one with the `AWXNEXT_OLD_` prefix (`AWXNEXT_OLD_SECRET_KEY`,
-  `AWXNEXT_OLD_KMS`...), then run `awxnext keys rewrap`, then start the nodes with the new key
+  variables and the old one with the `SHEVEK_OLD_` prefix (`SHEVEK_OLD_SECRET_KEY`,
+  `SHEVEK_OLD_KMS`...), then run `shevek keys rewrap`, then start the nodes with the new key
   only.
 
 ## Secret lookups
@@ -327,9 +328,9 @@ a job starts and when someone tests them. Anyone who may create a credential cho
 two things are refused unless a superuser allows them, on the Jobs settings page under "Secret
 lookups" (roadmap M9-06):
 
-- **awxnext's own identity.** Vault's Kubernetes login sends the pod's service account token,
+- **Shevek's own identity.** Vault's Kubernetes login sends the pod's service account token,
   and Azure Key Vault without a client secret uses the server's workload identity
-  (`AZURE_FEDERATED_TOKEN_FILE`) or managed identity. AWX sends them to any URL; awxnext only to
+  (`AZURE_FEDERATED_TOKEN_FILE`) or managed identity. AWX sends them to any URL; Shevek only to
   the hosts in `CREDENTIAL_LOOKUP_SERVER_IDENTITY_HOSTS`, one per entry: `vault.example.com`,
   `vault.example.com:8200`, `*.vault.azure.net`, or `http://vault.vault.svc:8200` for plain
   HTTP (an entry without a scheme matches https only, one without a port any port). The workload
@@ -341,13 +342,13 @@ lookups" (roadmap M9-06):
   and cloud metadata services, checked on the address they connect to.
   `CREDENTIAL_LOOKUP_ALLOWED_LOCAL_ADDRESSES` allows an address (`127.0.0.1`), a network
   (`127.0.0.0/8`) or an address and port (`127.0.0.1:8200`, for example a Vault agent beside
-  awxnext, or a proxy on loopback). The metadata endpoint Azure's managed identity uses needs no
-  entry. Through a proxy (`HTTPS_PROXY`), awxnext connects to the proxy, so only addresses
+  Shevek, or a proxy on loopback). The metadata endpoint Azure's managed identity uses needs no
+  entry. Through a proxy (`HTTPS_PROXY`), Shevek connects to the proxy, so only addresses
   written in a URL are checked: the proxy should refuse the same ones.
 
 A refused lookup sends nothing, and says which setting would allow it. Lookups with a secret of
 the credential's own (a Vault token, username and password, AppRole or certificate, an Azure
-client secret) need no listing. The master key's Vault or Key Vault (`AWXNEXT_KMS_*`), which the
+client secret) need no listing. The master key's Vault or Key Vault (`SHEVEK_KMS_*`), which the
 operator configures, is not affected.
 
 Testing a credential type with values not saved yet (`POST /api/v2/credential_types/N/test/`) is
@@ -365,9 +366,9 @@ AWX 24.6 doesn't have it.
    GitHub Apps**, with read-only access to **Contents** (and **Metadata**, which GitHub adds),
    and no webhook. Note its **App ID** or **Client ID**.
 2. On the app's page, generate a private key. GitHub downloads it as a `.pem` file.
-3. Install the app on the organization, for the repositories awxnext clones. The installation's
+3. Install the app on the organization, for the repositories Shevek clones. The installation's
    URL ends with its ID: `https://github.com/organizations/<org>/settings/installations/59980338`.
-4. In awxnext, create a credential of the type **GitHub App Installation Access Token Lookup**
+4. In Shevek, create a credential of the type **GitHub App Installation Access Token Lookup**
    with the App ID or Client ID, the installation ID and the `.pem` file's contents. For GitHub
    Enterprise Server, set **GitHub API endpoint URL** to `https://<host>/api/v3`; for GitHub
    Enterprise Cloud with data residency, to `https://api.<subdomain>.ghe.com`. **Test** asks
@@ -385,12 +386,12 @@ Personal Access Token credential used by a webhook or a collection.
 ## Secrets in job output
 
 A task that prints a secret, such as a `debug`, `-vvv`, or a failing `uri` or `command` that
-echoes its arguments, would show it to anyone who may read the job. awxnext replaces each secret
+echoes its arguments, would show it to anyone who may read the job. Shevek replaces each secret
 it hands a run with `$encrypted$` before the output is stored, published on websockets, sent to
 the log aggregator or archived (roadmap M12-02). AWX hides only the SCM password in project
 updates.
 
-What awxnext masks:
+What Shevek masks:
 
 - **Values:** the fields a credential type marks secret, in every credential the run uses,
   including values a secret lookup fetched; survey password answers, generated ones included
@@ -424,7 +425,7 @@ What it doesn't mask:
 - **What the run keeps rather than prints:** the job's artifacts (`set_stats`), which a workflow
   passes to its next nodes, and the facts it caches keep their values, except secret outputs,
   which are kept encrypted. Host names aren't masked.
-- **Values awxnext didn't hand the run:** fields that aren't secret, such as a username, and
+- **Values Shevek didn't hand the run:** fields that aren't secret, such as a username, and
   secrets that the playbook reads itself, from a file or a lookup plugin.
 
 Masking costs one pass over each event, whatever the number of secrets; see
@@ -434,13 +435,13 @@ Masking costs one pass over each event, whatever the number of secrets; see
 
 [rvav](https://github.com/damhau/rvav), a self-service VM portal, lists the VMs it manages for
 AWX. On AWX, a source from a project runs rvav's inventory plugin (the `rvav.platform`
-collection) in an execution environment. awxnext has a source type of its own, `rvav`, and
+collection) in an execution environment. Shevek has a source type of its own, `rvav`, and
 reads them itself (roadmap M4-11):
 
 1. In the inventory, add a source of the type rvav. It takes no source variables or limit;
    overwrite, the host filter, the enabled variable, update on launch and schedules work as for
    other sources.
-2. Give it a credential of the type rvav: rvav's address as awxnext reaches it
+2. Give it a credential of the type rvav: rvav's address as Shevek reaches it
    (`https://rvav.example.com`, or `http://rvav-api.rvav.svc:8080` in the same cluster) and a
    token of inventory scope. Verify SSL is on by default, against the system's CAs and the
    credential's Certificate Authority data.
@@ -451,7 +452,7 @@ the inventory's organization when the source has none) and syncs the source. Its
 command makes an rvav source when the AWX it talks to offers the type, and a project source
 otherwise.
 
-A sync is one `GET <url>/api/v1/ansible/inventory` with the token, from awxnext's own server
+A sync is one `GET <url>/api/v1/ansible/inventory` with the token, from Shevek's own server
 rather than an execution node, and imports the answer (`ansible-inventory --list`'s format, at
 most 64 MiB). It follows no redirects. Like secret lookups, it refuses loopback, link-local and
 unspecified addresses and cloud metadata services, unless listed in
@@ -462,8 +463,8 @@ answer, and says what to do when the source has no credential or rvav refuses th
 ## Backup and restore
 
 ```sh
-awxnext backup -o awxnext.tar.gz --passphrase-file pass.txt
-awxnext restore --passphrase-file pass.txt awxnext.tar.gz       # into an empty database
+shevek backup -o shevek.tar.gz --passphrase-file pass.txt
+shevek restore --passphrase-file pass.txt shevek.tar.gz       # into an empty database
 ```
 
 A backup holds the database (`pg_dump`) and, with a passphrase, the escrow of the data keys,
@@ -477,11 +478,11 @@ master key configured now. With Compose, back up from the running container, and
 only PostgreSQL started, on a new machine or new volumes:
 
 ```sh
-docker compose exec -T -e AWXNEXT_BACKUP_PASSPHRASE='...' awxnext awxnext backup -o - > awxnext.tar.gz
-gzip -t awxnext.tar.gz                # no output: the file is complete
+docker compose exec -T -e SHEVEK_BACKUP_PASSPHRASE='...' shevek shevek backup -o - > shevek.tar.gz
+gzip -t shevek.tar.gz                # no output: the file is complete
 
-docker compose up -d postgres         # a new database: no awxnext has started on it
-docker compose run --rm -T -e AWXNEXT_BACKUP_PASSPHRASE='...' awxnext restore - < awxnext.tar.gz
+docker compose up -d postgres         # a new database: no shevek has started on it
+docker compose run --rm -T -e SHEVEK_BACKUP_PASSPHRASE='...' shevek restore - < shevek.tar.gz
 docker compose up -d
 ```
 
@@ -497,25 +498,25 @@ database it came from. `kubectl exec` can lose the end of a large output and sti
 it, which resumes when it is cut off:
 
 ```sh
-pod=$(kubectl -n awxnext get pod -l app.kubernetes.io/component=control -o jsonpath='{.items[0].metadata.name}')
-kubectl -n awxnext exec $pod -- env AWXNEXT_BACKUP_PASSPHRASE='...' awxnext backup -o /tmp/awxnext.tar.gz
-kubectl -n awxnext cp --retries=10 $pod:/tmp/awxnext.tar.gz awxnext.tar.gz
-gzip -t awxnext.tar.gz && kubectl -n awxnext exec $pod -- rm /tmp/awxnext.tar.gz
+pod=$(kubectl -n shevek get pod -l app.kubernetes.io/component=control -o jsonpath='{.items[0].metadata.name}')
+kubectl -n shevek exec $pod -- env SHEVEK_BACKUP_PASSPHRASE='...' shevek backup -o /tmp/shevek.tar.gz
+kubectl -n shevek cp --retries=10 $pod:/tmp/shevek.tar.gz shevek.tar.gz
+gzip -t shevek.tar.gz && kubectl -n shevek exec $pod -- rm /tmp/shevek.tar.gz
 ```
 
 ```sh
-kubectl -n awxnext exec deploy/awxnext -- env AWXNEXT_BACKUP_PASSPHRASE='...' awxnext backup -o - > awxnext.tar.gz
-gzip -t awxnext.tar.gz                # no output: the file is complete
+kubectl -n shevek exec deploy/shevek -- env SHEVEK_BACKUP_PASSPHRASE='...' shevek backup -o - > shevek.tar.gz
+gzip -t shevek.tar.gz                # no output: the file is complete
 
-helm install awxnext oci://ghcr.io/damhau/charts/awxnext -n awxnext --create-namespace --set replicaCount=0
-kubectl -n awxnext get deployment awxnext -o json | jq '{apiVersion: "v1", kind: "Pod",
-    metadata: {name: "awxnext-restore"}, spec: (.spec.template.spec | .restartPolicy = "Never"
+helm install shevek oci://ghcr.io/dhc-ch/charts/shevek -n shevek --create-namespace --set replicaCount=0
+kubectl -n shevek get deployment shevek -o json | jq '{apiVersion: "v1", kind: "Pod",
+    metadata: {name: "shevek-restore"}, spec: (.spec.template.spec | .restartPolicy = "Never"
     | .containers[0] |= (.command = ["sleep", "infinity"] | del(.args, .readinessProbe, .livenessProbe)))}' |
-  kubectl -n awxnext apply -f -
-kubectl -n awxnext wait --for=condition=Ready pod/awxnext-restore --timeout 5m
-kubectl -n awxnext exec -i awxnext-restore -- env AWXNEXT_BACKUP_PASSPHRASE='...' awxnext restore - < awxnext.tar.gz
-kubectl -n awxnext delete pod awxnext-restore
-helm upgrade awxnext oci://ghcr.io/damhau/charts/awxnext -n awxnext --reuse-values --set replicaCount=1
+  kubectl -n shevek apply -f -
+kubectl -n shevek wait --for=condition=Ready pod/shevek-restore --timeout 5m
+kubectl -n shevek exec -i shevek-restore -- env SHEVEK_BACKUP_PASSPHRASE='...' shevek restore - < shevek.tar.gz
+kubectl -n shevek delete pod shevek-restore
+helm upgrade shevek oci://ghcr.io/dhc-ch/charts/shevek -n shevek --reuse-values --set replicaCount=1
 ```
 
 ## Job event archives
@@ -578,8 +579,8 @@ that carry them are stored with the events.
 | mTLS Event Stream | A client certificate the credential's CA signs, with `subject` (optional) as its common name, a SAN or its whole DN. |
 | OIDC Event Stream | `Authorization: Bearer <token>`: a JWT the `issuer` signs, for the `audience`, whose claims meet `claims` (optional). |
 
-awxnext does not end TLS itself, so a proxy in front of it checks the client certificate and
-passes it on in a header. awxnext reads that header only from the addresses in
+Shevek does not end TLS itself, so a proxy in front of it checks the client certificate and
+passes it on in a header. Shevek reads that header only from the addresses in
 `EVENT_STREAM_TRUSTED_PROXIES` (Settings, System, "Event streams"): without one, mTLS streams
 refuse every request. `EVENT_STREAM_CLIENT_CERT_HEADER` names the header,
 `X-Forwarded-Client-Cert` by default. It takes Envoy's and Istio's `X-Forwarded-Client-Cert`
@@ -591,7 +592,7 @@ certificate it likes.
 `claims` is a [CEL](https://cel.dev) condition on the token's claims, such as
 `claims.repository == "org/app" && claims.ref == "refs/heads/main"` for GitHub Actions' tokens
 (`issuer` `https://token.actions.githubusercontent.com`). A claim it names that the token lacks
-makes it false. awxnext fetches the issuer's discovery document and keys through the same
+makes it false. Shevek fetches the issuer's discovery document and keys through the same
 checks as secret lookups: an issuer on loopback, a link-local address or a cloud metadata
 service needs an entry in `EVENT_STREAM_ALLOWED_LOCAL_ADDRESSES`.
 
@@ -634,18 +635,18 @@ receiver at its `receiver_url`:
 
 ```yaml
 receivers:
-  - name: awxnext
+  - name: shevek
     webhook_configs:
-      - url: https://awxnext.example.com/api/v2/event_streams/<uuid>/post/
+      - url: https://shevek.example.com/api/v2/event_streams/<uuid>/post/
         send_resolved: true
         max_alerts: 0
         http_config:
           authorization:
             type: Bearer
-            credentials_file: /etc/alertmanager/awxnext-token
+            credentials_file: /etc/alertmanager/shevek-token
 ```
 
-Alertmanager sends the group again at each `repeat_interval`; awxnext keeps each alert once per
+Alertmanager sends the group again at each `repeat_interval`; Shevek keeps each alert once per
 start and status.
 
 ### GitHub
@@ -713,7 +714,7 @@ To create a connector, post to `/api/v2/event_connectors/` with these fields:
 | `python` | The Python interpreter. Empty: the interpreter of `ansible-rulebook` if the image has it, else `python3`. |
 | `enabled` | Whether the connector runs. `false` stops it. |
 | `restart_policy`, `restart_delay`, `max_restarts` | When it starts again after it stops ([Restarts](#restarts)). |
-| `buffer_size` | The events it holds while awxnext is unreachable, 1000 by default. |
+| `buffer_size` | The events it holds while Shevek is unreachable, 1000 by default. |
 
 A connector's events have its URL as their `source` (`/api/v2/event_connectors/N/`), the
 plugin's name as their `type`, and the plugin's event, with its `meta`, as their `data`. A rule
@@ -726,23 +727,23 @@ the fewest connectors:
 
 - **An execution node:** a control node starts it through the node's agent, in the agent's
   runtime: podman or docker in the connector's image, or `none`, the node's own Python.
-- **A hybrid node:** the node runs it itself, in `AWXNEXT_CONTAINER_RUNTIME`, as its jobs. With
+- **A hybrid node:** the node runs it itself, in `SHEVEK_CONTAINER_RUNTIME`, as its jobs. With
   `none`, the Helm chart's setting, the node's Python must find the collection
   (`ANSIBLE_COLLECTIONS_PATH`): on Kubernetes, put connectors in a container group instead.
 - **A container group:** a control node starts a pod, `event-connector-<id>-...`, labelled
-  `awxnext-event-connector-id`, from the group's pod spec with the connector's image.
+  `shevek-event-connector-id`, from the group's pod spec with the connector's image.
 
-awxnext sends the runner, a Python script that uses only the standard library, each time the
+Shevek sends the runner, a Python script that uses only the standard library, each time the
 connector starts, as it sends its job helper to pods: you install nothing but the collection.
-The runner needs Python 3.9 or later. It posts to awxnext at:
+The runner needs Python 3.9 or later. It posts to Shevek at:
 
 - On an execution node, the URL its agent connects to.
-- On a hybrid node with `none`, `AWXNEXT_INTERNAL_URL`, else the node's own `AWXNEXT_LISTEN`
+- On a hybrid node with `none`, `SHEVEK_INTERNAL_URL`, else the node's own `SHEVEK_LISTEN`
   address.
-- In a container on a hybrid node, or in a pod, `AWXNEXT_SERVICE_URL`, else `AWXNEXT_BASE_URL`.
+- In a container on a hybrid node, or in a pod, `SHEVEK_SERVICE_URL`, else `SHEVEK_BASE_URL`.
 
 Each placement has its own token. When the connector moves, stops, is turned off or changed,
-awxnext revokes the token: a runner left on a node that awxnext lost gets `401` from the stream
+Shevek revokes the token: a runner left on a node that Shevek lost gets `401` from the stream
 and exits, so that two copies never post at once. When the execution node of a connector stops
 being ready, or its control node sends no heartbeat for 2 minutes, the leader moves the
 connector to another node, whatever its restart policy. A control node that stops hands its
@@ -766,8 +767,8 @@ configuration restarts it with the new configuration.
 ### Buffering through an outage
 
 The plugin's events go to a queue of `buffer_size` events. The runner posts them to the stream
-in batches of up to 100, as a CloudEvents batch, and takes them off the queue once awxnext has
-answered `202`. While awxnext is unreachable or answers `429` or `5xx`, the runner keeps the
+in batches of up to 100, as a CloudEvents batch, and takes them off the queue once Shevek has
+answered `202`. While Shevek is unreachable or answers `429` or `5xx`, the runner keeps the
 events and posts them again, after `Retry-After` or a backoff from 1 to 30 seconds. When the
 queue is full, the plugin waits: the Kafka source stops reading, and its consumer group's
 offset keeps the rest of the topic. Each event's ID is its `meta.uuid`, which the Kafka source
@@ -814,10 +815,10 @@ To read a Kafka topic over SASL and TLS into a stream:
 4. Create the connector:
 
    ```sh
-   curl -u admin -H 'Content-Type: application/json' https://awxnext.example.com/api/v2/event_connectors/ -d '{
+   curl -u admin -H 'Content-Type: application/json' https://shevek.example.com/api/v2/event_connectors/ -d '{
      "name": "orders", "organization": 1, "event_stream": 4,
      "source": "ansible.eda.kafka",
-     "args": {"host": "kafka.example.com", "port": 9093, "topic": "orders", "group_id": "awxnext",
+     "args": {"host": "kafka.example.com", "port": 9093, "topic": "orders", "group_id": "shevek",
               "offset": "earliest", "security_protocol": "SASL_SSL", "sasl_mechanism": "SCRAM-SHA-512"},
      "filters": [{"ansible.eda.json_filter": {"exclude_keys": ["card_number"]}}],
      "credentials": [12], "execution_environment": 3, "instance_group": 2}'
@@ -837,9 +838,9 @@ To read a Kafka topic over SASL and TLS into a stream:
 | `completed`, `failed` | Ended and not restarted; `status_explanation` says why. |
 
 `stats` is what the runner last reported, every 5 seconds: events `sent`, `buffered`,
-`dropped` and `rejected`, `retries`, and whether awxnext is `unreachable`. Each run, the last 20
+`dropped` and `rejected`, `retries`, and whether Shevek is `unreachable`. Each run, the last 20
 of each connector, is at `/api/v2/event_connectors/N/runs/`, with its node, exit code (`1`: the
-plugin failed; `2`: the runner couldn't start it, such as a plugin not found; `3`: awxnext
+plugin failed; `2`: the runner couldn't start it, such as a plugin not found; `3`: Shevek
 refused its token), its explanation and the last 64 KiB of its log. A connector has version
 history, `used_by`, and GitOps documents of kind `EventConnector` ([GitOps](gitops.md)).
 
@@ -883,7 +884,7 @@ Every expression sees `event`, the event as a CloudEvent's JSON format has it: `
 `once_after` or a [pattern](#patterns) fires for several events also sees `events`, all of them
 in the order they were received; `event` is the first.
 
-When you save a rule, awxnext compiles each expression and checks its types against the schema
+When you save a rule, Shevek compiles each expression and checks its types against the schema
 of each stream's 100 latest events, test mode included. A field that the events don't have is
 dynamic and passes the check. A whole number is an `int`, a number with a fraction a `double`,
 and Alertmanager and Grafana streams know their alerts' fields (`labels` and `annotations` are
@@ -938,7 +939,7 @@ guardrails are a backtest's. The answer has:
 | `events` | Each event checked, newest first: its `stream`, `sequence`, `event_id`, `event_type`, `received` and `test_mode`; whether it `matched`; for a miss, the `reason` and the failed part in `filter`, as a [decision](#decisions) has them; with conditions, the `conditions` it matches, from 0, and an event that matches none doesn't match; for a match, the `key` and the `action`'s values, or `key_error` and `action_errors`. |
 
 With a filter that doesn't compile, the check runs nothing and answers the errors alone. To
-check a draft, you need to see its streams; otherwise awxnext refuses with `403`.
+check a draft, you need to see its streams; otherwise Shevek refuses with `403`.
 
 ### Throttles
 
@@ -1008,7 +1009,7 @@ action's outcome. Only one of them counts toward the [circuit breaker](#circuit-
 window that fires is one firing. A key's window holds 1,000 events at most; past that, an event
 is `deduplicated`.
 
-Windows count by the time awxnext received each event, not by the event's `time`, which a
+Windows count by the time Shevek received each event, not by the event's `time`, which a
 sender sets and can get wrong; the filter and the conditions can still read `event.time`. An
 event is late when it was received more than `pattern_window` seconds before the newest event of
 its key that the rule decided: this happens when the rule reads several streams and one of them
@@ -1048,7 +1049,7 @@ its decisions.
   card's title; otherwise both post `Event rule <name>: <type>`.
 - **`post_event`** posts an event to the target stream, with the ID
   `rule-<rule>-<stream>-<sequence>` and the source `/api/v2/event_rules/<rule>/`. Other rules
-  can read it. The extension `awxnextdepth` counts the rules an event went through: past 8,
+  can read it. The extension `shevekdepth` counts the rules an event went through: past 8,
   the rule refuses to post, so rules that post to each other don't loop.
 - **`log`** records the message in the decision, with the outcome `logged`: its `reason` holds
   the first 1,000 characters, and `details.message` the whole message.
@@ -1067,7 +1068,7 @@ last saved the source. To save an enabled rule, the owner must be able to view i
 to perform its action: launch the template, change the notification template, or change the
 target stream. Otherwise the save is refused with `403` and the reason.
 
-awxnext checks the same rights again before each action. When the owner lost one, the rule
+Shevek checks the same rights again before each action. When the owner lost one, the rule
 stops: it is disabled, and its `stopped_reason` and the event's decision say why. To restart
 the rule, enable it again: you become its owner.
 
@@ -1085,7 +1086,7 @@ A rule's `mode` says what it does with an action that its guardrails let through
 | `approval` | Asks for a workflow approval of each action, and acts once it is approved. |
 | `auto` | Acts. |
 
-To turn a rule off, set `enabled` to `false`. Rules created before awxnext had modes are in
+To turn a rule off, set `enabled` to `false`. Rules created before Shevek had modes are in
 `auto` mode.
 
 In `shadow` mode, the rule applies its filter, throttle and guardrails as in the other modes. Its
@@ -1105,7 +1106,7 @@ the rule to another mode, its shadow decisions don't throttle it or count toward
 1. Optional: to have a person check each action first, move the rule to `approval` mode:
    `PATCH /api/v2/event_rules/N/` with `{"mode": "approval"}`.
 1. When the decisions are right, move the rule to `auto` mode with `{"mode": "auto"}`. You
-   need the `EventRule Automate` role on the rule, or `Organization Admin`; otherwise awxnext
+   need the `EventRule Automate` role on the rule, or `Organization Admin`; otherwise Shevek
    refuses with `403`.
 
 Changing the mode of a rule that holds `once_after` windows drops their events: the rule starts
@@ -1134,17 +1135,17 @@ Once the approval is decided, the decision takes its outcome:
 
 | Approval | Decision |
 |---|---|
-| Approved | The rule acts, as its owner, and the decision is `launched`, `notified` or `posted`. awxnext checks the owner's rights and the blast radius again first; it doesn't check the maintenance windows and the breaker again. |
+| Approved | The rule acts, as its owner, and the decision is `launched`, `notified` or `posted`. Shevek checks the owner's rights and the blast radius again first; it doesn't check the maintenance windows and the breaker again. |
 | Denied | `denied`, with who denied it. |
 | Timed out after `approval_timeout` seconds | `timed_out`. |
-| Canceled, or the rule disabled or moved to `shadow` mode | `canceled`. awxnext cancels the pending approvals of a rule disabled, moved to `shadow` mode or deleted. |
+| Canceled, or the rule disabled or moved to `shadow` mode | `canceled`. Shevek cancels the pending approvals of a rule disabled, moved to `shadow` mode or deleted. |
 
 The rule acts once for each approval, even when several nodes run. An action that waits for
 approval holds its `once_within` key, and counts toward the circuit breaker, as an action does.
 
 ### Guardrails
 
-Before each action, in every mode, awxnext checks the rule's guardrails. A guardrail that holds
+Before each action, in every mode, Shevek checks the rule's guardrails. A guardrail that holds
 an action back gives the decision the outcome `held`, with the guardrail in `guardrail`, the
 reason in `reason`, and what it found in `details`. An action held back is dropped: the rule
 doesn't try it again later, and it doesn't hold its `once_within` key, so the key's next event
@@ -1166,7 +1167,7 @@ a host named `web-01` in two inventories of the organization is the same host.
 
 The hosts a launch runs on are those of its inventory that its limit selects, as Ansible
 resolves a pattern: groups and their children, host names, wildcards, `~` regular expressions,
-`&` and `!`. For a workflow, awxnext resolves the inventory and the limit of each job template
+`&` and `!`. For a workflow, Shevek resolves the inventory and the limit of each job template
 node, prompts included. A pattern with a subscript (`web[0:2]`) or a file (`@hosts.txt`) selects
 more hosts than Ansible would, never fewer, and `details.hosts_approximate` says so. Disabled
 hosts are left out.
@@ -1180,7 +1181,7 @@ resets it. A firing is an action that ran, failed, waited for approval, or would
 counts as one more firing: a failed action counts twice. The other keys are not affected. `0`
 turns the breaker off.
 
-When the breaker trips, awxnext sends a notification with `breaker_notification_template`. A
+When the breaker trips, Shevek sends a notification with `breaker_notification_template`. A
 `webhook` posts the rule, the `key`, the `firings`, the `window` and the `reset` URL; an `email`
 has them in its body. Trips in `shadow` mode don't notify.
 
@@ -1190,7 +1191,7 @@ and the `firings` that tripped it; a reset one has `reset_at` and `reset_by`. To
 breaker, post its key; post no key to reset every breaker of the rule:
 
 ```sh
-curl -u admin -H 'Content-Type: application/json' https://awxnext.example.com/api/v2/event_rules/7/reset_breaker/ -d '{"key": "web-01:9100"}'
+curl -u admin -H 'Content-Type: application/json' https://shevek.example.com/api/v2/event_rules/7/reset_breaker/ -d '{"key": "web-01:9100"}'
 ```
 
 The answer gives how many breakers were reset. Resetting takes the right to change the rule.
@@ -1204,7 +1205,7 @@ On the rule's page, **Circuit breakers** lists its tripped breakers, with **Rese
 A maintenance window or a change freeze is a calendar of periods when rules must not act. Inside
 one, a rule's action is held back, with the guardrail `maintenance_window` or `change_freeze`, or,
 when the rule's `window_action` is `approval`, it waits for a [workflow
-approval](#approval-mode), in any mode but `shadow`. The window time is when awxnext received the
+approval](#approval-mode), in any mode but `shadow`. The window time is when Shevek received the
 event.
 
 To create one, post to `/api/v2/maintenance_windows/`:
@@ -1238,7 +1239,7 @@ This change freeze holds back every rule of organization 1 on Saturdays from 22:
 Zurich time, but on 26 December:
 
 ```sh
-curl -u admin -H 'Content-Type: application/json' https://awxnext.example.com/api/v2/maintenance_windows/ -d '{
+curl -u admin -H 'Content-Type: application/json' https://shevek.example.com/api/v2/maintenance_windows/ -d '{
   "name": "Saturday freeze",
   "organization": 1,
   "kind": "freeze",
@@ -1273,7 +1274,7 @@ resolving event that the filter doesn't match still resolves the key. The window
 rule has read the events received before its end: a backlog doesn't make a check miss a
 resolving event received in time.
 
-With `check: template`, awxnext launches `check_template` as the rule's owner, `check_window`
+With `check: template`, Shevek launches `check_template` as the rule's owner, `check_window`
 seconds after the action finished. For a rule that launches, the check template gets the
 action's `extra_vars` and `limit`, so it must prompt for them, as the action's template does.
 The job decides: `successful` is `fixed`, `failed` is `not_fixed`, and `error` or `canceled`
@@ -1316,7 +1317,7 @@ node once the check is due, settles it.
 
 When a check finds a key `not_fixed`, or the action failed, outside `shadow` mode:
 
-- awxnext sends `check_notification_template`. A `webhook` posts the `rule`, the `key`, the
+- Shevek sends `check_notification_template`. A `webhook` posts the `rule`, the `key`, the
   firing `event`, the action's `job`, and the `check` with its `id`, `outcome`, `reason` and
   `url`; an `email` has them in its body.
 - With `check_approval`, in `auto` mode, the key's next action waits for a workflow approval,
@@ -1344,12 +1345,12 @@ the event that resolved the key in `resolved_by`. A decision names its check in 
 check's outcome in `check_outcome`. A job's `summary_fields.event_rule_checks` lists the checks
 it is the action of (`role: action`) or the check job of (`role: check`).
 
-The metric `awxnext_event_rule_checks_total{rule, outcome}` counts the checks by outcome on each
+The metric `shevek_event_rule_checks_total{rule, outcome}` counts the checks by outcome on each
 node. To graph a rule's success rate across nodes:
 
 ```promql
-sum by (rule) (increase(awxnext_event_rule_checks_total{outcome="fixed"}[7d]))
-  / sum by (rule) (increase(awxnext_event_rule_checks_total{outcome=~"fixed|not_fixed|action_failed"}[7d]))
+sum by (rule) (increase(shevek_event_rule_checks_total{outcome="fixed"}[7d]))
+  / sum by (rule) (increase(shevek_event_rule_checks_total{outcome=~"fixed|not_fixed|action_failed"}[7d]))
 ```
 
 In the UI, the rule's page shows its success rate and its latest checks, and the list of rules
@@ -1430,7 +1431,7 @@ the rule's fields that you'd change: the backtest runs that draft and leaves the
 To backtest a rule you haven't saved, post all its fields to `/api/v2/event_rules/backtest/`:
 
 ```sh
-curl -u admin -H 'Content-Type: application/json' https://awxnext.example.com/api/v2/event_rules/7/backtest/ -d '{
+curl -u admin -H 'Content-Type: application/json' https://shevek.example.com/api/v2/event_rules/7/backtest/ -d '{
   "since": "2026-11-14T00:00:00Z",
   "until": "2026-11-15T00:00:00Z",
   "host_lock": true
@@ -1472,11 +1473,11 @@ A backtest approximates what happened. Its `approximations` list says how:
   approval.
 
 To run a backtest, you need to see the rule, its streams, and the template, notification
-template or stream it acts on. Otherwise awxnext refuses with `403`.
+template or stream it acts on. Otherwise Shevek refuses with `403`.
 
 ### Testing rules offline
 
-`awxnext rules test DIR` runs sample events through the event rules of a
+`shevek rules test DIR` runs sample events through the event rules of a
 [GitOps](gitops.md) directory, without a server, and compares the decisions with the ones you
 expect. Run it in the CI of the repository that declares your rules. Tests are YAML documents
 of kind `EventRuleTest`, in any file of the directory; a sync skips them. This test checks the
@@ -1562,12 +1563,12 @@ spec:
 ```
 
 ```console
-$ awxnext rules test -v rules/
+$ shevek rules test -v rules/
 ok    rules_test.yml#1  Restart once per instance an hour (3 events)
 1 test, 1 passed, 0 failed
 ```
 
-`awxnext rules test` exits with `0` when every test passes, `1` when a test fails, and `2` when
+`shevek rules test` exits with `0` when every test passes, `1` when a test fails, and `2` when
 a document doesn't load or a rule's expression doesn't compile. `-v` lists the tests that pass
 too. The repository's [`docs/examples/rules`](examples/rules) directory holds a rule, a change
 freeze and their tests.
@@ -1579,15 +1580,15 @@ never by key or event value:
 
 | Metric | What it counts |
 |---|---|
-| `awxnext_event_stream_received_total{stream}` | Events a stream stored. |
-| `awxnext_event_stream_duplicates_total{stream}` | Events a stream dropped as already received. |
-| `awxnext_event_stream_refused_total{stream, reason}` | Requests a stream refused: `invalid`, `unauthorized`, `forbidden`, `not_found`, `too_large`, `rate_limited`, `unavailable` or `error`. `stream` is empty when the URL names no stream. |
-| `awxnext_event_stream_lag_seconds{stream}` | A histogram of the seconds from an event's receipt to the rules' decisions on it. |
-| `awxnext_event_stream_backlog_events{stream}` | The events the rules still have to decide, as of the node's last batch. |
-| `awxnext_event_rule_matched_total{rule}` | Events the rule's filter held for. |
-| `awxnext_event_rule_decisions_total{rule, outcome}` | Decisions by outcome. A decision that waits for a window or an approval counts again when it gets its final outcome, such as `launched` or `failed`. |
-| `awxnext_event_rule_held_total{rule, guardrail}` | Actions a guardrail held back. |
-| `awxnext_event_rule_checks_total{rule, outcome}` | [Checks of fixes](#checking-fixes) settled, by outcome. |
+| `shevek_event_stream_received_total{stream}` | Events a stream stored. |
+| `shevek_event_stream_duplicates_total{stream}` | Events a stream dropped as already received. |
+| `shevek_event_stream_refused_total{stream, reason}` | Requests a stream refused: `invalid`, `unauthorized`, `forbidden`, `not_found`, `too_large`, `rate_limited`, `unavailable` or `error`. `stream` is empty when the URL names no stream. |
+| `shevek_event_stream_lag_seconds{stream}` | A histogram of the seconds from an event's receipt to the rules' decisions on it. |
+| `shevek_event_stream_backlog_events{stream}` | The events the rules still have to decide, as of the node's last batch. |
+| `shevek_event_rule_matched_total{rule}` | Events the rule's filter held for. |
+| `shevek_event_rule_decisions_total{rule, outcome}` | Decisions by outcome. A decision that waits for a window or an approval counts again when it gets its final outcome, such as `launched` or `failed`. |
+| `shevek_event_rule_held_total{rule, guardrail}` | Actions a guardrail held back. |
+| `shevek_event_rule_checks_total{rule, outcome}` | [Checks of fixes](#checking-fixes) settled, by outcome. |
 
 With tracing on (`OTEL_EXPORTER_OTLP_ENDPOINT`), each event the rules decide has a trace: a span
 `event_stream event`, with a span `event_rule decide` for each rule that matched it, and the
@@ -1616,7 +1617,7 @@ instance. The stream is the one in [Alertmanager](#alertmanager); the job templa
 `Restart service` prompts for variables and the limit:
 
 ```sh
-curl -u admin -H 'Content-Type: application/json' https://awxnext.example.com/api/v2/event_rules/ -d '{
+curl -u admin -H 'Content-Type: application/json' https://shevek.example.com/api/v2/event_rules/ -d '{
   "name": "Restart on ServiceDown",
   "organization": 1,
   "streams": [3],
@@ -1637,7 +1638,7 @@ one for the same instance within the hour is `throttled`. To declare the rule in
 
 ## Importing rulebooks
 
-awxnext imports the rulebooks of [ansible-rulebook](https://ansible.readthedocs.io/projects/rulebook/)
+Shevek imports the rulebooks of [ansible-rulebook](https://ansible.readthedocs.io/projects/rulebook/)
 1.3: it translates each ruleset into event streams, event connectors and event rules, and
 reports, for each source, rule and action, whether it translated it, and why not. Every rulebook
 belongs to a project:
@@ -1663,7 +1664,7 @@ belongs to a project:
 | `source_streams` | The sources that an existing event stream feeds instead of their own, as EDA's source mappings: `{"<source name>": <stream ID>}`. A source without a name is `__SOURCE_n`, the rulebook's nth source. A mapped source gets no stream or connector of its own: its ruleset's rules read the stream. You can set them on a file's rulebook too, with a stream you can see. |
 | `revision`, `imported` | The project's revision the file came from; when the rulebook was last imported. |
 | `import_error` | Why the last import couldn't read the rulebook. The objects of the import before stay as they were. |
-| `report` | What became of each ruleset, source, rule and action: `translated`, `partial` or `not_translated`, the `reasons` for what isn't, the `notes` where awxnext behaves otherwise than ansible-rulebook, and the `object` each piece became. `summary` counts the rules by status. |
+| `report` | What became of each ruleset, source, rule and action: `translated`, `partial` or `not_translated`, the `reasons` for what isn't, the `notes` where Shevek behaves otherwise than ansible-rulebook, and the `object` each piece became. `summary` counts the rules by status. |
 
 `/api/v2/rulebooks/N/event_streams/`, `event_connectors/` and `event_rules/` list the objects a
 rulebook's imports made, and `POST /api/v2/rulebooks/N/import/` imports it again. Whoever can
@@ -1728,7 +1729,7 @@ project.
 
 ### How rulebooks translate
 
-**Conditions** become CEL filters. awxnext translates `==`, `!=`, `<`, `<=`, `>`, `>=`, `+`
+**Conditions** become CEL filters. Shevek translates `==`, `!=`, `<`, `<=`, `>`, `>=`, `+`
 and `-` on numbers, `and`, `or`, `not`, `is defined`, `is not defined`, `in`, `not in`,
 `contains`, `not contains`, `is search`, `is match` and `is regex` with `ignorecase` and
 `multiline`, `is select` and `is selectattr` with their operators, `vars.` from the
@@ -1750,13 +1751,13 @@ on. A throttle's `once_within` and `once_after` become the rule's throttle, keye
   every event it matches.
 - `default_events_ttl` is the window of the ruleset's patterns, 2 hours by default.
 - `execution_strategy`: see the differences below.
-- `gather_facts` isn't translated: awxnext's rules don't see the hosts' facts.
+- `gather_facts` isn't translated: Shevek's rules don't see the hosts' facts.
 - `hosts` is the limit of a launch that sets none, when its event names no hosts in
   `event.meta.hosts`, and of every such launch of a rule with several conditions.
 
 **Actions.**
 
-| ansible-rulebook | awxnext |
+| ansible-rulebook | Shevek |
 |---|---|
 | `run_job_template`, `run_workflow_template` | `launch`, with `job_args.extra_vars` and `job_args.limit`, the variable `ansible_eda` (the ruleset, the rule and the event or events, as ansible-rulebook sets it), `retries` and `delay` as `retries` and `retry_delay`, and `post_events` and `set_facts` as `post_artifacts`. The template must prompt for variables and the limit: otherwise AWX leaves them out, and so does the rule, with a note. |
 | `post_event`, `set_fact` | `post_event` to the ruleset's stream, or the stream of the ruleset it names. |
@@ -1765,22 +1766,22 @@ on. A throttle's `once_within` and `once_after` become the rule's throttle, keye
 
 ### Differences from ansible-rulebook
 
-Where awxnext can't do what ansible-rulebook does, the import reports the piece as not
+Where Shevek can't do what ansible-rulebook does, the import reports the piece as not
 translated rather than approximating it. Where it does it otherwise, the report notes it:
 
-- **Facts.** awxnext keeps no facts. `set_fact` and `set_facts` post an event that the rules
+- **Facts.** Shevek keeps no facts. `set_fact` and `set_facts` post an event that the rules
   match once, as it comes, and conditions on `fact.` read that event. `retract_fact` isn't
   translated.
 - **Joins.** A condition reads the event it tests: a condition on `events.` or `facts.`, such
   as `events.m_0.host == events.m_1.host`, isn't translated.
 - **Sequential execution.** ansible-rulebook runs a ruleset's actions one at a time and waits
-  for each job. awxnext's rules act as their events come; to keep jobs from overlapping, set
+  for each job. Shevek's rules act as their events come; to keep jobs from overlapping, set
   `max_concurrent_runs` or `host_lock`.
 - **Actions of a rule.** Each action is a rule of its own: they act on the same events without
   waiting for each other.
 - **Alertmanager.** The stream gives the rules each alert, as ansible-rulebook with
   `skip_original_data: true`, and takes an alert again only when its status or start changes.
-  ansible-rulebook acts again on each notification that repeats an alert; awxnext acts once,
+  ansible-rulebook acts again on each notification that repeats an alert; Shevek acts once,
   unless the throttle would let it act again. `event.payload`, `event.meta.endpoint` and
   `event.meta.headers` aren't translated.
 - **Webhooks.** `event.meta.endpoint` and `event.meta.headers` aren't translated, and the
@@ -1792,28 +1793,28 @@ translated rather than approximating it. Where it does it otherwise, the report 
   an `all` pattern, where ansible-rulebook matches it with one. A throttle on a rule with
   several conditions isn't translated: such a rule acts once per window.
 
-awxnext's tests import every example rulebook of ansible-rulebook 1.3.2 and of the ansible.eda
+Shevek's tests import every example rulebook of ansible-rulebook 1.3.2 and of the ansible.eda
 2.13.0 collection. They also give the same Alertmanager notifications to an Alertmanager
-rulebook run by ansible-rulebook itself and imported into awxnext, and check that each launches
+rulebook run by ansible-rulebook itself and imported into Shevek, and check that each launches
 the jobs and logs the messages that `test/testdata/rulebooks/alertmanager.expected.json` lists,
-written from ansible-rulebook's semantics. awxnext launches one job fewer, for the alert that
+written from ansible-rulebook's semantics. Shevek launches one job fewer, for the alert that
 Alertmanager sends again.
 
 ## EDA's API
 
-awxnext answers the API of Event-Driven Ansible's controller, `/api/eda/v1/`, so the
+Shevek answers the API of Event-Driven Ansible's controller, `/api/eda/v1/`, so the
 `ansible.eda` collection's modules and the Terraform provider's EDA data source work against
-it. `/api/` lists it as AAP does (`"apis": {"eda": "/api/eda/"}`). It is a view of awxnext's
+it. `/api/` lists it as AAP does (`"apis": {"eda": "/api/eda/"}`). It is a view of Shevek's
 own objects, with EDA's field names, filters, pagination (`page`, `page_size` up to 200,
 `count`, `next`, `previous`), errors (`{"field": ["message"]}`, 404 for an unknown page) and
-authentication (basic or a token, as `/api/v2/`). RBAC is awxnext's: a user sees and changes
-what awxnext's roles let them, and an object they can't see answers 403.
+authentication (basic or a token, as `/api/v2/`). RBAC is Shevek's: a user sees and changes
+what Shevek's roles let them, and an object they can't see answers 403.
 
-| EDA | awxnext |
+| EDA | Shevek |
 |---|---|
 | `organizations/`, `teams/`, `users/`, `users/me/` | organizations, teams, users (EDA's user list shows fewer fields than a user's page, as EDA's does) |
-| `role_definitions/`, `role_user_assignments/`, `role_team_assignments/` | awxnext's roles; EDA's `Organization Auditor` is `Organization Audit` |
-| `credential-types/`, `eda-credentials/`, `credential-input-sources/` | credential types (a new one is `cloud` unless it says), credentials (one of a name per organization, as EDA has it), input sources; `test/` and `copy/` as awxnext's |
+| `role_definitions/`, `role_user_assignments/`, `role_team_assignments/` | Shevek's roles; EDA's `Organization Auditor` is `Organization Audit` |
+| `credential-types/`, `eda-credentials/`, `credential-input-sources/` | credential types (a new one is `cloud` unless it says), credentials (one of a name per organization, as EDA has it), input sources; `test/` and `copy/` as Shevek's |
 | `decision-environments/` | execution environments: `image_url` is the image, `pull_policy` the pull option |
 | `projects/`, `projects/N/sync/` | git projects; `import_state` from the last sync, `import_error` its explanation, `proxy` and `verify_ssl` as below |
 | `rulebooks/`, `rulebooks/N/sources/` | the rulebooks a project's syncs import ([Importing rulebooks](#importing-rulebooks)), and their sources with EDA's names (`__SOURCE_n` for one without a name) and the rulebook's hash |
@@ -1862,26 +1863,26 @@ copies. EDA-only settings (`restart_policy`, `log_level`, `restart_on_project_up
 - **Delete.** Deleting an activation deletes its rulebook and the connectors, rules and streams
   made from it; deleting a project deletes its rulebooks and activations.
 
-What EDA has that awxnext doesn't: activations run no `ansible-rulebook`, so there is no
+What EDA has that Shevek doesn't: activations run no `ansible-rulebook`, so there is no
 activation instance, log or `current_job_id` (each connector has its own runs and log), and
 the rule engine credential, `enable_persistence` and `log_level` are kept but change nothing,
-as awxnext keeps rules' state in PostgreSQL. `rules_fired_count` isn't given: a rule's
+as Shevek keeps rules' state in PostgreSQL. `rules_fired_count` isn't given: a rule's
 decision log has what it did. Rules that don't translate ([Differences from
 ansible-rulebook](#differences-from-ansible-rulebook)) don't run in an activation either:
 `status_message` counts them, and the activation's rulebook shows its report. The controller
 token isn't used: rules launch jobs as their owner.
 
-The `ansible.eda` 2.13.0 collection's integration targets run against awxnext nightly
+The `ansible.eda` 2.13.0 collection's integration targets run against Shevek nightly
 (`compat/`, suite `eda`).
 
 ## Collection hub
 
-awxnext serves Ansible collections on Galaxy's v3 API, in the URLs of galaxy_ng (Automation
+Shevek serves Ansible collections on Galaxy's v3 API, in the URLs of galaxy_ng (Automation
 Hub), so `ansible-galaxy` and `ansible-builder` install from it unchanged. It keeps collections
 only: build execution environments with `ansible-builder` and push them to your own registry.
 
 Collections belong to namespaces (`/api/v2/collection_namespaces/`), each owned by an
-organization. A namespace's name is unique in awxnext and is the first part of its collections'
+organization. A namespace's name is unique in Shevek and is the first part of its collections'
 names (`acme` in `acme.tools`): lowercase letters, digits and single underscores, starting with
 a letter, up to 64 characters. A namespace that has collections can't be renamed or deleted.
 An organization's administrators create its namespaces; their collections are
@@ -1929,47 +1930,47 @@ collections are in.
 Older clients' paths, `/api/galaxy/content/published/v3/collections/...` and
 `/api/galaxy/v3/collections/...`, answer the same. Lists are paginated as Pulp's: `limit` (10 by
 default, at most 100) and `offset`, with `meta.count`, `links` and `data`; versions come highest
-first. A version's `download_url` starts with the address the client reached awxnext at, which
+first. A version's `download_url` starts with the address the client reached Shevek at, which
 `ansible-galaxy` also sends its token to.
 
 ### ansible-galaxy
 
-To install from awxnext before Galaxy, list it in `ansible.cfg`:
+To install from Shevek before Galaxy, list it in `ansible.cfg`:
 
 ```ini
 [galaxy]
-server_list = awxnext, galaxy
+server_list = shevek, galaxy
 
-[galaxy_server.awxnext]
-url = https://awxnext.example.com/api/galaxy/content/published/
+[galaxy_server.shevek]
+url = https://shevek.example.com/api/galaxy/content/published/
 token = <a personal token>
 
 [galaxy_server.galaxy]
 url = https://galaxy.ansible.com/
 ```
 
-Or set the same in the environment: `ANSIBLE_GALAXY_SERVER_LIST=awxnext,galaxy`,
-`ANSIBLE_GALAXY_SERVER_AWXNEXT_URL` and `ANSIBLE_GALAXY_SERVER_AWXNEXT_TOKEN`. `ansible-galaxy`
+Or set the same in the environment: `ANSIBLE_GALAXY_SERVER_LIST=shevek,galaxy`,
+`ANSIBLE_GALAXY_SERVER_SHEVEK_URL` and `ANSIBLE_GALAXY_SERVER_SHEVEK_TOKEN`. `ansible-galaxy`
 asks every server for a collection's versions and takes the highest that matches, whichever
-server has it: to make sure a private collection comes from awxnext, give its server in
+server has it: to make sure a private collection comes from Shevek, give its server in
 `requirements.yml`:
 
 ```yaml
 collections:
   - name: acme.tools
     version: ">=1.0.0,<2.0.0"
-    source: https://awxnext.example.com/api/galaxy/content/published/
+    source: https://shevek.example.com/api/galaxy/content/published/
 ```
 
 ### Publishing a collection
 
 To publish, you need the `CollectionNamespace Upload` or `Admin` role on the namespace, or to
 administer its organization, and a personal token with the `write` scope. Build the collection
-and publish it to awxnext's server:
+and publish it to Shevek's server:
 
 ```sh
 ansible-galaxy collection build acme/tools/
-ansible-galaxy collection publish acme-tools-1.0.0.tar.gz --server awxnext
+ansible-galaxy collection publish acme-tools-1.0.0.tar.gz --server shevek
 ```
 
 `ansible-galaxy` waits for the import and prints its warnings and errors; `--no-wait` returns at
@@ -2003,8 +2004,8 @@ administrators and its Approval role) approve what waits in `staging`, or reject
 `/api/v2/`:
 
 ```sh
-curl -X POST -H "Authorization: Bearer $TOKEN" https://awxnext.example.com/api/v2/collection_versions/42/approve/
-curl -X POST -H "Authorization: Bearer $TOKEN" https://awxnext.example.com/api/v2/collection_versions/42/reject/
+curl -X POST -H "Authorization: Bearer $TOKEN" https://shevek.example.com/api/v2/collection_versions/42/approve/
+curl -X POST -H "Authorization: Bearer $TOKEN" https://shevek.example.com/api/v2/collection_versions/42/reject/
 ```
 
 Or with galaxy_ng's move, `POST .../move/staging/published/` (or `.../staging/rejected/`): it
@@ -2033,7 +2034,7 @@ An organization's administrators hold all of them on its namespaces, its members
 A namespace's owners deprecate a collection, as galaxy_ng does: `PATCH` its path with
 `{"deprecated": true}` (`false` to undo), or `/api/v2/collections/<id>/`. A deprecated
 collection still installs, without a warning from `ansible-galaxy`: the flag is in its entry for
-whoever lists the hub's collections. awxnext answers with the collection, at once, where
+whoever lists the hub's collections. Shevek answers with the collection, at once, where
 galaxy_ng answers with a task.
 
 They also delete a version (`DELETE` its path, or `/api/v2/collection_versions/<id>/`) or a
@@ -2051,26 +2052,26 @@ collection doesn't change an image.
 
 ### Module and plugin docs
 
-After each upload's import, and after a sync mirrors a version, awxnext reads the version's
+After each upload's import, and after a sync mirrors a version, Shevek reads the version's
 README (the file `galaxy.yml` names, up to 512 KiB) and the docs of its modules, plugins and
 roles with `ansible-doc --metadata-dump`, as galaxy-importer does. A background worker on each
 node reads one version at a time, the newest first, in a private temporary directory removed
-afterwards, and gives up after 10 minutes. Versions uploaded before awxnext read docs are read too.
+afterwards, and gives up after 10 minutes. Versions uploaded before Shevek read docs are read too.
 
 `ansible-doc` imports some of the collection's Python code, so it runs where jobs run. The
 `HUB_COLLECTION_DOCS` setting (Settings, System) chooses where:
 
 | Value | Where `ansible-doc` runs |
 |---|---|
-| `isolated` (default) | In the organization's default execution environment (`AWXNEXT_DEFAULT_EE_IMAGE` without one), with podman or docker and no network; or, with runtime `none`, as a job user of its own. A node with neither that runs in a Kubernetes cluster with a service account that may create pods, such as the Helm chart's replicas with `containerGroups.rbac`, reads them in a pod of that image. Any other node reads no docs. |
+| `isolated` (default) | In the organization's default execution environment (`SHEVEK_DEFAULT_EE_IMAGE` without one), with podman or docker and no network; or, with runtime `none`, as a job user of its own. A node with neither that runs in a Kubernetes cluster with a service account that may create pods, such as the Helm chart's replicas with `containerGroups.rbac`, reads them in a pod of that image. Any other node reads no docs. |
 | `server_user` | Also as the server's own user, on a node with none of these. Set it only when you trust uploaders as you trust the server. |
 | `off` | Nowhere: no docs are read. |
 
 A docs pod runs as a container group's job pod does: in the node's namespace, created with
 the node's service account (the chart's Role allows it), with the shim streaming the artifact in
 and the docs out. It's named `collection-docs-<version id>-…`, labelled
-`awxnext-collection-docs: "<version id>"`, and deleted once the docs are read or the 10 minutes
-are up, `AWXNEXT_KEEP_JOB_PODS` aside. The registry credential of the organization's execution
+`shevek-collection-docs: "<version id>"`, and deleted once the docs are read or the 10 minutes
+are up, `SHEVEK_KEEP_JOB_PODS` aside. The registry credential of the organization's execution
 environment becomes the pod's image pull secret.
 
 The chart's NetworkPolicy `<release>-collection-docs` selects these pods by that label. It lets
@@ -2081,7 +2082,7 @@ enforces NetworkPolicy, as Calico and Cilium do; on a cluster whose plugin doesn
 have the network of any pod. NetworkPolicies add up: a policy of your own that selects every pod
 of the namespace, as a default-deny policy with egress rules often does, gives the docs pods its
 egress too. Leave them out of it with a `matchExpressions` entry
-`{key: awxnext-collection-docs, operator: DoesNotExist}` in its `podSelector`. To ship your own
+`{key: shevek-collection-docs, operator: DoesNotExist}` in its `podSelector`. To ship your own
 policy for them instead, set `collectionDocs.networkPolicy.enabled: false`.
 
 A version whose docs can't be read still installs; its docs say why. They are on
@@ -2127,27 +2128,27 @@ all are listed without their diff (`omitted`).
 
 ### Signing collections
 
-Approval signs the version's `MANIFEST.json` with awxnext's active signing key: a detached,
+Approval signs the version's `MANIFEST.json` with Shevek's active signing key: a detached,
 armored GPG signature, as galaxy_ng's signing service makes. `ansible-galaxy` checks that
 signature, then `MANIFEST.json`'s checksum of `FILES.json`, then `FILES.json`'s checksum of each
 file, so one signature covers the whole collection. A version published by an upload to a
 namespace with `auto_approve` is signed the same way.
 
-awxnext makes its first key (RSA 3072, user ID `awxnext collection hub`) when it first signs.
+Shevek makes its first key (RSA 3072, user ID `shevek collection hub`) when it first signs.
 The private key is wrapped by the [master key](#master-key), as credentials' secrets are, and
-never leaves awxnext: `/api/v2/collection_signing_keys/` shows each key's fingerprint, public key
+never leaves Shevek: `/api/v2/collection_signing_keys/` shows each key's fingerprint, public key
 and state, not its private key.
 
 A version's signatures are in its v3 detail, in galaxy_ng's shape: `signatures`, each with
-`signature`, `pubkey_fingerprint`, `signing_service` (`ansible-default` for awxnext's own,
+`signature`, `pubkey_fingerprint`, `signing_service` (`ansible-default` for Shevek's own,
 `null` for an uploaded one) and `pulp_created`. They are also on
 `/api/v2/collection_versions/<id>/signatures/`, with who signed (`signer`, the key's user ID),
-with which key (`pubkey_fingerprint`, and `signing_key` for awxnext's), and who had it signed
+with which key (`pubkey_fingerprint`, and `signing_key` for Shevek's), and who had it signed
 (`created_by`: the approver, or the uploader).
 
 #### The public key
 
-Anyone can download the public keys of awxnext's keys, the active one first:
+Anyone can download the public keys of Shevek's keys, the active one first:
 
 | File | Format | For |
 |---|---|---|
@@ -2157,7 +2158,7 @@ Anyone can download the public keys of awxnext's keys, the active one first:
 To install and verify with the signature checked:
 
 ```sh
-curl -fsSO https://awxnext.example.com/api/galaxy/keyring.gpg
+curl -fsSO https://shevek.example.com/api/galaxy/keyring.gpg
 ansible-galaxy collection install acme.tools --keyring keyring.gpg --required-valid-signature-count +1
 ansible-galaxy collection verify acme.tools --keyring keyring.gpg
 ```
@@ -2174,7 +2175,7 @@ cache: after a signature is added or deleted, pass `--clear-response-cache` once
 #### Signing a version by hand
 
 `POST /api/v2/collection_versions/<id>/sign/` signs a published version with the active key, if
-that key hasn't: for versions published before awxnext signed, or after a rotation that didn't
+that key hasn't: for versions published before Shevek signed, or after a rotation that didn't
 sign them. It takes the Approve role, as approval does.
 
 #### Uploading signatures
@@ -2188,16 +2189,16 @@ tar -xzf acme-tools-1.0.0.tar.gz MANIFEST.json
 gpg --armor --detach-sign --local-user releases@example.com MANIFEST.json
 gpg --armor --export releases@example.com > releases.asc
 jq -n --rawfile signature MANIFEST.json.asc --rawfile public_key releases.asc '{$signature, $public_key}' |
-  curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @-     https://awxnext.example.com/api/v2/collection_versions/42/signatures/
+  curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data @-     https://shevek.example.com/api/v2/collection_versions/42/signatures/
 ```
 
-awxnext checks the signature against the version's `MANIFEST.json` with that public key, and
+Shevek checks the signature against the version's `MANIFEST.json` with that public key, and
 records the key's fingerprint and user ID, and who uploaded it. A version takes one signature
 per key. A signature with a binary notation is refused: OpenPGP.js and go-crypto add one by
 default (a salt), and `ansible-galaxy` can't read gpg's report of it; sign with `gpg`. Approvers
 also delete signatures (`DELETE /api/v2/collection_version_signatures/<id>/`), uploaded or not.
 
-The hub's keyrings hold awxnext's keys only: a client counts an uploaded signature when its own
+The hub's keyrings hold Shevek's keys only: a client counts an uploaded signature when its own
 keyring has the signer's key, which you hand out as you choose (each signature's `public_key`
 holds it). galaxy_ng's own signature upload, through Pulp, isn't served.
 
@@ -2206,7 +2207,7 @@ holds it). galaxy_ng's own signature upload, through Pulp, isn't served.
 A system administrator makes a new key:
 
 ```sh
-curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"name": "awxnext collection hub 2027", "email": "hub@example.com"}'   https://awxnext.example.com/api/v2/collection_signing_keys/
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"name": "shevek collection hub 2027", "email": "hub@example.com"}'   https://shevek.example.com/api/v2/collection_signing_keys/
 ```
 
 The new key becomes the active one and signs approvals from then on. With `sign_published`
@@ -2223,7 +2224,7 @@ A project installs its collections only with valid signatures when it has a
 `collection_signature_validation_credential`: a GPG Public Key credential, which you need the
 Use role on. Paste `keyring.asc` in it, with other signers' keys if you want them to count.
 `collection_signature_count` (1 to 10, 1 by default) is how many valid signatures each
-collection needs. AWX has no such setting: the two fields are awxnext's, beside AWX's
+collection needs. AWX has no such setting: the two fields are Shevek's, beside AWX's
 `signature_validation_credential`, which checks the project's own files (ansible-sign).
 
 Each job's requirements install then runs `ansible-galaxy collection install` with the
@@ -2256,25 +2257,25 @@ additional_build_files:
 additional_build_steps:
   prepend_galaxy:
     - COPY _build/configs/ansible.cfg /etc/ansible/ansible.cfg
-    - ARG ANSIBLE_GALAXY_SERVER_AWXNEXT_TOKEN
+    - ARG ANSIBLE_GALAXY_SERVER_SHEVEK_TOKEN
 ```
 
 ```sh
 ansible-builder build --tag registry.example.com/acme-ee:1.0 \
-  --build-arg ANSIBLE_GALAXY_SERVER_AWXNEXT_TOKEN="$TOKEN"
+  --build-arg ANSIBLE_GALAXY_SERVER_SHEVEK_TOKEN="$TOKEN"
 ```
 
 To build only with signed collections, give `ansible-builder` the hub's keyring and the count, as
 for `ansible-galaxy`; the base image needs `gpg`:
 
 ```sh
-curl -fsSO https://awxnext.example.com/api/galaxy/keyring.gpg
+curl -fsSO https://shevek.example.com/api/galaxy/keyring.gpg
 ansible-builder build --tag registry.example.com/acme-ee:1.0 \
   --galaxy-keyring keyring.gpg --galaxy-required-valid-signature-count +1 \
-  --build-arg ANSIBLE_GALAXY_SERVER_AWXNEXT_TOKEN="$TOKEN"
+  --build-arg ANSIBLE_GALAXY_SERVER_SHEVEK_TOKEN="$TOKEN"
 ```
 
-awxnext builds no images: run `ansible-builder` where you build the others.
+Shevek builds no images: run `ansible-builder` where you build the others.
 
 ### Jobs
 
@@ -2290,18 +2291,18 @@ key includes the published versions of the organization's namespaces, the reposi
 signature makes the next job install again. A project can
 [require signatures](#requiring-signatures-in-projects).
 
-The install reaches awxnext where it runs:
+The install reaches Shevek where it runs:
 
 | Where the job runs | The hub's address |
 |---|---|
-| A process on awxnext's node | `AWXNEXT_INTERNAL_URL`, else the listen address on loopback |
-| A container on awxnext's node, or a container group's pod | `AWXNEXT_SERVICE_URL`, else `AWXNEXT_BASE_URL` |
-| An execution node | `AWXNEXT_BASE_URL`, which its agent connects to |
+| A process on Shevek's node | `SHEVEK_INTERNAL_URL`, else the listen address on loopback |
+| A container on Shevek's node, or a container group's pod | `SHEVEK_SERVICE_URL`, else `SHEVEK_BASE_URL` |
+| An execution node | `SHEVEK_BASE_URL`, which its agent connects to |
 
 ### Remotes
 
 A remote mirrors collections of another Galaxy server into a repository of its own, so that
-jobs and `ansible-builder` install them from awxnext, without reaching the internet, and the
+jobs and `ansible-builder` install them from Shevek, without reaching the internet, and the
 same versions each time, as Private Automation Hub's remotes do. The server is
 galaxy.ansible.com, Red Hat's Automation Hub, or another galaxy_ng. Each sync is a job, with
 its output and its status, that you start, schedule and notify on as a project update.
@@ -2320,7 +2321,7 @@ System administrators create remotes, at `/api/v2/collection_remotes/`:
 | `repository` | The repository the remote syncs into, set when you create it: lowercase letters, digits, `-` and `_`. Empty: one from the remote's name. |
 
 `galaxy_credential` is the remote's managed credential, `Collection Hub: <repository>`, which
-awxnext creates with the remote, in its organization, and deletes with it.
+Shevek creates with the remote, in its organization, and deletes with it.
 
 #### The server
 
@@ -2339,7 +2340,7 @@ Each sync exchanges it at the SSO server for access tokens, as `ansible-galaxy` 
 another when one expires. An offline token that isn't used for 30 days expires: a scheduled
 sync keeps it in use.
 
-awxnext finds the server's API as `ansible-galaxy` does: the URL, else the URL with `api/`
+Shevek finds the server's API as `ansible-galaxy` does: the URL, else the URL with `api/`
 appended. The token goes to the server's own host only: a download that redirects elsewhere,
 to object storage for example, goes there without it.
 
@@ -2366,7 +2367,7 @@ a version (`"1.0"`): YAML reads `1.0` as a number.
 
 #### Syncing
 
-To sync, `POST /api/v2/collection_remotes/<id>/sync/`: awxnext answers `202` with the new
+To sync, `POST /api/v2/collection_remotes/<id>/sync/`: Shevek answers `202` with the new
 `collection_sync` job, at `/api/v2/collection_syncs/<id>/`, with its output at `stdout/` and its
 events at `events/`. Creating a remote doesn't sync it. Schedules (`schedules/`) and
 notification templates (`notification_templates_started/`, `_success/`, `_error/`) attach to
@@ -2411,9 +2412,9 @@ changing its keys, is enough to hold what earlier syncs mirrored to them:
 
 A version that another repository holds too keeps all its signatures, even when it leaves the
 remote's repository. Signatures belong to the version, so one these keys don't verify can be
-the one that the other repository's clients check, such as awxnext's own in `published`.
+the one that the other repository's clients check, such as Shevek's own in `published`.
 
-Versions in a remote's repository aren't signed by awxnext's own key: to install them with
+Versions in a remote's repository aren't signed by Shevek's own key: to install them with
 `--keyring`, give the keyring of their signers.
 
 #### Installing from a remote's repository
@@ -2427,31 +2428,31 @@ their personal token, as from `published`.
 
 #### Proxies and local addresses
 
-A sync reaches the server from awxnext's node, through the remote's `proxy_url`, else the
+A sync reaches the server from Shevek's node, through the remote's `proxy_url`, else the
 node's `HTTPS_PROXY`. It refuses loopback, link-local and unspecified addresses and cloud
-metadata services, the server's and the proxy's: a server or a proxy on awxnext's own host
+metadata services, the server's and the proxy's: a server or a proxy on Shevek's own host
 needs an entry in `HUB_REMOTE_ALLOWED_LOCAL_ADDRESSES` (Settings, System): an address
 (`127.0.0.1`), a network (`127.0.0.0/8`) or an address and port (`127.0.0.1:8080`).
 
 #### Without internet access
 
-To bring collections to an awxnext that can't reach the server, download them on a machine that
+To bring collections to a Shevek that can't reach the server, download them on a machine that
 can, with their dependencies, and import the directory:
 
 ```sh
 ansible-galaxy collection download -r requirements.yml -p collections/
-# copy collections/ to the awxnext node, then:
-awxnext hub import --organization Default collections/
+# copy collections/ to the Shevek node, then:
+shevek hub import --organization Default collections/
 ```
 
-`awxnext hub import` reads the server's configuration as `awxnext serve` does
-(`AWXNEXT_DATABASE_URL`, `AWXNEXT_SECRET_KEY`, the storage settings). It imports the artifacts
+`shevek hub import` reads the server's configuration as `shevek serve` does
+(`SHEVEK_DATABASE_URL`, `SHEVEK_SECRET_KEY`, the storage settings). It imports the artifacts
 the directory's `requirements.yml` lists, as `ansible-galaxy collection download` writes it, or
 each `*.tar.gz` without one, and prints a line for each:
 
 | Option | What it does |
 |---|---|
-| `--repository` | The repository to import into: `published` (the default), `staging`, or a remote's. Into `published`, awxnext signs each version as an approval does. |
+| `--repository` | The repository to import into: `published` (the default), `staging`, or a remote's. Into `published`, Shevek signs each version as an approval does. |
 | `--organization` | The organization that owns the namespaces the import creates. Without it, an artifact of a namespace the hub doesn't have fails. |
 | `--keyring` | A file of public keys, armored or binary: then only the signatures they verify are kept, and an artifact without one is skipped. |
 
@@ -2477,7 +2478,7 @@ database only: keep the bucket's own backups or versioning.
 
 The self-service portal is for people who request automation rather than run it (roadmap M15). A
 catalog item publishes a job or workflow template to people with no role on the template: they
-fill in the item's form, and awxnext runs the template for them.
+fill in the item's form, and Shevek runs the template for them.
 
 ### In the admin UI
 
@@ -2590,7 +2591,7 @@ To request the item, post to the same URL:
 | `reason` | Why the requester needs it. |
 | `lifetime_days` | For a `deployment` item, how long to keep the deployment, up to `max_lifetime_days`. Empty: the item's `default_lifetime_days`. An item that runs once refuses it. |
 
-awxnext then runs the template with the item's answers, the requester as the launcher, and
+Shevek then runs the template with the item's answers, the requester as the launcher, and
 answers `201` with the request (`/api/v2/catalog_requests/N/`). The request records the item, the
 team, the reason, the lifetime, the answers the requester gave (passwords masked), the label
 each answer was shown with when it differs from the answer (`answer_labels`, for lists from a
@@ -2616,7 +2617,7 @@ Some requests should wait for someone: a large VM, anything in production. An it
 | `condition` | An expression that holds the request when true ([Conditions](#conditions)). Empty: every request. |
 | `approvers` | Who approves: `team_admins`, the Team Admins of the team the request is for; `team`, the members of `team`; or `users`, the users that `users_from` names. |
 | `team` | With `approvers: team`, a team of the item's organization. |
-| `users_from` | With `approvers: users`, an expression that gives usernames or email addresses, matched to awxnext's active users regardless of case: `item("group").owners` for the owners of the group that the requester picked. |
+| `users_from` | With `approvers: users`, an expression that gives usernames or email addresses, matched to Shevek's active users regardless of case: `item("group").owners` for the owners of the group that the requester picked. |
 | `required` | How many approvals the rule needs, from 1 (the default) to 20. When the group is smaller, every member must approve. |
 | `timeout` | How long the rule waits, in seconds: 7 days by default, at most 90 days, `0` for no limit. A timeout denies the request. |
 
@@ -2630,7 +2631,7 @@ Some requests should wait for someone: a large VM, anything in production. An it
 A request that no rule holds runs at once. Otherwise its `status` is `awaiting_approval`, and
 each rule whose condition holds gets its own workflow approval, as an event rule's
 [approval mode](#approval-mode) does, so the approvals page, its count in the navigation, `/api/v2/workflow_approvals/` and the organization's
-approval notifications serve it. The rules wait in parallel: when every one approves, awxnext
+approval notifications serve it. The rules wait in parallel: when every one approves, Shevek
 runs the request as the requester, who must still be able to request the item (for a request on
 a deployment, still own it), and the status follows the job's. The first deny or timeout ends the request: its `status` is `denied`, its
 `explanation` says who denied it and why, and its other approvals are canceled. A request that
@@ -2660,13 +2661,13 @@ A condition is an [expr](https://expr-lang.org/docs/language-definition) express
   `lifetime_days`, `expires_at`). For an [extension](#lifetime), `request.lifetime_days` is the
   days it adds and `request.expires_at` the expiry it gives.
 
-awxnext compiles the conditions when the item is saved. When the template's survey changes so that
+Shevek compiles the conditions when the item is saved. When the template's survey changes so that
 a condition no longer compiles or fails at run time, requests answer `400` until the item's
 admins update the rule.
 
 #### Who approves
 
-Nobody approves their own request, Team Admins and superusers included: awxnext takes the requester
+Nobody approves their own request, Team Admins and superusers included: Shevek takes the requester
 out of each rule's group. When nobody is left, the organization's admins approve instead (the
 superusers, if the organization has none), and the approval's `fallback` is `true`.
 
@@ -2680,7 +2681,7 @@ once. Each answer is recorded in the request's activity stream, with `as_admin` 
 #### Freezes
 
 When a [maintenance window or change freeze](#maintenance-windows-and-change-freezes) that lists
-the item is going on, awxnext refuses its requests with `400`, the window's name and its end
+the item is going on, Shevek refuses its requests with `400`, the window's name and its end
 (`window.until`). If the item's `freeze_exception_team` is set, a request waits for an exception
 instead: one approval by a member of that team, with the organization's admins as the fallback,
 which times out when the window ends. Freezes don't apply to a deployment's
@@ -2689,7 +2690,7 @@ which times out when the window ends. Freezes don't apply to a deployment's
 #### Emails
 
 To mail the people concerned, set the item's `notification_template` to an email notification
-template of its organization. awxnext uses its server and sender, but not its recipients: it mails
+template of its organization. Shevek uses its server and sender, but not its recipients: it mails
 each rule's approvers when a request waits for them, and the requester when the request is
 approved, denied, or approved but unable to run. Approvers without an email address get no
 mail. To notify a fixed list as well, attach notification templates to the organization's
@@ -2712,7 +2713,7 @@ request for no team counts for its requester alone. Empty: no limit.
 - **Requests:** the item's new requests of the last 24 hours count, except the denied ones. Day-2
   actions, extensions and deletions don't count.
 
-Over quota, awxnext refuses the request with `400`, the reason and the usage (`quota`). A request
+Over quota, Shevek refuses the request with `400`, the reason and the usage (`quota`). A request
 over its day's quota also says when the next one fits. With the item's `over_quota` set to
 `approve`, the request waits instead for one approval by a member of the item's `owner_team`, or
 the organization's admins without one, under the rule `Over quota`, with `kind` `quota`. An
@@ -2726,7 +2727,7 @@ they have none. The item's admins see every team's and user's usage at
 
 ### Deployments
 
-When a request for a `deployment` item succeeds, awxnext records what it provisioned, such as a
+When a request for a `deployment` item succeeds, Shevek records what it provisioned, such as a
 VM or a database, as a deployment (`/api/v2/deployments/N/`). Its owners are the requester
 (`owner`) and the team the request was for (`team`): each of them sees it, runs its actions,
 shows its secrets, hands it over and deletes it. The item's admins and the organization's
@@ -2794,7 +2795,7 @@ a restart, a snapshot or a resize. Each action is an object:
 | `template` | The job or workflow template the action runs, of the item's organization. As for the item's template, publishing it takes the right to change it. |
 
 `GET deployments/N/actions/` lists the actions, with the questions of their templates' surveys. To
-run one, post `action` (its id), `answers` and `reason` to the same URL: awxnext answers `201`
+run one, post `action` (its id), `answers` and `reason` to the same URL: Shevek answers `201`
 with the request. The template runs as the owner who asked, with the deployment's outputs as
 variables, secret ones passed as survey passwords are, and the answers over them. Ansible's own
 variables (`ansible_*`) among the outputs aren't passed. The request goes through the item's
@@ -2849,7 +2850,7 @@ caps are `max_extensions`, how many extensions a deployment gets (empty: no limi
 (`refused`), or the approvals it would wait for (`approvals`: the rule, its approvers and the
 approvals it needs), with the deployment's `extensions` and the latest it can be kept (`until`).
 While a request on the deployment waits or runs, every extension is refused until it finishes.
-To extend, an owner posts `days` and an optional `reason` to the same URL; awxnext answers
+To extend, an owner posts `days` and an optional `reason` to the same URL; Shevek answers
 `201` with the request, of kind `extend`. An extension goes through the item's
 [rules](#approvals): one that no rule holds applies at once, and one that a rule holds waits for
 its approvals. To have extensions longer than 3 days approved, add a rule such as:
@@ -2872,7 +2873,7 @@ button to the deployment, and a webhook template as JSON, with `subject`,
 `item_name`, `owner`, `team`). The item's [request webhooks](#requests-from-another-catalog)
 get them as `expiring` events.
 
-At expiry, awxnext requests the deployment's deletion itself, with the reason `It expired.` and no
+At expiry, Shevek requests the deployment's deletion itself, with the reason `It expired.` and no
 requester. The item's rules don't apply, so the teardown runs at once, inside a maintenance window
 or change freeze too. To have it wait for the window's end, set the item's
 `expiry_waits_for_freeze`. An extension that still waits for approval is canceled; a request on
@@ -2901,7 +2902,7 @@ An item in a maintenance window or change freeze shows it, and when it ends, fro
 To brand the portal, set the organization's **Portal title** and **Portal logo** in its form. In
 the API, they're `portal_title`, at most 128 characters, and `portal_logo`, an image as a `data:`
 URL (`data:image/png;base64,...`) in PNG, JPEG, WebP or SVG of at most 64 KB. The portal takes them from the first organization, by id, that the user sees
-and that sets one; without one, it shows awxnext's.
+and that sets one; without one, it shows Shevek's.
 
 The request form shows, as the requester answers, the approvals the request will need and why,
 the quota left and when the deployment expires. It gets them from
@@ -2963,7 +2964,7 @@ and Approve stay at the bottom of the screen. The portal reads the approvals fro
 ### Requests from another catalog
 
 When another catalog, such as ServiceNow, is your users' front door, it requests items through the
-API as the portal does, and hears back through webhooks. awxnext has no integration of its own
+API as the portal does, and hears back through webhooks. Shevek has no integration of its own
 for it.
 
 The other catalog calls the API as a user of its own, with a personal token (`/api/v2/tokens/`,
@@ -3010,7 +3011,7 @@ The webhook gets a JSON body:
 | `request` | The request: `id`, `url` (its page in the portal), `kind`, `status` at that time, `catalog_item`, `item_name`, `requester` and `team` by name, `reason`, `explanation`, `lifetime_days`, `created` and `deployment` (its id). |
 | `deployment` | Empty unless the request is about a deployment: its `id`, `name`, `url`, `status`, `expires_at`, `catalog_item`, `item_name`, `owner`, `team`, `outputs` and `connection` as it is now, secrets masked. |
 
-A request's events go out in order, within a few seconds of the change: awxnext records each
+A request's events go out in order, within a few seconds of the change: Shevek records each
 change with the change itself, and its leader sends them. An email template linked the same way
 gets the event as text, with a link to the request. A delivery that fails for a reason that may
 pass, such as a 503, is retried ([Delivery and retries](#delivery-and-retries)) and holds back
@@ -3019,35 +3020,35 @@ a timeout may send an event twice: the request's `id`, the `event` and the `time
 delivery that fails for good shows as a failed notification in `/api/v2/notifications/`, and the
 other catalog catches up by reading the request.
 
-For example, to make a PostgreSQL database a ServiceNow catalog item, with awxnext's item 4 asking
+For example, to make a PostgreSQL database a ServiceNow catalog item, with Shevek's item 4 asking
 for `name` and `size`:
 
 1. In ServiceNow, create the catalog item with the variables `name`, `size` and `lifetime_days`,
-   and a field on the requested item (`sc_req_item`) for awxnext's request, such as
-   `u_awxnext_request`.
-1. In its flow, add a REST step that posts the request to awxnext, with the token in an
+   and a field on the requested item (`sc_req_item`) for Shevek's request, such as
+   `u_shevek_request`.
+1. In its flow, add a REST step that posts the request to Shevek, with the token in an
    `Authorization: Bearer` header and the item's variables in place of `${...}`, and saves the
-   `id` of the answer in `u_awxnext_request`:
+   `id` of the answer in `u_shevek_request`:
 
    ```http
-   POST https://awxnext.example.com/api/v2/catalog_items/4/request/
+   POST https://shevek.example.com/api/v2/catalog_items/4/request/
    Content-Type: application/json
 
    {"answers": {"name": "${name}", "size": "${size}"}, "lifetime_days": ${lifetime_days}, "reason": "${number}: ${short_description}"}
    ```
 
-1. In ServiceNow, add a Scripted REST API resource, `POST /api/x_acme/awxnext/event`, that
+1. In ServiceNow, add a Scripted REST API resource, `POST /api/x_acme/shevek/event`, that
    updates the requested item from each event:
 
    ```javascript
    (function process(request, response) {
      var event = request.body.data;
      var ritm = new GlideRecord('sc_req_item');
-     if (!ritm.get('u_awxnext_request', String(event.request.id))) {
+     if (!ritm.get('u_shevek_request', String(event.request.id))) {
        response.setStatus(404);
        return;
      }
-     ritm.work_notes = 'awxnext: ' + event.event + (event.request.explanation ? ': ' + event.request.explanation : '');
+     ritm.work_notes = 'shevek: ' + event.event + (event.request.explanation ? ': ' + event.request.explanation : '');
      if (event.event == 'ready') {
        ritm.work_notes += '\nHost: ' + event.deployment.outputs.host;
        ritm.state = 3; // Closed Complete
@@ -3059,16 +3060,16 @@ for `name` and `size`:
    })(request, response);
    ```
 
-1. In awxnext, create a webhook template for that resource, with the user and password of a
+1. In Shevek, create a webhook template for that resource, with the user and password of a
    ServiceNow integration user, and link it to the item:
 
    ```sh
-   curl -X POST https://awxnext.example.com/api/v2/notification_templates/ \
+   curl -X POST https://shevek.example.com/api/v2/notification_templates/ \
      -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
      -d '{"name": "ServiceNow", "organization": 1, "notification_type": "webhook",
-          "notification_configuration": {"url": "https://acme.service-now.com/api/x_acme/awxnext/event",
-            "http_method": "POST", "headers": {}, "username": "awxnext", "password": "'"$SN_PASSWORD"'"}}'
-   curl -X POST https://awxnext.example.com/api/v2/catalog_items/4/notification_templates_requests/ \
+          "notification_configuration": {"url": "https://acme.service-now.com/api/x_acme/shevek/event",
+            "http_method": "POST", "headers": {}, "username": "shevek", "password": "'"$SN_PASSWORD"'"}}'
+   curl -X POST https://shevek.example.com/api/v2/catalog_items/4/notification_templates_requests/ \
      -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"id": 12}'
    ```
 
@@ -3111,7 +3112,7 @@ other channels still get the message. A channel Slack throttles (`ratelimited`) 
 ([Delivery and retries](#delivery-and-retries)), without posting again to the channels that got
 the message.
 
-awxnext calls `https://slack.com/api/` directly: behind an egress proxy, set `HTTPS_PROXY` for the
+Shevek calls `https://slack.com/api/` directly: behind an egress proxy, set `HTTPS_PROXY` for the
 server, or let the server reach `slack.com` on port 443.
 
 ### One thread per failure
@@ -3127,7 +3128,7 @@ thread per channel, set `thread_failures` (in the UI, **One thread per failure**
   thread there.
 - **The template's later failures** reply in that thread, as do its `first_error` and `slow`
   notifications.
-- **The run that recovers** replies in the thread, and awxnext edits the thread's first message
+- **The run that recovers** replies in the thread, and Shevek edits the thread's first message
   to add `Recovered by Job #N: <url>` (`chat.update`, which the `chat:write` scope allows). The
   next failure starts a new thread.
 - **Successes** go to the channel, outside any thread.
@@ -3141,13 +3142,13 @@ own thread. Email and Teams aren't threaded. AWX has no such option: its clients
 
 ## Teams notifications
 
-AWX has no Microsoft Teams type, so awxnext adds its own, `teams`: it posts an Adaptive Card to a
+AWX has no Microsoft Teams type, so Shevek adds its own, `teams`: it posts an Adaptive Card to a
 Teams workflow, which posts the card in its channel.
 
 1. **Make the workflow.** In Teams, open the channel's **⋯** menu, then **Workflows**, and pick
    **Send webhook alerts to a channel** (earlier **Post to a channel when a webhook request is
    received**). Pick the team and the channel, save, and copy the URL the workflow shows. Its
-   signature (`sig=`) lets anyone who has the URL post to the channel: awxnext sends no other
+   signature (`sig=`) lets anyone who has the URL post to the channel: Shevek sends no other
    credential, so leave the trigger open to anyone with the URL.
 2. **Create the template** (Notifications, **New notification**, type Microsoft Teams), or
    through the API with the `teams` type:
@@ -3179,14 +3180,14 @@ workflow that was turned off or deleted answers this way. A 429 or 5xx answer is
 workflow that gets more than 4 posts a second.
 
 AWX's clients see one more `notification_type` choice, `teams`. The `awx` CLI reads the choices
-from awxnext, so it creates Teams templates. The `awx.awx` collection's
+from Shevek, so it creates Teams templates. The `awx.awx` collection's
 `notification_template` module checks the type against its own list, so it can't manage them:
 use the API, the UI or the CLI. A GitOps declaration would keep the URL in Git in clear.
 
 ## Notify when a result changes
 
 AWX sends a template's error notifications on every failure: a template that fails each night
-sends the same message each night, and nothing says when it works again. awxnext adds three
+sends the same message each night, and nothing says when it works again. Shevek adds three
 events of its own, which you attach as you attach AWX's:
 
 | Event | Fires on |
@@ -3248,7 +3249,7 @@ message is enough to start. Messages have a `failure` object:
 | `failure.path` | The task's file and line in the project, such as `roles/web/tasks/main.yml:12`. |
 
 The failed task is the one the job's page shows under **Why it failed**: the first task that
-failed or found a host unreachable, ignored errors aside. awxnext reads it from the job's stored
+failed or found a host unreachable, ignored errors aside. Shevek reads it from the job's stored
 events, so the message masks secrets as the job's output does: survey passwords and credential
 secrets show as `$encrypted$`. When no task failed, the values are empty and
 `failure.host_count` is 0: a job that succeeded, a playbook that doesn't parse, or a workflow
@@ -3261,7 +3262,7 @@ For example, a Slack template's custom `error` message:
 ```
 
 sends `deploy-web failed at 'Install packages' on web2, web3: No package nginx-2 available.
-https://awxnext.example.com/jobs/412`.
+https://shevek.example.com/jobs/412`.
 
 Where it shows without a custom message:
 
@@ -3274,7 +3275,7 @@ Where it shows without a custom message:
 
 ## Delivery and retries
 
-awxnext retries a notification that failed for a reason that may pass:
+Shevek retries a notification that failed for a reason that may pass:
 
 - a network error, such as a refused connection or a timeout, but not a certificate that isn't
   trusted or a host name that doesn't exist;
@@ -3288,16 +3289,16 @@ It tries 3 more times, after 5, 15 and 40 seconds. Another error, such as a 401,
 notification twice, when the receiver got it but its answer didn't arrive.
 
 While it retries, the notification stays `pending`, with the last error in `error`, and
-`attempts` (awxnext's) counts its tries. The template's **Deliveries** shows **Retrying after try
+`attempts` (Shevek's) counts its tries. The template's **Deliveries** shows **Retrying after try
 N**, then **Delivered after N tries** or **Failed after N tries**. Each notification also has
-`event` (awxnext's): the event that sent it, such as `error` or `first_error`, empty for a test or
+`event` (Shevek's): the event that sent it, such as `error` or `first_error`, empty for a test or
 an approval. When a server stops while it sends a notification, the leader sends it a minute
 later; one still pending after a day fails with `Not sent: the server stopped while sending it.`
 
 To send a failed notification again, use **Resend** in the template's **Deliveries**, or:
 
 ```sh
-curl -X POST https://awxnext.example.com/api/v2/notifications/41/resend/ -H "Authorization: Bearer $TOKEN"
+curl -X POST https://shevek.example.com/api/v2/notifications/41/resend/ -H "Authorization: Bearer $TOKEN"
 ```
 
 This needs change on the notification template. It sends a new notification with the same
@@ -3315,7 +3316,7 @@ the last success, `error`, the last one's, and `since`, when the first of them w
 A failed job's page answers the first question after a failure: what differs from the last
 run that worked. Under **Last success of this template**, the host × task grid's detail and the
 **Why it failed** panel list up to three changes, each linked to the job's **Changes** tab,
-which lists them all. When nothing changed, they say so. The cause is then outside awxnext,
+which lists them all. When nothing changed, they say so. The cause is then outside Shevek,
 such as the target hosts, the network or a cloud API.
 
 The **Changes** tab shows for every finished run of a job or workflow template, successful runs
@@ -3373,7 +3374,7 @@ with the run to open:
 | drifted | A check-mode run found that it would change the host. |
 
 Skipped results don't count. Rows that fail or change on every run are tinted. Through the API,
-read `hosts/N/task_history/`, awxnext's, with `?days=` for a longer window, up to the retention.
+read `hosts/N/task_history/`, Shevek's, with `?days=` for a longer window, up to the retention.
 It returns each template's tasks with their results and flags, from the jobs you can see.
 
 ### Find drift with check mode
@@ -3384,7 +3385,7 @@ diff the task returned. With a schedule, the template becomes a drift report.
 
 The **Drift** page, under **Resources**, lists the drifted tasks of the hosts in the inventories
 you can read, from the job templates you can read, since a diff is job output: since when, the run that found each one and the latest that still did, and the
-diff. Through the API, read `host_drift/`, awxnext's, filtered as other lists, such as
+diff. Through the API, read `host_drift/`, Shevek's, filtered as other lists, such as
 `?inventory=` or `?host__name__icontains=`.
 
 A drift stays until a later run of the same template, in check mode or not, reports the task
@@ -3414,7 +3415,7 @@ drift isn't tracked, and the cleanup deletes every result.
 
 The **Reports** page, under **Automation**, shows how the runs of job templates did over a
 period: totals, each template's success rate and durations, trends, the hosts automated and
-failing, and who launches what. Through the API, read `reports/`, awxnext's: `reports/totals/`,
+failing, and who launches what. Through the API, read `reports/`, Shevek's: `reports/totals/`,
 `reports/templates/`, `reports/trends/`, `reports/hosts/` and `reports/launches/`.
 
 ### Period and filters
@@ -3449,7 +3450,7 @@ Each table links to what's behind it: a template's jobs, a run, a host, or a use
 type's jobs.
 
 A launch type is AWX's `launch_type` (`manual`, `relaunch`, `callback`, `scheduled`,
-`dependency`, `workflow`, `webhook`, `sync` or `scm`), except two of awxnext's: `portal` for the
+`dependency`, `workflow`, `webhook`, `sync` or `scm`), except two of Shevek's: `portal` for the
 runs of a portal request and `event_rule` for those of an event rule.
 
 ### Who sees what
@@ -3470,7 +3471,7 @@ run, after its job is deleted too.
 with `last_failure.job` and `last_failure.finished` for a template's last failure, in RFC 4180
 with CRLF line ends. A text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets
 a leading `'`, so that a spreadsheet doesn't run it as a formula. The file is named
-`awxnext-<report>-<from>-to-<to>.csv`.
+`shevek-<report>-<from>-to-<to>.csv`.
 
 **+ Save report** keeps the period, the filters and the interval as a chip above the report. The
 chips are kept with your account, in every browser you sign in to.
@@ -3492,9 +3493,9 @@ million runs.
 
 Roles decide who may launch a template; a launch policy checks the launch itself. A policy is a
 CEL condition over the launch: when it is true, the policy refuses the launch, with its message.
-AAP checks launches against Rego policies on an OPA server; awxnext evaluates its policies
+AAP checks launches against Rego policies on an OPA server; Shevek evaluates its policies
 itself. **Launch policies**, under **Admin**, lists them; through the API, they are
-`launch_policies/`, awxnext's.
+`launch_policies/`, Shevek's.
 
 ### Where a policy applies
 
@@ -3660,7 +3661,7 @@ to try another one, or `POST launch_policies/backtest/` with a `condition` and a
 
 ## Assistants (MCP)
 
-awxnext serves its tools to assistants such as Claude Code over the Model Context Protocol
+Shevek serves its tools to assistants such as Claude Code over the Model Context Protocol
 (Streamable HTTP), at `/api/mcp/`. Each tool calls the API's own handlers with the token's
 user: the API's validation and rights apply, and a tool sees and changes only what that user
 may. The tools are of two kinds:
@@ -3710,32 +3711,32 @@ Create a personal access token on your user's **Tokens** tab, which shows the UR
 command; the dialog of a new token shows the command with the token in it:
 
 ```sh
-claude mcp add --transport http awxnext https://awx.example.com/api/mcp/ \
+claude mcp add --transport http shevek https://awx.example.com/api/mcp/ \
   --header "Authorization: Bearer <token>"
 ```
 
 Add `--scope user` to use it in every project. For one toolset, add its URL under another name:
 
 ```sh
-claude mcp add --transport http awxnext-jobs https://awx.example.com/api/mcp/job_management/ \
+claude mcp add --transport http shevek-jobs https://awx.example.com/api/mcp/job_management/ \
   --header "Authorization: Bearer <token>"
 ```
 
 **With OAuth**, there is no token to keep: leave out `--header`, then run `/mcp` in Claude Code
-(or `claude mcp login awxnext`) and sign in in the browser. A request without a token gets a
+(or `claude mcp login shevek`) and sign in in the browser. A request without a token gets a
 `401` with `WWW-Authenticate: Bearer resource_metadata="…"`, whose Protected Resource Metadata
 (RFC 9728, at `/.well-known/oauth-protected-resource/api/mcp/…`) names the OIDC provider as
 the authorization server. It needs:
 
 - the [OIDC login](configuration.md) set up, with `OIDC_ALLOW_BEARER` on (the default);
-- `TOWER_URL_BASE` set to awxnext's public URL, the one the clients use: the metadata names
+- `TOWER_URL_BASE` set to Shevek's public URL, the one the clients use: the metadata names
   the resource by it, and clients check it exactly;
 - a client at the provider for the assistant. Pre-register one, with the redirect URI
   `http://localhost:8080/callback`, and pass it: `claude mcp add --transport http
-  --client-id <client id> --callback-port 8080 awxnext https://awx.example.com/api/mcp/`
+  --client-id <client id> --callback-port 8080 shevek https://awx.example.com/api/mcp/`
   (add `--client-secret` for a confidential client). Or let the client register itself, if
   the provider allows dynamic client registration;
-- the provider's access token as a JWT with an audience awxnext accepts: the MCP URL, which
+- the provider's access token as a JWT with an audience Shevek accepts: the MCP URL, which
   the client sends as `resource` (RFC 8707), or one of `OIDC_AUDIENCES` (in Keycloak, an
   audience mapper on the client). A token for the MCP URL (any audience under
   `<TOWER_URL_BASE>/api/mcp/`) works only on the MCP server, not on the rest of the API.
@@ -3747,16 +3748,16 @@ page.
 
 **Claude Desktop**: Settings, Connectors, **Add custom connector**, with the URL, signs in with
 OAuth as above (its advanced settings take a pre-registered client's ID). Custom connectors
-connect from Anthropic's cloud, so awxnext must be reachable from the internet. Otherwise, or
+connect from Anthropic's cloud, so Shevek must be reachable from the internet. Otherwise, or
 with a token, run the server locally through `mcp-remote`, in `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
-    "awxnext": {
+    "shevek": {
       "command": "npx",
-      "args": ["-y", "mcp-remote@0.16.7", "https://awx.example.com/api/mcp/", "--header", "Authorization:${AWXNEXT_AUTH}"],
-      "env": { "AWXNEXT_AUTH": "Bearer <token>" }
+      "args": ["-y", "mcp-remote@0.16.7", "https://awx.example.com/api/mcp/", "--header", "Authorization:${SHEVEK_AUTH}"],
+      "env": { "SHEVEK_AUTH": "Bearer <token>" }
     }
   }
 }
@@ -3766,12 +3767,12 @@ with a token, run the server locally through `mcp-remote`, in `claude_desktop_co
 
 ```json
 {
-  "inputs": [{ "type": "promptString", "id": "awxnext-token", "description": "awxnext token", "password": true }],
+  "inputs": [{ "type": "promptString", "id": "shevek-token", "description": "shevek token", "password": true }],
   "servers": {
-    "awxnext": {
+    "shevek": {
       "type": "http",
       "url": "https://awx.example.com/api/mcp/",
-      "headers": { "Authorization": "Bearer ${input:awxnext-token}" }
+      "headers": { "Authorization": "Bearer ${input:shevek-token}" }
     }
   }
 }
@@ -3783,9 +3784,9 @@ environment:
 ```json
 {
   "mcpServers": {
-    "awxnext": {
+    "shevek": {
       "url": "https://awx.example.com/api/mcp/",
-      "headers": { "Authorization": "Bearer ${env:AWXNEXT_TOKEN}" }
+      "headers": { "Authorization": "Bearer ${env:SHEVEK_TOKEN}" }
     }
   }
 }
@@ -3819,9 +3820,9 @@ answers, job output and events, users' names and email addresses, settings, and 
 stream's changes.
 
 - Secrets come back `$encrypted$`: credential inputs, secret settings, survey passwords.
-- Job output and events have the secrets awxnext handed the job masked ([Secrets in job
+- Job output and events have the secrets Shevek handed the job masked ([Secrets in job
   output](#secrets-in-job-output)), not a password a playbook reads elsewhere and prints.
-- A secret kept in variables (an inventory's, a template's extra vars) isn't one to awxnext:
+- A secret kept in variables (an inventory's, a template's extra vars) isn't one to Shevek:
   it reaches the model as it is.
 
 To keep data away from the model, give the assistant a user who sees only what it needs, a read
@@ -3840,8 +3841,8 @@ every one of them, with its value, its default and a link to where it is set. Th
 menu (press `/`) finds a setting by its label, its AWX name or its help, and the command palette
 (`Ctrl K`) finds settings too. Leaving the settings with changes not saved asks first, and so does
 closing or reloading the tab; going from one settings page to another keeps them. The settings
-AWX has but awxnext ignores are hidden:
-the end of their page says how many, with a link that shows them, under "No effect in awxnext",
+AWX has but Shevek ignores are hidden:
+the end of their page says how many, with a link that shows them, under "No effect in Shevek",
 on every page until you hide them again. A link to one of them, or a change to one, shows them
 too. Rows are labelled by what they do; the API keeps AWX's labels. The former addresses (`/settings/authentication`,
 `/settings/github-org`...) lead to the new pages.
@@ -3860,7 +3861,7 @@ once the service provider's certificate is set.
 
 To sign in with Microsoft Entra ID, use the OpenID Connect page, unless the settings come from
 AWX. Its provider URL is your tenant's, `https://login.microsoftonline.com/<tenant ID>/v2.0`, so
-only your tenant's accounts sign in, guests included, and awxnext checks the ID token. The
+only your tenant's accounts sign in, guests included, and Shevek checks the ID token. The
 Microsoft Entra ID page is AWX's `azuread-oauth2`: the `common` tenant's v1 endpoints, which need
 a multi-tenant app registration, and the display name as the username.
 
@@ -3960,19 +3961,19 @@ Only three settings with no effect, whose shape is free-form, are still JSON:
 
 ## Observe
 
-- **Metrics:** `/metrics` (Prometheus; `AWXNEXT_METRICS_TOKEN` to protect it) and
+- **Metrics:** `/metrics` (Prometheus; `SHEVEK_METRICS_TOKEN` to protect it) and
   `/api/v2/metrics/`, AWX's.
 - **Traces:** OpenTelemetry, with `OTEL_EXPORTER_OTLP_ENDPOINT`.
 - **Event streams and rules:** their metrics and traces are in
   [Metrics and traces](#metrics-and-traces).
-- **Logs:** JSON on stderr (`AWXNEXT_LOG_FORMAT=json`), and AWX's external logging to
+- **Logs:** JSON on stderr (`SHEVEK_LOG_FORMAT=json`), and AWX's external logging to
   logstash, Splunk, Loggly, Sumo Logic or any HTTPS, TCP or UDP receiver (Settings, Logging).
-- **Instance health:** the Instances page, `awxnext list-instances`, and
+- **Instance health:** the Instances page, `shevek list-instances`, and
   `/api/v2/instances/N/health_check/`.
 
 ## Security scanning
 
-Four things look for vulnerabilities in awxnext. None merges anything: the owner reviews and
+Four things look for vulnerabilities in Shevek. None merges anything: the owner reviews and
 merges every PR.
 
 - **secubot** ([secfix.yml](../.github/workflows/secfix.yml)) scans the code, its dependencies
@@ -3985,7 +3986,7 @@ No scan fails CI: a vulnerability becomes an alert, an issue or a PR.
 
 ### secubot
 
-[secubot](https://github.com/damhau/secubot) is the owner's reusable workflow. awxnext calls it
+[secubot](https://github.com/damhau/secubot) is the owner's reusable workflow. Shevek calls it
 from [secfix.yml](../.github/workflows/secfix.yml), pinned to a release's commit, and
 configures it in [.secfix.yml](../.secfix.yml) ([its reference](https://github.com/damhau/secubot/blob/main/docs/configuration.md)).
 A run has five steps:
@@ -4039,7 +4040,7 @@ schedule is written in `secfix.yml`, commented out: uncomment it to run secubot 
 harden-runner only records the jobs' outbound connections (`egress-policy: audit`). `block`
 alone would break the run: secubot's lists lack repo1.maven.org (the tests' PostgreSQL) and
 Docker Hub (the image's base images). Since v1.2.0, `extra-allowed-endpoints` under `with:`
-can add them; awxnext has not done this.
+can add them; Shevek has not done this.
 
 How to handle what it publishes:
 
@@ -4059,7 +4060,7 @@ How to handle what it publishes:
 
 secubot builds and scans the stage `.secfix.yml` names (`scanners.trivy_image.target`):
 `all-in-one`, the image `main` publishes and the permanent instance runs. It contains the
-binary. Only `make vuln-images` scans the `awxnext` image's distroless base.
+binary. Only `make vuln-images` scans the `shevek` image's distroless base.
 
 To turn secubot off, delete `secfix.yml`. The `secfix/*` branches and `secfix-state` can be
 deleted at any time.
@@ -4082,7 +4083,7 @@ The [Makefile](../Makefile) pins its own scanners:
   not the build and test tools).
 
 `make vuln` runs the three scans (the images need Docker; Trivy keeps its database in the
-`awxnext-trivy-cache` volume). Until 2026-11-01, a `security.yml` workflow ran them in CI;
+`shevek-trivy-cache` volume). Until 2026-11-01, a `security.yml` workflow ran them in CI;
 secubot replaced it (M9-04). When one fails:
 
 - **Upgrade** what has the fix: the Go module (`go get`), the npm package, Go itself (the
@@ -4099,7 +4100,7 @@ Dependabot watches the Go modules, the UI's npm packages, the workflows' actions
 Dockerfile's base images ([dependabot.yml](../.github/dependabot.yml)):
 
 - **Alerts** (Security, Dependabot) when a vulnerability is published in a Go module, an npm
-  package or an action awxnext uses. Base images are not covered: secubot's Trivy scans the
+  package or an action Shevek uses. Base images are not covered: secubot's Trivy scans the
   all-in-one image, and `make vuln-images` both.
 - **Security updates:** a PR for each alert that has a fix, opened as soon as the alert is
   raised.
@@ -4152,7 +4153,7 @@ action used by tag (`make pinned-actions`).
 
 ### Reporting a vulnerability
 
-Report a vulnerability in awxnext privately, through **Report a vulnerability** on the
+Report a vulnerability in Shevek privately, through **Report a vulnerability** on the
 repository's Security tab, not in an issue. [SECURITY.md](../SECURITY.md) says what is
 supported (the latest image from `main`) and what to include, and promises an acknowledgement
 within 7 days. The report becomes a draft security advisory, where the fix is discussed and

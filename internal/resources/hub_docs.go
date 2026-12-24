@@ -24,11 +24,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/hubdocs"
-	"github.com/damhau/awxnext/internal/jobexec"
-	"github.com/damhau/awxnext/internal/runnercmd"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/hubdocs"
+	"github.com/dhc-ch/shevek/internal/jobexec"
+	"github.com/dhc-ch/shevek/internal/runnercmd"
 )
 
 // The docs of a collection version's modules and plugins, read as
@@ -258,7 +258,7 @@ func (d *CollectionDocs) place(ctx context.Context, id, org int64, fqcn string) 
 		}
 		b := make([]byte, 4)
 		rand.Read(b)
-		spec := runnercmd.Spec{Runtime: rt, Name: fmt.Sprintf("awxnext_docs_%d_%s", id, hex.EncodeToString(b)), Network: "none"}
+		spec := runnercmd.Spec{Runtime: rt, Name: fmt.Sprintf("shevek_docs_%d_%s", id, hex.EncodeToString(b)), Network: "none"}
 		if err := d.docsImage(ctx, &spec, org); err != nil {
 			return nil, "", err
 		}
@@ -298,7 +298,7 @@ func (d *CollectionDocs) place(ctx context.Context, id, org int64, fqcn string) 
 	if mode != docsServerUser {
 		return nil, fmt.Sprintf("Node %s runs jobs neither in containers nor as job users, has no Kubernetes service account token (the chart's containerGroups.rbac), and HUB_COLLECTION_DOCS doesn't let ansible-doc run as the server's user.", d.node), nil
 	}
-	tmp, err := os.MkdirTemp("", "awxnext-docs-")
+	tmp, err := os.MkdirTemp("", "shevek-docs-")
 	if err != nil {
 		return nil, "", err
 	}

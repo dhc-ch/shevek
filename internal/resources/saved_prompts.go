@@ -3,7 +3,7 @@ package resources
 import (
 	"fmt"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 // Labels and instance groups saved as launch prompts on schedules and

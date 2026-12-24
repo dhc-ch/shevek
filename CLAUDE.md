@@ -1,4 +1,4 @@
-# awxnext
+# Shevek
 
 An AWX-compatible automation controller: a Go server with AWX's `/api/v2`, PostgreSQL, and a
 React/Vite/TypeScript UI. AWX's clients (the `awx` CLI, the `awx.awx` collection, the Terraform
@@ -6,8 +6,8 @@ provider) must keep working against it.
 
 ## Layout
 
-- `cmd/awxnext`: the server and its commands. `cmd/awxbench`, `cmd/gendocs` and
-  `cmd/awxnext-jobexec` are tools and helpers.
+- `cmd/shevek`: the server and its commands. `cmd/shevekbench`, `cmd/gendocs` and
+  `cmd/shevek-jobexec` are tools and helpers.
 - `internal/`: the server's packages. Database migrations are in `internal/db/migrations`,
   numbered `NNNN_name.sql`, one more than the last.
 - `test/`: Go integration tests against an in-process server and a real PostgreSQL.
@@ -28,7 +28,7 @@ Run the tests of what you changed, and nothing else: CI runs the rest on push.
   of the area you changed: `go test ./test/ -run 'TestArea'`, without `-short`.
 - **UI (`ui/`):** `cd ui && npx tsc --noEmit -p . && npx vitest run`, then check the page in
   the browser (below).
-- **The Helm chart:** `helm lint deploy/helm/awxnext`, and `helm template` with the values you
+- **The Helm chart:** `helm lint deploy/helm/shevek`, and `helm template` with the values you
   changed. `helm.yml` installs it in kind on push.
 - **Workflows, Compose, docs:** check that the file parses; there is nothing to run locally.
   A workflow is tested by its first run. A new setting or environment variable is Go code:
@@ -44,21 +44,21 @@ Writing and running Go tests:
 - **Slow tests:** mark a test that takes seconds with `slow(t)`. A test that runs jobs with
   ansible-runner calls `requireAnsible(t)`, which also counts as slow. Both keep the test out of
   the short suite. CI's short job has no ansible-runner, so an unmarked job test fails there.
-- **PostgreSQL:** the tests use `AWXNEXT_TEST_DATABASE_URL`, as CI does, or else start a
+- **PostgreSQL:** the tests use `SHEVEK_TEST_DATABASE_URL`, as CI does, or else start a
   throwaway PostgreSQL 16. The first run downloads its binaries from Maven Central
-  (repo1.maven.org) into `~/.cache/awxnext/embedded-postgres`; later runs need no network.
+  (repo1.maven.org) into `~/.cache/shevek/embedded-postgres`; later runs need no network.
 - **Running everything locally:** job tests need `ansible-runner` on the PATH; the object
-  storage tests need `AWXNEXT_TEST_S3_*` and `AWXNEXT_TEST_AZURITE_BLOB_ENDPOINT` (see
+  storage tests need `SHEVEK_TEST_S3_*` and `SHEVEK_TEST_AZURITE_BLOB_ENDPOINT` (see
   `test/archive_storage_test.go`). The AWS Secrets Manager lookup test needs moto, as
   `full.yml` starts it: `docker run -d -p 5000:5000 -e INITIAL_NO_AUTH_ACTION_COUNT=0
-  motoserver/moto:5.2.5`, then `AWXNEXT_TEST_MOTO_ENDPOINT=http://127.0.0.1:5000 go test
+  motoserver/moto:5.2.5`, then `SHEVEK_TEST_MOTO_ENDPOINT=http://127.0.0.1:5000 go test
   ./test/ -run TestAWSSecretsManagerMoto`. The endpoint takes an IP address, not a host name:
   the test lists it in `CREDENTIAL_LOOKUP_ALLOWED_LOCAL_ADDRESSES`. It resets moto first, so
   it runs again on the same server.
 - **Email through Mailpit:** `TestEmailMailpit` needs the three Mailpits of `full.yml`'s
   "Mailpit" step (run its lines by hand: they make the certificate in `/tmp/mailpit`), then
-  `AWXNEXT_TEST_MAILPIT_PLAIN=127.0.0.1:1025,http://127.0.0.1:8025`, `_STARTTLS` (ports
-  1026, 8026), `_TLS` (1027, 8027) and `AWXNEXT_TEST_MAILPIT_CA=/tmp/mailpit/cert.pem`. It
+  `SHEVEK_TEST_MAILPIT_PLAIN=127.0.0.1:1025,http://127.0.0.1:8025`, `_STARTTLS` (ports
+  1026, 8026), `_TLS` (1027, 8027) and `SHEVEK_TEST_MAILPIT_CA=/tmp/mailpit/cert.pem`. It
   empties each Mailpit first.
 
 CI and the browser:

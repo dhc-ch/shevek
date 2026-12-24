@@ -1,9 +1,9 @@
 // Package connectors holds what runs an event connector where jobs run: the
-// runner, a Python script awxnext sends on the process's stdin at each
+// runner, a Python script Shevek sends on the process's stdin at each
 // start, and the command that starts it in an image or on a node.
 //
 // The process reads JSON objects, one a line, until its stdin is closed, and
-// merges them: first the site (where awxnext is, as the node or pod that
+// merges them: first the site (where Shevek is, as the node or pod that
 // starts it reaches it), then the run's configuration from the controller,
 // which carries the runner's source.
 package connectors
@@ -14,7 +14,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/runnercmd"
+	"github.com/dhc-ch/shevek/internal/runnercmd"
 )
 
 //go:embed runner.py
@@ -28,14 +28,14 @@ const (
 )
 
 // boot reads the configuration and runs the runner in it. stderr joins
-// stdout, the log awxnext streams.
+// stdout, the log Shevek streams.
 const boot = `import json,os,sys
 os.dup2(1,2)
 c={}
 for l in sys.stdin:
     l=l.strip()
     if l:c.update(json.loads(l))
-exec(compile(c.pop("runner"),"awxnext-connector-runner","exec"),{"__name__":"__main__","CONFIG":c})`
+exec(compile(c.pop("runner"),"shevek-connector-runner","exec"),{"__name__":"__main__","CONFIG":c})`
 
 // pick starts boot in the Python given, else in ansible-rulebook's (a
 // decision environment's plugin dependencies are installed for it), else in
@@ -53,7 +53,7 @@ func Argv(python string) []string {
 	return []string{"sh", "-c", pick, boot, python}
 }
 
-// Site is where the runner posts: awxnext's URL as the place it runs in
+// Site is where the runner posts: Shevek's URL as the place it runs in
 // reaches it, and how to trust its certificate.
 type Site struct {
 	BaseURL  string `json:"base_url"`
@@ -67,7 +67,7 @@ func (s Site) Line() []byte {
 	return append(b, '\n')
 }
 
-// SiteFor is the site of a node that reaches awxnext at url, trusting the
+// SiteFor is the site of a node that reaches Shevek at url, trusting the
 // PEM file caFile, if any.
 func SiteFor(url, caFile string, insecure bool) (Site, error) {
 	s := Site{BaseURL: BaseURL(url), Insecure: insecure}
@@ -81,7 +81,7 @@ func SiteFor(url, caFile string, insecure bool) (Site, error) {
 	return s, nil
 }
 
-// BaseURL is awxnext's URL from a work unit's or a control plane's URL.
+// BaseURL is Shevek's URL from a work unit's or a control plane's URL.
 func BaseURL(url string) string {
 	if i := strings.Index(url, "/agent/v1/"); i >= 0 {
 		url = url[:i]
@@ -137,7 +137,7 @@ type Status struct {
 	LastError   string `json:"last_error"`
 }
 
-const statusPrefix = "awxnext-status "
+const statusPrefix = "shevek-status "
 
 // ParseStatus reads a status line of the runner's output.
 func ParseStatus(line string) (Status, bool) {

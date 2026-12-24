@@ -24,11 +24,11 @@ import (
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/clientcredentials"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/netguard"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/tmpl"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/netguard"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/tmpl"
 )
 
 // A choice source is an organization's list for survey questions
@@ -69,12 +69,12 @@ func registerChoiceSources() {
 		Fields: []*Field{
 			{Name: "organization", Type: api.TFK, Ref: "organizations", Required: true},
 			{Name: "kind", Type: api.TChoice, Default: sourceHTTP, Choices: labelled(sourceHTTP, "JSON API", sourceJob, "Job template"),
-				Help: "http: a JSON API that awxnext calls. job: what a job template's run publishes with set_stats."},
+				Help: "http: a JSON API that Shevek calls. job: what a job template's run publishes with set_stats."},
 			{Name: "url", Type: api.TString, Default: "", Help: "http: the API's URL. Its host must be listed in " + ChoiceSourceHostsSetting + "."},
 			{Name: "parameters", Type: api.TJSON, Default: Obj{}, Validate: validateSourceParameters,
 				Help: "http: query parameters added to the URL, by name. Values can use the earlier answers and the user: {{ answers.site }}, {{ user.username }}."},
 			{Name: "credential", Type: api.TFK, Ref: "credentials", Nullable: true,
-				Help: "http: how awxnext authenticates to the API: an HTTP API Token, HTTP API Basic Authentication or OAuth 2.0 Client Credentials credential."},
+				Help: "http: how Shevek authenticates to the API: an HTTP API Token, HTTP API Basic Authentication or OAuth 2.0 Client Credentials credential."},
 			{Name: "job_template", Type: api.TFK, Ref: "job_templates", Nullable: true,
 				Help: "job: the template whose run publishes the list with set_stats."},
 			{Name: "items", Type: api.TString, Default: "", Validate: validateSourceExpr,

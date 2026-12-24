@@ -7,27 +7,27 @@
 #   "pyyaml>=6",
 # ]
 # ///
-"""Tests `awxnext import-awx` against a real AWX (.github/workflows/import-awx.yml).
+"""Tests `shevek import-awx` against a real AWX (.github/workflows/import-awx.yml).
 
   seed       fills an AWX through its API with what an installation holds
   run-job    syncs a project, launches a job template and waits for it
   snapshot   counts each resource, to show that a dry run writes nothing
   record     saves what AWX answers to the comparison
   reports    checks the importer's reports: warnings, and dry run against import
-  compare    compares that recording and the awxnext through /api/v2
+  compare    compares that recording and the Shevek through /api/v2
 
-The comparison goes one way: what AWX has must be in awxnext, with the same
+The comparison goes one way: what AWX has must be in Shevek, with the same
 fields, memberships, roles, survey specs and settings. Foreign keys are compared
 by name, since imported rows may get new ids. known-differences.yml lists what
 differs on purpose, each with its reason. A difference it does not list fails
 the run, and so does an entry that no longer matches anything, so the list stays
 true.
 
-Passwords come from AWX_PASSWORD and AWXNEXT_PASSWORD.
+Passwords come from AWX_PASSWORD and SHEVEK_PASSWORD.
 
 The workflow's artifact holds AWX's database, its secret key and the recording,
 so a change to the importer can be tried with no AWX: load awx.sql into a local
-PostgreSQL, run `awxnext import-awx` on it, then `compare` with that recording.
+PostgreSQL, run `shevek import-awx` on it, then `compare` with that recording.
 """
 
 import argparse
@@ -55,7 +55,7 @@ SURVEY_SECRET = "survey secret from awx"
 SCHEDULE_SECRET = "schedule secret from awx"
 USER_PASSWORD = "Imported-pw-1"
 JOB_TEMPLATE = "check-secrets"
-JOB_PROJECT = "awxnext-repo"
+JOB_PROJECT = "shevek-repo"
 PLAYBOOK = "test/awximport/playbooks/check_secrets.yml"
 
 
@@ -135,8 +135,8 @@ def awx():
     return API(os.environ["AWX_URL"], "admin", os.environ["AWX_PASSWORD"])
 
 
-def awxnext():
-    return API(os.environ["AWXNEXT_URL"], "admin", os.environ["AWXNEXT_PASSWORD"])
+def shevek():
+    return API(os.environ["SHEVEK_URL"], "admin", os.environ["SHEVEK_PASSWORD"])
 
 
 # --- seed ---
@@ -345,7 +345,7 @@ def seed(args):
     a.post(f"workflow_job_templates/{wf}/schedules/", {"name": "weekly", "rrule": "DTSTART:20300101T000000Z RRULE:FREQ=WEEKLY;INTERVAL=1"})
     a.post(f"projects/{project}/schedules/", {"name": "hourly", "rrule": "DTSTART:20300101T000000Z RRULE:FREQ=HOURLY;INTERVAL=1"})
 
-    # Notification templates: email and webhook, which awxnext has, and slack,
+    # Notification templates: email and webhook, which Shevek has, and slack,
     # which it skips with a warning.
     email = a.post("notification_templates/", {
         "name": "ops-mail", "organization": acme, "notification_type": "email",
@@ -423,7 +423,7 @@ def seed(args):
 
 def run_job(args):
     """Syncs the project and launches the template, on whichever server."""
-    a = awxnext() if args.server == "awxnext" else awx()
+    a = shevek() if args.server == "shevek" else awx()
     project = a.one("projects/", name=JOB_PROJECT)
     update = a.post(f"projects/{project['id']}/update/")
     done = a.wait(f"project_updates/{update['project_update']}/")
@@ -491,7 +491,7 @@ def finish(problems):
 
 
 def snapshot(args):
-    a = awxnext()
+    a = shevek()
     counts = {r: a.get(r, page_size=1)["count"] for r in (
         "organizations", "users", "teams", "credentials", "credential_types", "execution_environments", "instance_groups",
         "inventories", "hosts", "groups", "projects", "job_templates", "workflow_job_templates", "schedules", "notification_templates", "labels")}
@@ -632,7 +632,7 @@ class Comparison:
 
     def diff(self, path, a, b):
         if a != b:
-            self.diffs.append({"path": path, "awx": a, "awxnext": b})
+            self.diffs.append({"path": path, "awx": a, "shevek": b})
 
     def same(self, path, a, b):
         """Compares two dicts key by key; keys on one side only are not compared."""
@@ -656,7 +656,7 @@ class Comparison:
         self.matched[typ] = [len(a), len(b)]
         for k, o in a.items():
             if k not in b:
-                self.diffs.append({"path": f"{typ}/{k}", "awx": "exists", "awxnext": "missing"})
+                self.diffs.append({"path": f"{typ}/{k}", "awx": "exists", "shevek": "missing"})
                 continue
             self.same(f"{typ}/{k}", normal(self.awx, o), normal(self.next, b[k]))
             for name, target in SUBLISTS.get(typ, {}).items():
@@ -716,13 +716,13 @@ class Comparison:
             res.login(user, USER_PASSWORD)
             me = res.get("/api/v2/me/")
             if me.status_code != 200:
-                self.diffs.append({"path": f"users/{user}/login", "awx": "logs in", "awxnext": me.status_code})
+                self.diffs.append({"path": f"users/{user}/login", "awx": "logs in", "shevek": me.status_code})
         return self
 
     def dump(self, d):
         d = pathlib.Path(d)
         d.mkdir(exist_ok=True)
-        for name, side in (("awx", self.awx), ("awxnext", self.next)):
+        for name, side in (("awx", self.awx), ("shevek", self.next)):
             (d / f"{name}.json").write_text(json.dumps(side.objs, indent=1, sort_keys=True, default=str))
 
 
@@ -736,7 +736,7 @@ def record(args):
 
 
 def compare(args):
-    c = Comparison(Recording(args.awx_recording), awxnext()).run().logins()
+    c = Comparison(Recording(args.awx_recording), shevek()).run().logins()
     if args.out:
         c.dump(args.out)
     known = known_differences().get("differences") or []
@@ -751,16 +751,16 @@ def compare(args):
     stale = [e["match"] for e in known if e["match"] not in used]
     if args.out:
         (pathlib.Path(args.out) / "differences.json").write_text(json.dumps(
-            {"unlisted": unlisted, "listed": [d for d, _ in listed], "extra_in_awxnext": c.extra}, indent=1, default=str))
+            {"unlisted": unlisted, "listed": [d for d, _ in listed], "extra_in_shevek": c.extra}, indent=1, default=str))
     show = lambda v: re.sub(r"\s+", " ", json.dumps(v, default=str))[:300].replace("|", "\\|")
-    lines = ["## AWX and awxnext through /api/v2", "", "| Resource | AWX | awxnext |", "|---|---|---|"]
+    lines = ["## AWX and Shevek through /api/v2", "", "| Resource | AWX | Shevek |", "|---|---|---|"]
     lines += [f"| {t} | {a} | {b} |" for t, (a, b) in c.matched.items()]
     lines += ["", f"{len(c.diffs)} differences: {len(listed)} listed in known-differences.yml, {len(unlisted)} not.", ""]
     if unlisted:
-        lines += ["| Where | AWX | awxnext |", "|---|---|---|"]
-        lines += [f"| `{d['path']}` | `{show(d['awx'])}` | `{show(d['awxnext'])}` |" for d in unlisted[:300]]
+        lines += ["| Where | AWX | Shevek |", "|---|---|---|"]
+        lines += [f"| `{d['path']}` | `{show(d['awx'])}` | `{show(d['shevek'])}` |" for d in unlisted[:300]]
     if c.extra:
-        lines += ["", f"In awxnext only ({len(c.extra)}): " + ", ".join(c.extra[:40])]
+        lines += ["", f"In Shevek only ({len(c.extra)}): " + ", ".join(c.extra[:40])]
     summary("\n".join(lines) + "\n")
     finish([f"{len(unlisted)} differences not listed"] * bool(unlisted) + [f"known difference no longer found: {m}" for m in stale])
 
@@ -770,12 +770,12 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("seed")
     s.add_argument("--hosts", type=int, default=2000)
-    s.add_argument("--project-url", default="https://github.com/damhau/awxnext")
+    s.add_argument("--project-url", default="https://github.com/dhc-ch/shevek")
     s.add_argument("--project-branch", default="main")
-    s.add_argument("--trial", action="store_true", help="to try this script on an awxnext: leave out what only AWX accepts")
+    s.add_argument("--trial", action="store_true", help="to try this script on a Shevek: leave out what only AWX accepts")
     s.set_defaults(fn=seed)
     s = sub.add_parser("run-job")
-    s.add_argument("server", choices=["awx", "awxnext"])
+    s.add_argument("server", choices=["awx", "shevek"])
     s.set_defaults(fn=run_job)
     s = sub.add_parser("snapshot")
     s.add_argument("--out", required=True)

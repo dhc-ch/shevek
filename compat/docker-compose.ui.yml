@@ -6,8 +6,8 @@
 #   (cd ui && npm run build)
 #   docker compose -f compat/docker-compose.yml -f compat/docker-compose.ui.yml up -d --build --wait
 services:
-  awxnext:
+  shevek:
     environment:
-      AWXNEXT_UI_DIR: /ui
+      SHEVEK_UI_DIR: /ui
     volumes:
       - ../ui/dist:/ui:ro

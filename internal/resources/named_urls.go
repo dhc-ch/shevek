@@ -1,8 +1,8 @@
 package resources
 
 import (
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/settings"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/settings"
 )
 
 // registerNamedURLs declares AWX's named URL graph: what identifies an object

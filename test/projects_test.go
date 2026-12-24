@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/runners/gitsync"
+	"github.com/dhc-ch/shevek/internal/runners/gitsync"
 )
 
 // gitRepo creates a local git repository with the given files and returns its path.
@@ -227,7 +227,7 @@ func TestCurrentAndLastUpdate(t *testing.T) {
 	// Other templates have the summaries but link only last_job and current_job.
 	f := newLaunchFixture(t)
 	jt := f.template(t, "site.yml", nil)
-	must(t, f.a.patch(fmt.Sprintf("projects/%d/", f.project), map[string]any{"scm_url": "file:///nonexistent-awxnext-repo", "scm_update_on_launch": true}), 200)
+	must(t, f.a.patch(fmt.Sprintf("projects/%d/", f.project), map[string]any{"scm_url": "file:///nonexistent-shevek-repo", "scm_update_on_launch": true}), 200)
 	job := f.launch(t, f.a, jt, nil)
 	j := must(t, a.get(fmt.Sprintf("job_templates/%d/", jt)), 200)
 	if last, _ := j.Body["summary_fields"].(map[string]any)["last_update"].(map[string]any); last["id"] != job.Body["id"] {

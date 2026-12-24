@@ -63,8 +63,8 @@ func TestEverySettingHasAnEffect(t *testing.T) {
 		switch {
 		case d.CompatOnly && used:
 			t.Errorf("%s is marked CompatOnly but code reads it: remove the mark and its \"No effect\" help", d.Key)
-		case d.CompatOnly && !strings.HasPrefix(d.Help, "No effect in awxnext"):
-			t.Errorf("%s is CompatOnly: its help must start with \"No effect in awxnext\" and say why", d.Key)
+		case d.CompatOnly && !strings.HasPrefix(d.Help, "No effect in Shevek"):
+			t.Errorf("%s is CompatOnly: its help must start with \"No effect in Shevek\" and say why", d.Key)
 		case !d.CompatOnly && !used:
 			t.Errorf("%s is stored and shown, but nothing reads it: make it work, or mark it CompatOnly", d.Key)
 		}

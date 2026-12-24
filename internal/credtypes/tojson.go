@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/vars"
+	"github.com/dhc-ch/shevek/internal/vars"
 	"github.com/nikolalohinski/gonja/v2/exec"
 )
 

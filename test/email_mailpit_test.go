@@ -14,14 +14,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // The login full.yml gives each Mailpit (MP_SMTP_AUTH).
 const mailpitUser, mailpitPassword = "mailer", "mailpit-test-secret"
 
 // mailpit is one Mailpit server: its SMTP address and its API's URL, from
-// AWXNEXT_TEST_MAILPIT_<MODE>, "<host:port>,<API URL>".
+// SHEVEK_TEST_MAILPIT_<MODE>, "<host:port>,<API URL>".
 type mailpit struct {
 	mode, host string
 	port       int
@@ -53,7 +53,7 @@ func mailpits(t *testing.T) []mailpit {
 	}
 	var out []mailpit
 	for _, m := range modes {
-		v := os.Getenv("AWXNEXT_TEST_MAILPIT_" + m.name)
+		v := os.Getenv("SHEVEK_TEST_MAILPIT_" + m.name)
 		if v == "" {
 			continue
 		}
@@ -61,7 +61,7 @@ func mailpits(t *testing.T) []mailpit {
 		host, port, err := net.SplitHostPort(addr)
 		n, _ := strconv.Atoi(port)
 		if !ok || err != nil || n == 0 {
-			t.Fatalf("AWXNEXT_TEST_MAILPIT_%s: want <host:port>,<API URL>, got %q", m.name, v)
+			t.Fatalf("SHEVEK_TEST_MAILPIT_%s: want <host:port>,<API URL>, got %q", m.name, v)
 		}
 		extra := map[string]any{"username": mailpitUser, "password": mailpitPassword}
 		for k, v := range m.extra {
@@ -182,13 +182,13 @@ func (m mailpit) check(t *testing.T, msg mailpitMsg, subject, body string) {
 func TestEmailMailpit(t *testing.T) {
 	servers := mailpits(t)
 	if len(servers) == 0 {
-		t.Skip("AWXNEXT_TEST_MAILPIT_PLAIN, _STARTTLS and _TLS are not set")
+		t.Skip("SHEVEK_TEST_MAILPIT_PLAIN, _STARTTLS and _TLS are not set")
 	}
 	pool := x509.NewCertPool()
-	if ca := os.Getenv("AWXNEXT_TEST_MAILPIT_CA"); ca != "" {
+	if ca := os.Getenv("SHEVEK_TEST_MAILPIT_CA"); ca != "" {
 		pem, err := os.ReadFile(ca)
 		if err != nil || !pool.AppendCertsFromPEM(pem) {
-			t.Fatalf("AWXNEXT_TEST_MAILPIT_CA: %v", err)
+			t.Fatalf("SHEVEK_TEST_MAILPIT_CA: %v", err)
 		}
 	}
 	resources.SMTPRootCAs = pool

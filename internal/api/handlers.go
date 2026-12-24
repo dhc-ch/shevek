@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/metrics"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/tracing"
+	"github.com/dhc-ch/shevek/internal/metrics"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/tracing"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
@@ -128,8 +128,8 @@ type timedWriter struct {
 }
 
 var (
-	httpRequests = metrics.Default.NewCounter("awxnext_http_requests_total", "HTTP requests by route, method and status code.", "method", "route", "code")
-	httpDuration = metrics.Default.NewHistogram("awxnext_http_request_duration_seconds", "HTTP request latency by route.", nil, "method", "route")
+	httpRequests = metrics.Default.NewCounter("shevek_http_requests_total", "HTTP requests by route, method and status code.", "method", "route", "code")
+	httpDuration = metrics.Default.NewHistogram("shevek_http_request_duration_seconds", "HTTP request latency by route.", nil, "method", "route")
 )
 
 // instrument records request counts and latencies per route pattern.

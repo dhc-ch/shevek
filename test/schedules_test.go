@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 func TestScheduleValidationAndFields(t *testing.T) {

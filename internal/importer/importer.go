@@ -1,7 +1,7 @@
 // Package importer copies the configuration of an existing AWX installation
-// (read directly from its PostgreSQL database) into awxnext: users,
+// (read directly from its PostgreSQL database) into Shevek: users,
 // organizations, teams, credentials (secrets decrypted with the AWX
-// SECRET_KEY and re-encrypted with awxnext's keys), inventories, projects,
+// SECRET_KEY and re-encrypted with Shevek's keys), inventories, projects,
 // job and workflow templates, schedules, notification templates and role
 // grants. Job history is not imported.
 package importer
@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/resources"
-	"github.com/damhau/awxnext/internal/schedule"
-	"github.com/damhau/awxnext/internal/settings"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/dhc-ch/shevek/internal/schedule"
+	"github.com/dhc-ch/shevek/internal/settings"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -468,7 +468,7 @@ func (i *imp) credentialTypes() error {
 	return nil
 }
 
-// reencrypt turns AWX-encrypted strings into awxnext-encrypted ones.
+// reencrypt turns AWX-encrypted strings into shevek-encrypted ones.
 func (i *imp) reencrypt(pk *int64, field, value string) (string, error) {
 	if !strings.HasPrefix(value, "$encrypted$") {
 		return value, nil
@@ -493,7 +493,7 @@ func (i *imp) credentials() error {
 			i.warn("credential %q skipped: unsupported credential type", r["name"])
 			continue
 		}
-		// AWX's public "Ansible Galaxy" is awxnext's too.
+		// AWX's public "Ansible Galaxy" is Shevek's too.
 		if boolv(r["managed"]) {
 			var ours int64
 			if err := i.tx.QueryRow(i.ctx, "SELECT id FROM credentials WHERE managed AND name = $1 AND credential_type_id = $2", r["name"], ct).Scan(&ours); err == nil {
@@ -623,7 +623,7 @@ func (i *imp) instanceGroups() error {
 			return err
 		}
 	}
-	// The instances are awxnext's own: the imported policies choose among
+	// The instances are Shevek's own: the imported policies choose among
 	// them, and the listed hostnames apply to nodes registered under the
 	// same names.
 	return resources.ApplyMembershipPolicies(i.ctx, i.tx)
@@ -1298,7 +1298,7 @@ func (i *imp) notifications() error {
 
 // --- roles ---
 
-// awxModels maps AWX content type models to awxnext content types and id maps.
+// awxModels maps AWX content type models to Shevek content types and id maps.
 var awxModels = map[string]struct{ ct, ids string }{
 	"organization": {"organization", "organizations"}, "team": {"team", "teams"}, "credential": {"credential", "credentials"},
 	"project": {"project", "ujt"}, "inventory": {"inventory", "inventories"}, "jobtemplate": {"jobtemplate", "ujt"},
@@ -1442,8 +1442,8 @@ var loginCategories = map[string]bool{"authentication": true, "ldap": true, "oid
 	"azuread-oauth2": true}
 
 // settings imports AWX's login settings (conf_setting), decrypting AWX's
-// encrypted values and encrypting secrets with awxnext's key. A setting
-// awxnext already has is kept.
+// encrypted values and encrypting secrets with Shevek's key. A setting
+// Shevek already has is kept.
 func (i *imp) settings() error {
 	if !i.has("conf_setting") {
 		return nil
@@ -1488,7 +1488,7 @@ func (i *imp) settings() error {
 		var exists bool
 		i.tx.QueryRow(i.ctx, "SELECT EXISTS (SELECT 1 FROM settings WHERE key = $1)", key).Scan(&exists)
 		if exists {
-			i.warn("setting %s is already set in awxnext; kept", key)
+			i.warn("setting %s is already set in Shevek; kept", key)
 			continue
 		}
 		if v, err = crypto.Store(i.app.Crypto, settings.Place(key), v); err != nil {

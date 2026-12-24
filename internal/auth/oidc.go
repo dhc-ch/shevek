@@ -14,9 +14,9 @@ import (
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/rbac"
 	"golang.org/x/oauth2"
 )
 
@@ -270,7 +270,7 @@ func WithAudiencePrefix(ctx context.Context, prefix string) context.Context {
 	return context.WithValue(ctx, audienceKey{}, prefix)
 }
 
-// BearerIssuer is the OIDC provider whose bearer tokens awxnext accepts,
+// BearerIssuer is the OIDC provider whose bearer tokens Shevek accepts,
 // and the scopes it asks: "" when there is none, or OIDC_ALLOW_BEARER is off.
 func BearerIssuer(ctx context.Context, app *api.App) (string, []string) {
 	o := NewOIDC(app)

@@ -20,14 +20,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/config"
-	"github.com/damhau/awxnext/internal/connectors"
-	"github.com/damhau/awxnext/internal/credtypes"
-	"github.com/damhau/awxnext/internal/jobexec"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/runnercmd"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/config"
+	"github.com/dhc-ch/shevek/internal/connectors"
+	"github.com/dhc-ch/shevek/internal/credtypes"
+	"github.com/dhc-ch/shevek/internal/jobexec"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/runnercmd"
 )
 
 // How event connectors run. The leader places each enabled connector on one
@@ -482,7 +482,7 @@ func injectConnectorCredential(cfg *connectors.Config, rc *ResolvedCredential) e
 			if err != nil {
 				return err
 			}
-			ph := fmt.Sprintf("@@AWXNEXT_FILE_%d_%s@@", rc.ID, name)
+			ph := fmt.Sprintf("@@SHEVEK_FILE_%d_%s@@", rc.ID, name)
 			cfg.Files = append(cfg.Files, connectors.File{Placeholder: ph, Content: content})
 			files[name] = ph
 		}
@@ -544,12 +544,12 @@ func asConnectorWorker(w agent.Worker) (connectorWorker, error) {
 	return cw, nil
 }
 
-// connectorSiteURL is how a connector on this node reaches awxnext.
+// connectorSiteURL is how a connector on this node reaches Shevek.
 func (s *ConnectorSupervisor) connectorSiteURL(runtime string) string {
 	return SiteURL(s.app.Cfg, runtime)
 }
 
-// SiteURL is how a process on this node, run in runtime, reaches awxnext:
+// SiteURL is how a process on this node, run in runtime, reaches Shevek:
 // the node itself for a process, the service URL from a container, which
 // loopback does not reach.
 func SiteURL(cfg *config.Config, runtime string) string {
@@ -568,7 +568,7 @@ func SiteURL(cfg *config.Config, runtime string) string {
 }
 
 // loopbackURL is the plain HTTP URL of a listen address, on loopback when
-// it listens on every address: awxnext ends no TLS itself.
+// it listens on every address: Shevek ends no TLS itself.
 func loopbackURL(listen string) string {
 	host, port, err := net.SplitHostPort(listen)
 	if err != nil || port == "" {
@@ -582,7 +582,7 @@ func loopbackURL(listen string) string {
 
 func (s *ConnectorSupervisor) startLocal(ctx context.Context, l *connectorLaunch) (connectorWorker, error) {
 	spec := runnercmd.Spec{Runtime: l.runtime, Image: l.spec.Image, Pull: l.spec.Pull, RegistryHost: l.spec.RegistryHost,
-		RegistryUser: l.spec.RegistryUser, RegistryPassword: l.spec.RegistryPassword, Name: "awxnext_" + l.spec.Ident}
+		RegistryUser: l.spec.RegistryUser, RegistryPassword: l.spec.RegistryPassword, Name: "shevek_" + l.spec.Ident}
 	args, cleanup, err := runnercmd.Run(spec, connectors.Argv(l.spec.Python))
 	if err != nil {
 		return nil, err
@@ -834,7 +834,7 @@ func (s *ConnectorSupervisor) finished(ctx context.Context, r *connectorRun, l *
 	case rc == connectors.ExitConfig:
 		why = "The connector could not start: " + out.lastLine()
 	case rc == connectors.ExitRefused:
-		why = "awxnext refused the connector's token."
+		why = "Shevek refused the connector's token."
 	case rc != 0:
 		why = fmt.Sprintf("The source failed (exit code %d): %s", rc, out.lastLine())
 	default:

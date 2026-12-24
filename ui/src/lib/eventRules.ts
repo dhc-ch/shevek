@@ -189,7 +189,7 @@ export interface CelError {
 }
 
 /** The errors of a check, as cel-go writes them ("ERROR: <input>:1:13:
- * message" and the source with a caret), or a sentence of awxnext's. */
+ * message" and the source with a caret), or a sentence of Shevek's. */
 export function parseCelErrors(text: string | null | undefined): CelError[] {
   if (!text) return []
   const out: CelError[] = []
@@ -420,8 +420,8 @@ export function setupSnippets(url: string, credential: string): Snippet[] {
     event_stream_gitlab: `-H 'X-Gitlab-Token: <token>'`,
   }
   const http: Record<string, string> = {
-    event_stream_token: '        http_config:\n          authorization:\n            type: Bearer\n            credentials_file: /etc/alertmanager/awxnext-token\n',
-    event_stream_basic: '        http_config:\n          basic_auth:\n            username: <username>\n            password_file: /etc/alertmanager/awxnext-password\n',
+    event_stream_token: '        http_config:\n          authorization:\n            type: Bearer\n            credentials_file: /etc/alertmanager/shevek-token\n',
+    event_stream_basic: '        http_config:\n          basic_auth:\n            username: <username>\n            password_file: /etc/alertmanager/shevek-password\n',
   }
   const out: Snippet[] = [
     {
@@ -429,7 +429,7 @@ export function setupSnippets(url: string, credential: string): Snippet[] {
       title: asIs('Alertmanager'),
       steps: [tr('Add a receiver to alertmanager.yml, and route the alerts to remediate to it.'), tr('Use a Token or Basic Event Stream credential: Alertmanager can’t sign its requests.')],
       language: 'yaml',
-      code: `receivers:\n  - name: awxnext\n    webhook_configs:\n      - url: ${url}\n        send_resolved: true\n        max_alerts: 0\n${http[credential] ?? http.event_stream_token}`,
+      code: `receivers:\n  - name: shevek\n    webhook_configs:\n      - url: ${url}\n        send_resolved: true\n        max_alerts: 0\n${http[credential] ?? http.event_stream_token}`,
     },
     {
       key: 'github',

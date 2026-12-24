@@ -14,13 +14,13 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	galaxyv3 "github.com/damhau/awxnext/internal/galaxy"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/netguard"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/version"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	galaxyv3 "github.com/dhc-ch/shevek/internal/galaxy"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/netguard"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/version"
 )
 
 // Remotes (M13-04) mirror collections of another Galaxy server, as Private
@@ -195,7 +195,7 @@ func RemoteCredentialPath(repo string) string { return "/api/galaxy/content/" + 
 func remoteCredentialName(repo string) string { return HubCredentialName + ": " + repo }
 
 // requireRemoteServer checks a remote's credential: a Galaxy credential of
-// another server, not one of awxnext's own repositories.
+// another server, not one of Shevek's own repositories.
 func requireRemoteServer(c *Ctx, v any) error {
 	if err := requireCredentialKind(c, "credential", v, "galaxy"); err != nil {
 		return err
@@ -313,7 +313,7 @@ func registerCollectionRemotes() {
 			var cred int64
 			if err := c.DB().QueryRow(c, `INSERT INTO credentials (name, description, credential_type_id, inputs, managed, organization_id)
 				SELECT $1, $2, id, jsonb_build_object('url', $3::text), true, $4 FROM credential_types WHERE namespace = 'galaxy_api_token' AND managed
-				RETURNING id`, remoteCredentialName(repo), "awxnext's collection hub, the repository of the remote "+str(obj["name"])+": each install gets a read token of its own.",
+				RETURNING id`, remoteCredentialName(repo), "Shevek's collection hub, the repository of the remote "+str(obj["name"])+": each install gets a read token of its own.",
 				RemoteCredentialPath(repo), obj["organization"]).Scan(&cred); err != nil {
 				return err
 			}
@@ -586,7 +586,7 @@ func runCollectionSync(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 	s := &remoteSync{
 		app: app, out: rc.Out, mirror: m, deps: deps,
 		client: &galaxyv3.Client{HTTP: httpClient, URL: input("url"), AuthURL: input("auth_url"), Token: input("token"),
-			UserAgent: "awxnext/" + version.Get().Version},
+			UserAgent: "shevek/" + version.Get().Version},
 		limit:    min(int64(app.Settings.Int(ctx, "HUB_MAX_UPLOAD_SIZE")), maxUploadLimit),
 		versions: map[string][]string{}, done: map[string]mirrorResult{},
 	}

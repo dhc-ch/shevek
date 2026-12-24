@@ -3,7 +3,7 @@ package test
 import (
 	"testing"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 // TestResourcesMatchSchema lists every resource and checks that the audit

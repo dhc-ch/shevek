@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/projectsign"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/projectsign"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // verifyPlay is the name of AWX's verification play in project_update.yml.

@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/rules"
+	"github.com/dhc-ch/shevek/internal/rules"
 )
 
 func (t *translation) actions(rc *rsCtx, r rule, rr *RuleReport, sh *shape) {
@@ -38,11 +38,11 @@ func (t *translation) actions(rc *rsCtx, r rule, rr *RuleReport, sh *shape) {
 			logs = append(logs, i)
 			continue
 		case "retract_fact":
-			err = refuse("awxnext keeps no facts to retract; set_fact posts an event")
+			err = refuse("Shevek keeps no facts to retract; set_fact posts an event")
 		case "shutdown":
-			err = refuse("an awxnext rule runs until it is disabled: shutdown has nothing to stop")
+			err = refuse("a Shevek rule runs until it is disabled: shutdown has nothing to stop")
 		case "run_playbook", "run_module":
-			err = refuse("awxnext runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template")
+			err = refuse("Shevek runs playbooks and modules through templates, not from rules. Launch a job template that runs it with run_job_template")
 		default:
 			err = refuse("ansible-rulebook 1.3 has no such action")
 		}
@@ -96,7 +96,7 @@ func (t *translation) actions(rc *rsCtx, r rule, rr *RuleReport, sh *shape) {
 	}
 }
 
-// check compiles the rule's expressions: a translation awxnext can't run
+// check compiles the rule's expressions: a translation Shevek can't run
 // is no translation.
 func (r *Rule) check() error {
 	exprs := map[string]string{"filter": r.Filter, "key": r.EventKey, "limit": r.Limit, "event_data": r.EventData, "message": r.Message}
@@ -120,10 +120,10 @@ func (r *Rule) check() error {
 			continue
 		}
 		if len(e) > rules.MaxLength {
-			return refuse("its %s in CEL is longer than awxnext's %d characters", k, rules.MaxLength)
+			return refuse("its %s in CEL is longer than Shevek's %d characters", k, rules.MaxLength)
 		}
 		if _, err := rules.Compile(e); err != nil {
-			return refuse("awxnext can't compile its %s (%s): %v", k, e, err)
+			return refuse("Shevek can't compile its %s (%s): %v", k, e, err)
 		}
 	}
 	return nil
@@ -142,16 +142,16 @@ func (t *translation) launch(rc *rsCtx, r rule, a action, sh *shape, spec *Rule,
 		if !ok || strings.TrimSpace(v) == "" {
 			return refuse("%s is missing", what)
 		}
-		// awxnext looks the template up when it imports the rulebook: its
+		// Shevek looks the template up when it imports the rulebook: its
 		// name can come from the rulebook's variables, not from the event.
 		for _, m := range jinjaVar.FindAllStringSubmatch(v, -1) {
 			if root, _, _ := strings.Cut(m[1], "."); root == "event" || root == "events" || root == "fact" || root == "facts" {
-				return refuse("%s comes from the event: awxnext looks the template up when it imports the rulebook", what)
+				return refuse("%s comes from the event: Shevek looks the template up when it imports the rulebook", what)
 			}
 		}
 		r, err := renderValue(v, t.o.Variables)
 		if err != nil {
-			return refuse("%s: %s awxnext looks the template up when it imports the rulebook", what, clause(err))
+			return refuse("%s: %s Shevek looks the template up when it imports the rulebook", what, clause(err))
 		}
 		*arg.into = r
 	}
@@ -174,7 +174,7 @@ func (t *translation) launch(rc *rsCtx, r rule, a action, sh *shape, spec *Rule,
 		switch k {
 		case "post_events", "set_facts", "ruleset", "retry", "retries", "delay":
 		case "labels", "add_event_uuid_label":
-			rr.Reasons = append(rr.Reasons, fmt.Sprintf("%s: %s isn't translated: awxnext's rules don't label their jobs.", a.Kind, k))
+			rr.Reasons = append(rr.Reasons, fmt.Sprintf("%s: %s isn't translated: Shevek's rules don't label their jobs.", a.Kind, k))
 		case "lock":
 			rr.Reasons = append(rr.Reasons, fmt.Sprintf("%s: lock isn't translated: host_lock or max_concurrent_runs bound a rule's jobs.", a.Kind))
 		default:
@@ -228,7 +228,7 @@ func (t *translation) launch(rc *rsCtx, r rule, a action, sh *shape, spec *Rule,
 			}
 			spec.Limit, spec.LimitSet = s, true
 		default:
-			rr.Reasons = append(rr.Reasons, fmt.Sprintf("%s: job_args.%s isn't translated: awxnext's rules launch with variables and a limit.", a.Kind, k))
+			rr.Reasons = append(rr.Reasons, fmt.Sprintf("%s: job_args.%s isn't translated: Shevek's rules launch with variables and a limit.", a.Kind, k))
 		}
 	}
 	if !spec.LimitSet {
@@ -287,16 +287,16 @@ func (t *translation) followUp(rc *rsCtx, a action, spec *Rule, rr *RuleReport) 
 	target := rc
 	if name := str(a.Args["ruleset"]); name != "" {
 		if target = t.sets[name]; target == nil {
-			return refuse("the ruleset %s is not in this rulebook: awxnext posts the artifacts to the streams of the rulebook's rulesets", name)
+			return refuse("the ruleset %s is not in this rulebook: Shevek posts the artifacts to the streams of the rulebook's rulesets", name)
 		}
 	}
 	spec.PostArtifacts, spec.ArtifactsStream = "event", target.main
 	if facts {
 		spec.PostArtifacts = "fact"
-		rr.Notes = append(rr.Notes, "set_facts posts the job's artifacts as an event: awxnext keeps no facts, so they match the rules once, as they come.")
+		rr.Notes = append(rr.Notes, "set_facts posts the job's artifacts as an event: Shevek keeps no facts, so they match the rules once, as they come.")
 	}
 	if post && facts {
-		rr.Notes = append(rr.Notes, "post_events and set_facts both post the artifacts: awxnext posts them once.")
+		rr.Notes = append(rr.Notes, "post_events and set_facts both post the artifacts: Shevek posts them once.")
 	}
 	return nil
 }
@@ -311,12 +311,12 @@ func count(v any, name string, limit int64) (int64, error) {
 			return 0, nil
 		}
 		if n > limit {
-			return 0, refuse("%s: awxnext takes %d at most", name, limit)
+			return 0, refuse("%s: Shevek takes %d at most", name, limit)
 		}
 		return n, nil
 	case float64:
 		if n > float64(limit) {
-			return 0, refuse("%s: awxnext takes %d at most", name, limit)
+			return 0, refuse("%s: Shevek takes %d at most", name, limit)
 		}
 		return int64(max(0, n+0.999999)), nil
 	}
@@ -385,7 +385,7 @@ func (t *translation) post(rc *rsCtx, a action, sh *shape, spec *Rule, rr *RuleR
 	target := rc
 	if name := str(a.Args["ruleset"]); name != "" {
 		if target = t.sets[name]; target == nil {
-			return refuse("the ruleset %s is not in this rulebook: awxnext posts to the streams of the rulebook's rulesets", name)
+			return refuse("the ruleset %s is not in this rulebook: Shevek posts to the streams of the rulebook's rulesets", name)
 		}
 	}
 	ev, ok := a.Args[field].(map[string]any)
@@ -398,7 +398,7 @@ func (t *translation) post(rc *rsCtx, a action, sh *shape, spec *Rule, rr *RuleR
 	}
 	spec.Kind, spec.TargetStream, spec.EventType, spec.EventData = ActionPost, target.main, celString(a.Kind), data
 	if a.Kind == "set_fact" {
-		rr.Notes = append(rr.Notes, "set_fact posts the fact as an event: awxnext keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions.")
+		rr.Notes = append(rr.Notes, "set_fact posts the fact as an event: Shevek keeps no facts, so a fact matches the rules once, as it comes, and no later event's conditions.")
 	}
 	for _, k := range sortedKeys(a.Args) {
 		switch k {

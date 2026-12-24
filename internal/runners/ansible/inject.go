@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/credtypes"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/credtypes"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // Injection is what credentials contribute to a run.

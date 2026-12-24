@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/config"
-	"github.com/damhau/awxnext/internal/docsgen"
+	"github.com/dhc-ch/shevek/internal/config"
+	"github.com/dhc-ch/shevek/internal/docsgen"
 )
 
 // docs/configuration.md is generated: it must match the code.
@@ -36,10 +36,10 @@ func TestSettingsListCurrent(t *testing.T) {
 // Every environment variable the code reads is in config.Vars, and every
 // one there is read somewhere.
 func TestConfigurationVarsComplete(t *testing.T) {
-	// Read by the process, not configuration; the tests' and awxbench's own.
+	// Read by the process, not configuration; the tests' and shevekbench's own.
 	system := map[string]bool{"HOME": true, "PATH": true, "KUBERNETES_SERVICE_HOST": true, "KUBERNETES_SERVICE_PORT": true,
-		"AZURE_FEDERATED_TOKEN_FILE": true, "AWXNEXT_TEST_DATABASE_URL": true, "AWXBENCH_PASSWORD": true}
-	named := regexp.MustCompile(`"(AWXNEXT_[A-Z0-9_]+)"`)
+		"AZURE_FEDERATED_TOKEN_FILE": true, "SHEVEK_TEST_DATABASE_URL": true, "SHEVEKBENCH_PASSWORD": true}
+	named := regexp.MustCompile(`"(SHEVEK_[A-Z0-9_]+)"`)
 	read := regexp.MustCompile(`(?:Getenv|LookupEnv|setting)\("([A-Z][A-Z0-9_]+)"`)
 	kms := regexp.MustCompile(`get\("([A-Z][A-Z0-9_]+)"\)`)
 	used := map[string]bool{}
@@ -81,7 +81,7 @@ func TestConfigurationVarsComplete(t *testing.T) {
 		}
 		if strings.HasSuffix(p, filepath.Join("kms", "kms.go")) {
 			for _, m := range kms.FindAllStringSubmatch(string(b), -1) {
-				used["AWXNEXT_"+m[1]] = true
+				used["SHEVEK_"+m[1]] = true
 			}
 		}
 		return nil

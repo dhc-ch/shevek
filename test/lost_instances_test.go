@@ -6,8 +6,8 @@ import (
 	"io"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // A control node that stops sending heartbeats is lost, as in AWX: marked

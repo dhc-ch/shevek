@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 func emailConfig(port int, extra map[string]any) map[string]any {

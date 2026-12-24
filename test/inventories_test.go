@@ -242,7 +242,7 @@ func TestInventoryCopyKeepsInstanceGroups(t *testing.T) {
 	}
 }
 
-// /api/ no longer advertises /api/o/: awxnext has no OAuth2 applications.
+// /api/ no longer advertises /api/o/: Shevek has no OAuth2 applications.
 func TestAPIRootHasNoOAuth2(t *testing.T) {
 	root := must(t, (&client{t: t}).get("/api/"), 200)
 	if _, ok := root.Body["oauth2"]; ok {

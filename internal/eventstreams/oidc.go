@@ -18,7 +18,7 @@ import (
 	"cel.dev/cel-go/common/types"
 	"github.com/coreos/go-oidc/v3/oidc"
 
-	"github.com/damhau/awxnext/internal/netguard"
+	"github.com/dhc-ch/shevek/internal/netguard"
 )
 
 // providerTTL is how long a discovered issuer is kept before it is

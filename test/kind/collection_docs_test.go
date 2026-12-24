@@ -41,7 +41,7 @@ options:
 // execution environment, which the chart's NetworkPolicy selects, and
 // deletes the pod after.
 func TestCollectionDocsPod(t *testing.T) {
-	a := connect(t, "AWXNEXT_TEST_KIND_URL")
+	a := connect(t, "SHEVEK_TEST_KIND_URL")
 	if _, err := exec.LookPath("kubectl"); err != nil {
 		t.Skip("kubectl is not installed")
 	}
@@ -82,7 +82,7 @@ func TestCollectionDocsPod(t *testing.T) {
 		t.Fatalf("hello's docs: %s", hello)
 	}
 
-	label := fmt.Sprintf("awxnext-collection-docs=%d", id)
+	label := fmt.Sprintf("shevek-collection-docs=%d", id)
 	for deadline := time.Now().Add(2 * time.Minute); ; time.Sleep(time.Second) {
 		out, err := exec.Command("kubectl", "get", "pods", "-l", label, "-o", "name").CombinedOutput()
 		if err != nil {
@@ -104,7 +104,7 @@ func TestCollectionDocsPod(t *testing.T) {
 // for the docs pods.
 func docsPolicySelector(t *testing.T) string {
 	t.Helper()
-	out, err := exec.Command("kubectl", "get", "networkpolicy", "awxnext-collection-docs", "-o", "json").Output()
+	out, err := exec.Command("kubectl", "get", "networkpolicy", "shevek-collection-docs", "-o", "json").Output()
 	if err != nil {
 		t.Fatalf("the chart's NetworkPolicy: %v", err)
 	}
@@ -279,7 +279,7 @@ func collection(t *testing.T, ns, name string, files map[string]string) []byte {
 	filesJSON, _ := json.Marshal(map[string]any{"files": entries, "format": 1})
 	filesSum := sha256.Sum256(filesJSON)
 	manifest, _ := json.Marshal(map[string]any{
-		"collection_info": map[string]any{"namespace": ns, "name": name, "version": "1.0.0", "authors": []string{"awxnext tests"},
+		"collection_info": map[string]any{"namespace": ns, "name": name, "version": "1.0.0", "authors": []string{"Shevek tests"},
 			"readme": "README.md", "tags": []string{"test"}, "description": "A test collection", "license": []string{"GPL-3.0-or-later"},
 			"license_file": nil, "dependencies": map[string]any{}, "repository": nil, "documentation": nil, "homepage": nil, "issues": nil},
 		"file_manifest_file": map[string]any{"name": "FILES.json", "ftype": "file", "chksum_type": "sha256", "chksum_sha256": hex.EncodeToString(filesSum[:]), "format": 1},

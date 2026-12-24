@@ -14,7 +14,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/damhau/awxnext/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
 )
 
 const edaAPI = "/api/eda/v1/"
@@ -26,7 +26,7 @@ func num(v any) int64 {
 	return int64(f)
 }
 
-// EDA's pagination, errors and auth, over awxnext's organizations, teams,
+// EDA's pagination, errors and auth, over Shevek's organizations, teams,
 // users, roles and controller tokens.
 func TestEDAAPI(t *testing.T) {
 	a := adminClient(t)
@@ -37,7 +37,7 @@ func TestEDAAPI(t *testing.T) {
 		t.Errorf("EDA's root: %v", v)
 	}
 	cfg := must(t, a.get(eda("config/")), 200).Body
-	if cfg["deployment_type"] != "awxnext" || cfg["version"] == "" {
+	if cfg["deployment_type"] != "shevek" || cfg["version"] == "" {
 		t.Errorf("config: %v", cfg)
 	}
 	must(t, (&client{t: t, user: "admin", pass: "wrong"}).get(eda("config/")), 401)
@@ -92,7 +92,7 @@ func TestEDAAPI(t *testing.T) {
 		t.Errorf("user: %v", u)
 	}
 
-	// EDA's names of awxnext's roles.
+	// EDA's names of Shevek's roles.
 	rd := must(t, a.get(eda("role_definitions/?name="+url.QueryEscape("Organization Auditor"))), 200).results()
 	if len(rd) != 1 || rd[0]["name"] != "Organization Auditor" {
 		t.Fatalf("role definitions: %v", rd)
@@ -134,7 +134,7 @@ func TestEDAAPI(t *testing.T) {
 	must(t, u.get(tokURL), 404)
 }
 
-// Credential types, credentials and their input sources are awxnext's,
+// Credential types, credentials and their input sources are Shevek's,
 // with EDA's fields, filters and rules.
 func TestEDACredentials(t *testing.T) {
 	a := adminClient(t)
@@ -202,7 +202,7 @@ func TestEDACredentials(t *testing.T) {
 }
 
 // Decision environments are execution environments; event streams are
-// awxnext's, with EDA's UUID and headers.
+// Shevek's, with EDA's UUID and headers.
 func TestEDADecisionEnvironmentsAndStreams(t *testing.T) {
 	a := adminClient(t)
 	org := newOrg(t, a)
@@ -264,7 +264,7 @@ func TestEDADecisionEnvironmentsAndStreams(t *testing.T) {
 	must(t, a.delete(eda(fmt.Sprintf("event-streams/%v/", es["id"]))), 204)
 }
 
-// An EDA project syncs as awxnext's, and its rulebooks are the
+// An EDA project syncs as Shevek's, and its rulebooks are the
 // project's; an activation runs a copy of one, with its own connectors
 // and rules, turned on and off, restarted and copied.
 func TestEDAActivations(t *testing.T) {

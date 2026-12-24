@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
 )
 
 // The Alertmanager rulebook of testdata/rulebooks, run by ansible-rulebook
-// and imported into awxnext, given the same notifications: the actions
+// and imported into Shevek, given the same notifications: the actions
 // each runs, for which alerts, with which variables and limits, and how
 // many times, are lines of testdata/rulebooks/alertmanager.expected.json.
 // That file is ansible-rulebook 1.3.2's outcome as its source says:
@@ -137,7 +137,7 @@ func (x *amFixture) variables(t *testing.T, port int) map[string]any {
 }
 
 // launches are the jobs of the fixture's templates, as outcome lines:
-// those of awxnext's rules (fromRules), or the others, ansible-rulebook's.
+// those of Shevek's rules (fromRules), or the others, ansible-rulebook's.
 func (x *amFixture) launches(t *testing.T, fromRules bool) []string {
 	t.Helper()
 	var out []string
@@ -189,9 +189,9 @@ func compactJSON(t *testing.T, v any) string {
 	return string(b)
 }
 
-// awxnextOutcome imports the rulebook, turns its rules on, posts the
+// shevekOutcome imports the rulebook, turns its rules on, posts the
 // notifications to its stream, and returns what the rules did.
-func (x *amFixture) awxnextOutcome(t *testing.T) []string {
+func (x *amFixture) shevekOutcome(t *testing.T) []string {
 	t.Helper()
 	a := x.f.a
 	text, err := os.ReadFile(alertmanagerRulebook)
@@ -236,7 +236,7 @@ func (x *amFixture) awxnextOutcome(t *testing.T) []string {
 	t.Cleanup(func() {
 		if t.Failed() {
 			sort.Strings(all)
-			t.Logf("awxnext's decisions:\n  %s", strings.Join(all, "\n  "))
+			t.Logf("Shevek's decisions:\n  %s", strings.Join(all, "\n  "))
 		}
 	})
 	sort.Strings(out)
@@ -270,11 +270,11 @@ func diffLines(t *testing.T, what string, got, want []string) {
 	t.Errorf("%s differs from %s.\ngot:\n%s\nwant:\n%s", what, alertmanagerExpected, j(got), j(want))
 }
 
-// onceAnAlert is ansible-rulebook's outcome as awxnext's differs from it
+// onceAnAlert is ansible-rulebook's outcome as Shevek's differs from it
 // on purpose: an Alertmanager stream takes an alert again only when its
 // status or start changes, as the import's report says, so the action
 // ansible-rulebook runs again for an alert Alertmanager sends again,
-// awxnext runs once. Each launch line names its alert's fingerprint, start
+// Shevek runs once. Each launch line names its alert's fingerprint, start
 // and status, so a repeated line is such an action.
 func onceAnAlert(lines []string) []string {
 	var out []string
@@ -296,16 +296,16 @@ func TestRulebookAlertmanager(t *testing.T) {
 	if len(onceAnAlert(want)) == len(want) {
 		t.Errorf("the expected outcome has no alert Alertmanager sent again: %v", want)
 	}
-	diffLines(t, "awxnext's outcome, but for alerts sent again,", x.awxnextOutcome(t), onceAnAlert(want))
+	diffLines(t, "Shevek's outcome, but for alerts sent again,", x.shevekOutcome(t), onceAnAlert(want))
 }
 
 // requireRulebook returns the ansible-rulebook command. full.yml sets
-// AWXNEXT_TEST_ANSIBLE_RULEBOOK and installs it with Java, so there a
+// SHEVEK_TEST_ANSIBLE_RULEBOOK and installs it with Java, so there a
 // missing piece fails the test.
 func requireRulebook(t *testing.T) string {
 	t.Helper()
 	missing := t.Skipf
-	cmd := os.Getenv("AWXNEXT_TEST_ANSIBLE_RULEBOOK")
+	cmd := os.Getenv("SHEVEK_TEST_ANSIBLE_RULEBOOK")
 	if cmd != "" {
 		missing = t.Fatalf
 	} else {
@@ -340,7 +340,7 @@ func (s *syncBuffer) String() string {
 	return s.b.String()
 }
 
-// rulebookOutcome runs ansible-rulebook with awxnext as its controller,
+// rulebookOutcome runs ansible-rulebook with Shevek as its controller,
 // posts the notifications to its Alertmanager source, and returns what it
 // did: the jobs it launched, and what its debug actions printed.
 func (x *amFixture) rulebookOutcome(t *testing.T, bin string) []string {
@@ -359,7 +359,7 @@ func (x *amFixture) rulebookOutcome(t *testing.T, bin string) []string {
 	}
 	token := must(t, a.post("tokens/", map[string]any{"description": "ansible-rulebook"}), 201).Body["token"].(string)
 	home, _ := os.UserHomeDir()
-	collections := strings.Join(append([]string{filepath.Join(home, ".cache", "awxnext", "collections")},
+	collections := strings.Join(append([]string{filepath.Join(home, ".cache", "shevek", "collections")},
 		filepath.SplitList(os.Getenv("ANSIBLE_COLLECTIONS_PATH"))...), string(os.PathListSeparator))
 	cmd := exec.Command(bin, "--rulebook", abs, "--vars", varsFile, "--controller-url", srv.URL, "--controller-token", token,
 		"--controller-ssl-verify", "no", "-v")
@@ -476,9 +476,9 @@ func rulebookLogs(out string) []string {
 	return logs
 }
 
-// The differential test: ansible-rulebook 1.3.2 itself, with awxnext as
+// The differential test: ansible-rulebook 1.3.2 itself, with Shevek as
 // its controller, does what the expected file says, and so does the same
-// rulebook imported into awxnext, but for the alerts Alertmanager sends
+// rulebook imported into Shevek, but for the alerts Alertmanager sends
 // again (onceAnAlert).
 func TestRulebookAlertmanagerDifferential(t *testing.T) {
 	bin := requireRulebook(t)
@@ -487,8 +487,8 @@ func TestRulebookAlertmanagerDifferential(t *testing.T) {
 	theirs := x.rulebookOutcome(t, bin)
 	sort.Strings(theirs)
 	diffLines(t, "ansible-rulebook's outcome", theirs, want)
-	ours := x.awxnextOutcome(t)
-	diffLines(t, "awxnext's outcome, but for alerts sent again,", ours, onceAnAlert(want))
-	b, _ := json.MarshalIndent(map[string][]string{"ansible-rulebook": theirs, "awxnext": ours}, "", "  ")
+	ours := x.shevekOutcome(t)
+	diffLines(t, "Shevek's outcome, but for alerts sent again,", ours, onceAnAlert(want))
+	b, _ := json.MarshalIndent(map[string][]string{"ansible-rulebook": theirs, "shevek": ours}, "", "  ")
 	t.Logf("outcomes:\n%s", b)
 }

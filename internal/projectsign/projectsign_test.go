@@ -133,7 +133,7 @@ func sign(t *testing.T, dir string, files map[string]string, armored bool) strin
 	t.Helper()
 	// An hour back: a key "created in the future" is expired to OpenPGP.
 	cfg := &packet.Config{Algorithm: packet.PubKeyAlgoEdDSA, Time: func() time.Time { return time.Now().Add(-time.Hour) }}
-	e, err := openpgp.NewEntity("awxnext test", "", "test@example.com", cfg)
+	e, err := openpgp.NewEntity("Shevek test", "", "test@example.com", cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

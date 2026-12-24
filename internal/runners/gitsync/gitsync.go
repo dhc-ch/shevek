@@ -21,11 +21,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/projectscan"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/projectscan"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // Register installs the project update job type.
@@ -294,7 +294,7 @@ func gitEnv(ctx context.Context, app *api.App, credID int64) ([]string, func(), 
 	if err != nil {
 		return nil, noop, err
 	}
-	tmp, err := os.MkdirTemp("", "awxnext-git-")
+	tmp, err := os.MkdirTemp("", "shevek-git-")
 	if err != nil {
 		return nil, noop, err
 	}

@@ -9,10 +9,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
-// EDA's credential types, credentials and input sources are awxnext's.
+// EDA's credential types, credentials and input sources are Shevek's.
 
 func edaCredentialTypes() *edaSpec {
 	names := map[string]string{"name": "name", "description": "description", "kind": "kind", "inputs": "inputs", "injectors": "injectors"}
@@ -89,7 +89,7 @@ func edaCredentialOut(c *Ctx, o Obj) (Obj, error) {
 }
 
 // edaUniqueCredential checks EDA's rule: one credential of a name in an
-// organization, whatever its type (awxnext's is per type).
+// organization, whatever its type (Shevek's is per type).
 func edaUniqueCredential(c *Ctx, name string, org any, old Obj) error {
 	var self int64
 	if old != nil {
@@ -157,7 +157,7 @@ func installEDACredentialActions(app *api.App) {
 	app.Handle("GET", edaRoot+"eda-credentials/{id}/input_sources/", edaCredentialInputSources)
 }
 
-// edaAction runs an awxnext action of obj with body, as its own view does.
+// edaAction runs a Shevek action of obj with body, as its own view does.
 func edaAction(c *Ctx, w http.ResponseWriter, r *http.Request, res *api.Resource, name string, obj Obj, body Obj) {
 	for _, a := range res.Actions {
 		if a.Name != name {

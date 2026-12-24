@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/rules"
+	"github.com/dhc-ch/shevek/internal/rules"
 )
 
 // The statuses of the report's sources, rules and actions.
@@ -515,10 +515,10 @@ func (t *translation) sources(rs *ruleset) *rsCtx {
 		rc.kind = ks[0]
 	default:
 		rc.kind = ks[0]
-		rc.mixed = fmt.Sprintf("The ruleset's sources are of different kinds (%s): their events have different shapes, and awxnext translates a ruleset's conditions for one.", strings.Join(ks, ", "))
+		rc.mixed = fmt.Sprintf("The ruleset's sources are of different kinds (%s): their events have different shapes, and Shevek translates a ruleset's conditions for one.", strings.Join(ks, ", "))
 	}
 	if len(ks) > 1 && kinds[KindWebhook] && kinds[KindAlertmanager] && len(ks) == 2 {
-		rc.mixed = "The ruleset reads a webhook and Alertmanager: their events have different shapes, and awxnext translates a ruleset's conditions for one."
+		rc.mixed = "The ruleset reads a webhook and Alertmanager: their events have different shapes, and Shevek translates a ruleset's conditions for one."
 	}
 	rc.hosts = hostsText(rs.Hosts)
 	t.options(rc)
@@ -596,7 +596,7 @@ func (t *translation) options(rc *rsCtx) {
 			rc.ttl = secs
 		case "gather_facts":
 			if b, _ := v.(bool); b {
-				note("gather_facts isn't translated: awxnext's rules don't see the hosts' facts.")
+				note("gather_facts isn't translated: Shevek's rules don't see the hosts' facts.")
 			}
 		default:
 			note(fmt.Sprintf("The option %s isn't translated: ansible-rulebook 1.3 doesn't know it.", k))
@@ -604,7 +604,7 @@ func (t *translation) options(rc *rsCtx) {
 	}
 	if len(rc.rs.Rules) > 1 {
 		if b, _ := opts["match_multiple_rules"].(bool); b {
-			note("match_multiple_rules: each rule acts on every event it matches, as each awxnext rule does.")
+			note("match_multiple_rules: each rule acts on every event it matches, as each Shevek rule does.")
 		} else {
 			note("match_multiple_rules is false: an event goes to the first rule it matches. Each rule's filter leaves out the events of the rules before it.")
 		}
@@ -615,9 +615,9 @@ func (t *translation) options(rc *rsCtx) {
 	switch {
 	case !launches:
 	case strategy == "parallel":
-		note("execution_strategy parallel: awxnext's rules act as their events come, without waiting for each other's jobs.")
+		note("execution_strategy parallel: Shevek's rules act as their events come, without waiting for each other's jobs.")
 	default:
-		note("execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. awxnext's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap.")
+		note("execution_strategy sequential: ansible-rulebook runs a ruleset's actions one at a time, waiting for each job. Shevek's rules act as their events come, without waiting for the jobs before: bound them with max_concurrent_runs or host_lock if they must not overlap.")
 	}
 }
 
@@ -684,7 +684,7 @@ func renderValue(v any, vars map[string]any) (any, error) {
 			return nil, err
 		}
 		if strings.Contains(out, "{{") || strings.Contains(out, "{%") {
-			return nil, refuse("the Jinja in %q: awxnext renders {{ variable }} and default(value) only", x)
+			return nil, refuse("the Jinja in %q: Shevek renders {{ variable }} and default(value) only", x)
 		}
 		return out, nil
 	case []any:
@@ -721,11 +721,11 @@ func clause(err error) string {
 
 var plainWord = regexp.MustCompile(`^[a-z]+\b`)
 
-// sentence capitalizes s, unless it starts with a name: awxnext, or an
+// sentence capitalizes s, unless it starts with a name: Shevek, or an
 // action, option or plugin.
 func sentence(s string) string {
 	w := plainWord.FindString(s)
-	if w == "" || w == "awxnext" || len(s) > len(w) && strings.ContainsAny(s[len(w):len(w)+1], "_.") {
+	if w == "" || w == "shevek" || len(s) > len(w) && strings.ContainsAny(s[len(w):len(w)+1], "_.") {
 		return s
 	}
 	return strings.ToUpper(s[:1]) + s[1:]
@@ -748,7 +748,7 @@ func duration(v any) (int64, string, error) {
 	case "millisecond":
 		secs = (n + 999) / 1000
 		if n%1000 != 0 {
-			note = fmt.Sprintf("%s is rounded up to %d seconds: awxnext's windows count whole seconds.", s, max(secs, 1))
+			note = fmt.Sprintf("%s is rounded up to %d seconds: Shevek's windows count whole seconds.", s, max(secs, 1))
 		}
 		secs = max(secs, 1)
 	case "second":
@@ -761,7 +761,7 @@ func duration(v any) (int64, string, error) {
 		secs = n * 86400
 	}
 	if secs > maxWindow {
-		return 0, "", refuse("%s is longer than awxnext's longest window, 7 days", s)
+		return 0, "", refuse("%s is longer than Shevek's longest window, 7 days", s)
 	}
 	if secs < 1 {
 		return 0, "", refuse("%s is shorter than a second", s)
@@ -948,7 +948,7 @@ func (t *translation) shape(rc *rsCtx, r rule) (*shape, error) {
 			return sh, nil
 		}
 		if len(nodes) > rules.MaxConditions {
-			return nil, refuse("%d conditions: an awxnext pattern has %d at most", len(nodes), rules.MaxConditions)
+			return nil, refuse("%d conditions: a Shevek pattern has %d at most", len(nodes), rules.MaxConditions)
 		}
 		window := rc.ttl
 		if c["timeout"] != nil {
@@ -971,7 +971,7 @@ func (t *translation) shape(rc *rsCtx, r rule) (*shape, error) {
 				return nil, refuse("not_all needs a timeout")
 			}
 			if len(nodes) != 2 {
-				return nil, refuse("not_all with %d conditions: awxnext's absence pattern waits for one event after another, so it translates not_all with 2", len(nodes))
+				return nil, refuse("not_all with %d conditions: Shevek's absence pattern waits for one event after another, so it translates not_all with 2", len(nodes))
 			}
 			sh.pattern = rules.PatternAbsence
 			sh.notes = append(sh.notes, "not_all is an absence pattern: its window opens on an event of the first condition only, where ansible-rulebook opens it on either.")
@@ -981,7 +981,7 @@ func (t *translation) shape(rc *rsCtx, r rule) (*shape, error) {
 		if c["timeout"] == nil {
 			sh.notes = append(sh.notes, fmt.Sprintf("The pattern's window is the ruleset's default_events_ttl, %d seconds: how long ansible-rulebook keeps a partial match.", window))
 		}
-		sh.notes = append(sh.notes, "ansible-rulebook matches each event with one condition; an awxnext pattern can count an event for several.")
+		sh.notes = append(sh.notes, "ansible-rulebook matches each event with one condition; a Shevek pattern can count an event for several.")
 		return sh, nil
 	case nil:
 		return nil, refuse("the rule has no condition")
@@ -1046,7 +1046,7 @@ func (t *translation) rules(rc *rsCtx) {
 			if sh.single {
 				rc.exclusions = append(rc.exclusions, own)
 			} else {
-				rc.notes = append(rc.notes, fmt.Sprintf("Rule %q comes before this one and waits for several events: ansible-rulebook gives it the events it matches first, awxnext gives them to this rule too.", r.Name))
+				rc.notes = append(rc.notes, fmt.Sprintf("Rule %q comes before this one and waits for several events: ansible-rulebook gives it the events it matches first, Shevek gives them to this rule too.", r.Name))
 			}
 		}
 		if err := t.throttle(rc, r, sh); err != nil {
@@ -1113,7 +1113,7 @@ func (t *translation) throttle(rc *rsCtx, r rule, sh *shape) error {
 		return refuse("a throttle has one of once_within, once_after and accumulate_within")
 	}
 	if sh.pattern != "" {
-		return refuse("a rule with several conditions acts once per window in awxnext: it takes no throttle")
+		return refuse("a rule with several conditions acts once per window in Shevek: it takes no throttle")
 	}
 	secs, note, err := duration(th[kinds[0]])
 	if err != nil {

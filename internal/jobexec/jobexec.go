@@ -3,9 +3,9 @@
 // read each other's files, nor write to the server's (project checkouts,
 // private data directories).
 //
-// The job users are awxjob0, awxjob1, ... in /etc/passwd (the all-in-one
+// The job users are shevekjob0, shevekjob1, ... in /etc/passwd (the all-in-one
 // image has 128), each with a home in a directory the server owns (Ansible
-// takes the local user's home from passwd, not HOME). awxnext-jobexec, the helper the server starts a worker
+// takes the local user's home from passwd, not HOME). shevek-jobexec, the helper the server starts a worker
 // with, is executable only by the server's group and has the file
 // capabilities setuid, setgid, chown and kill (setcap). For one job it:
 //
@@ -37,7 +37,7 @@ import (
 )
 
 // Prefix is the job users' name prefix.
-const Prefix = "awxjob"
+const Prefix = "shevekjob"
 
 // MinUID is the lowest uid a job user may have.
 const MinUID = 10000
@@ -49,7 +49,7 @@ type User struct {
 	Home     string
 }
 
-// Users reads the job users from a passwd file, by slot (awxjob0 first),
+// Users reads the job users from a passwd file, by slot (shevekjob0 first),
 // up to the first missing one.
 func Users(passwd string) ([]User, error) {
 	f, err := os.Open(passwd)
@@ -100,7 +100,7 @@ func Lookup(passwd, name string) (User, error) {
 
 // Isolation hands out this node's job users, one per running worker.
 type Isolation struct {
-	// Helper is awxnext-jobexec; Root holds the jobs' directories.
+	// Helper is shevek-jobexec; Root holds the jobs' directories.
 	Helper, Root string
 	Users        []User
 	free         chan User

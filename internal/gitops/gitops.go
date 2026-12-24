@@ -38,13 +38,13 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/resources"
-	"github.com/damhau/awxnext/internal/runners/ansible"
-	"github.com/damhau/awxnext/internal/runners/gitsync"
-	"github.com/damhau/awxnext/internal/vars"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/dhc-ch/shevek/internal/runners/ansible"
+	"github.com/dhc-ch/shevek/internal/runners/gitsync"
+	"github.com/dhc-ch/shevek/internal/vars"
 	"github.com/jackc/pgx/v5"
 	"gopkg.in/yaml.v3"
 )
@@ -230,7 +230,7 @@ func checkout(ctx context.Context, app *api.App, project *int64) (string, string
 	return dir, sha, err
 }
 
-// TestKind is the kind of `awxnext rules test`'s documents: a sync skips
+// TestKind is the kind of `shevek rules test`'s documents: a sync skips
 // them, so that a rule's tests can live next to it.
 const TestKind = "EventRuleTest"
 

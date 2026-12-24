@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"gopkg.in/yaml.v3"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/rbac"
 )
 
 // An EDA activation is a rulebook of its own: a copy of a project's
@@ -101,7 +101,7 @@ func installEDAActivations(app *api.App) {
 	app.Handle("POST", base+"{id}/copy/", edaActivationCopy)
 }
 
-// edaActivationNames are the activation's fields in awxnext's errors.
+// edaActivationNames are the activation's fields in Shevek's errors.
 var edaActivationNames = map[string]string{"project": "project_id", "variables": "extra_var", "source_streams": "source_mappings"}
 
 func edaActivationList(c *Ctx, w http.ResponseWriter, r *http.Request) {

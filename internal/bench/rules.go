@@ -45,7 +45,7 @@ type RulesResult struct {
 	LagSeconds       float64 `json:"lag_seconds"`
 }
 
-// Rules measures awxnext's event rules: it posts CloudEvents to a stream
+// Rules measures Shevek's event rules: it posts CloudEvents to a stream
 // that a rule reads, with a CEL filter, a key and once_within, and that
 // posts an event to another stream per key; and measures until the rule
 // has decided every event.
@@ -81,7 +81,7 @@ func Rules(ctx context.Context, t Target, o RulesOptions) (*RulesResult, error) 
 		return nil, err
 	}
 	if len(types.Results) != 1 {
-		return nil, fmt.Errorf("the API has no event stream token credential type: is it awxnext?")
+		return nil, fmt.Errorf("the API has no event stream token credential type: is it Shevek?")
 	}
 	secret := make([]byte, 24)
 	if _, err := rand.Read(secret); err != nil {
@@ -138,7 +138,7 @@ func Rules(ctx context.Context, t Target, o RulesOptions) (*RulesResult, error) 
 			if warning(i) {
 				severity = "warning"
 			}
-			evs = append(evs, map[string]any{"specversion": "1.0", "id": fmt.Sprintf("%s-%d", name, i), "source": "/awxbench", "type": "bench.alert",
+			evs = append(evs, map[string]any{"specversion": "1.0", "id": fmt.Sprintf("%s-%d", name, i), "source": "/shevekbench", "type": "bench.alert",
 				"data": map[string]any{"host": fmt.Sprintf("host-%d", i%o.Keys), "severity": severity, "n": i}})
 		}
 		b, _ := json.Marshal(evs)

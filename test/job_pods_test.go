@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/config"
-	"github.com/damhau/awxnext/internal/resources"
-	"github.com/damhau/awxnext/internal/server"
+	"github.com/dhc-ch/shevek/internal/config"
+	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/dhc-ch/shevek/internal/server"
 )
 
 func TestJobPodsKeepPlaybooksOffControlNodes(t *testing.T) {
@@ -47,10 +47,10 @@ func TestJobPodsKeepPlaybooksOffControlNodes(t *testing.T) {
 		if err := start(s.mode); err != nil {
 			t.Fatalf("%q: %v", s.mode, err)
 		}
-		want(fmt.Sprintf("after AWXNEXT_JOB_PODS=%q", s.mode), s.node, s.container, s.members)
+		want(fmt.Sprintf("after SHEVEK_JOB_PODS=%q", s.mode), s.node, s.container, s.members)
 	}
 	if start("maybe") == nil {
-		t.Error("AWXNEXT_JOB_PODS=maybe was accepted")
+		t.Error("SHEVEK_JOB_PODS=maybe was accepted")
 	}
 }
 

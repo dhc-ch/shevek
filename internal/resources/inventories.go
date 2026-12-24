@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/vars"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/vars"
 )
 
 // validateVars checks a variables text field parses as a YAML/JSON mapping.

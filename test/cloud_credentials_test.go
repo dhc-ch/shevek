@@ -19,7 +19,7 @@ import base64, configparser, json, os, urllib.request
 DOCUMENTATION = r"""
 name: ovirt
 plugin_type: inventory
-short_description: fake ovirt inventory for awxnext tests
+short_description: fake ovirt inventory for shevek tests
 options:
   plugin:
     description: the plugin
@@ -58,7 +58,7 @@ import base64, json, os, urllib.request
 DOCUMENTATION = r"""
 name: insights
 plugin_type: inventory
-short_description: fake insights inventory for awxnext tests
+short_description: fake insights inventory for shevek tests
 options:
   plugin:
     description: the plugin
@@ -95,7 +95,7 @@ import json
 DOCUMENTATION = r"""
 name: aws_ec2
 plugin_type: inventory
-short_description: fake aws_ec2 inventory for awxnext tests
+short_description: fake aws_ec2 inventory for shevek tests
 options:
   plugin:
     description: the plugin

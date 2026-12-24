@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/eventstreams"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 var patternSeq atomic.Int64

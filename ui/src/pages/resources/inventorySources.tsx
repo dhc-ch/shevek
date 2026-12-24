@@ -13,7 +13,7 @@ import { Ago, Empty, ErrorNote, Loading, RunBars, Status } from '../../component
 import { SchedulesTab } from '../automation/SchedulesTab'
 import { applyErrors, refOf } from './common'
 import { useSubList, type Inventory } from './inventories'
-import { enabledDefault, enabledHelp, isImportedFile, isReadByAwxnext, sourceChoices } from '../../lib/sourceDefaults'
+import { enabledDefault, enabledHelp, isImportedFile, isReadByShevek, sourceChoices } from '../../lib/sourceDefaults'
 import { asIs, tr } from '../../lib/i18n'
 
 export interface Source extends Base {
@@ -43,7 +43,7 @@ export interface Source extends Base {
 
 /** Human names and the credential type kind each cloud source uses. */
 export const sourceInfo: Record<string, { label: string; credential?: string; credentialKind?: string; hint?: string }> = {
-  file: { label: tr('Imported file'), hint: tr('Recorded by the awxnext inventory-import command; it cannot be synced from here.') },
+  file: { label: tr('Imported file'), hint: tr('Recorded by the shevek inventory-import command; it cannot be synced from here.') },
   scm: { label: tr('Sourced from a project'), hint: tr('An inventory file or plugin config in a project repository.') },
   ec2: { label: tr('Amazon EC2'), credential: tr('Amazon Web Services'), credentialKind: 'cloud' },
   gce: { label: tr('Google Compute Engine'), credential: tr('Google Compute Engine'), credentialKind: 'cloud' },
@@ -60,7 +60,7 @@ export const sourceInfo: Record<string, { label: string; credential?: string; cr
     label: asIs('rvav'),
     credential: asIs('rvav'),
     credentialKind: 'cloud',
-    hint: tr('The VMs rvav manages, which awxnext reads from rvav\'s API: no project or plugin needed.'),
+    hint: tr('The VMs rvav manages, which Shevek reads from rvav\'s API: no project or plugin needed.'),
   },
 }
 
@@ -320,7 +320,7 @@ function SourceDialog({ inv, source, onClose }: { inv: Inventory; source?: Sourc
       scm_branch: v.source === 'scm' ? v.scm_branch : '',
       credential: v.credential?.id ?? null,
       execution_environment: v.execution_environment?.id ?? null,
-      source_vars: isReadByAwxnext(v.source) ? '' : v.source_vars,
+      source_vars: isReadByShevek(v.source) ? '' : v.source_vars,
       update_on_launch: v.update_on_launch,
       update_cache_timeout: Number(v.update_cache_timeout) || 0,
       overwrite: v.overwrite,
@@ -328,7 +328,7 @@ function SourceDialog({ inv, source, onClose }: { inv: Inventory; source?: Sourc
       enabled_var: v.enabled_var,
       enabled_value: v.enabled_value,
       host_filter: v.host_filter,
-      limit: isReadByAwxnext(v.source) ? '' : v.limit,
+      limit: isReadByShevek(v.source) ? '' : v.limit,
       verbosity: Number(v.verbosity),
       timeout: Number(v.timeout) || 0,
     }
@@ -355,7 +355,7 @@ function SourceDialog({ inv, source, onClose }: { inv: Inventory; source?: Sourc
             {readOnly ? tr('Close') : tr('Cancel')}
           </button>
           {!readOnly && (
-            <button className="btn primary" disabled={busy || !v.name || (v.source === 'scm' && !v.source_project) || (!isReadByAwxnext(v.source) && !!varsError(v.source_vars))} onClick={() => submit()}>
+            <button className="btn primary" disabled={busy || !v.name || (v.source === 'scm' && !v.source_project) || (!isReadByShevek(v.source) && !!varsError(v.source_vars))} onClick={() => submit()}>
               {busy ? tr('Saving…') : source ? tr('Save') : tr('Create source')}
             </button>
           )}
@@ -412,7 +412,7 @@ function SourceDialog({ inv, source, onClose }: { inv: Inventory; source?: Sourc
               />
             </div>
           )}
-          {!isReadByAwxnext(v.source) && (
+          {!isReadByShevek(v.source) && (
             <VarsEditor
               label={v.source === 'scm' ? tr('Source variables') : tr('Plugin options')}
               value={v.source_vars}
@@ -453,12 +453,12 @@ function SourceDialog({ inv, source, onClose }: { inv: Inventory; source?: Sourc
           {advanced && (
             <div className="form-grid">
               <TextInput label={tr('Host filter')} optional mono value={v.host_filter} onChange={(x) => f.set('host_filter', x)} error={f.errors.host_filter} help={tr('Regular expression; only matching host names are imported.')} />
-              {!isReadByAwxnext(v.source) && (
+              {!isReadByShevek(v.source) && (
                 <TextInput label={tr('Limit')} optional mono value={v.limit} onChange={(x) => f.set('limit', x)} help={tr('Host pattern applied by ansible-inventory.')} />
               )}
               <TextInput label={tr('Enabled variable')} optional mono value={v.enabled_var} onChange={(x) => f.set('enabled_var', x)} placeholder={enabledDefault(v.source)?.variable} help={enabledHelp(v.source)} />
               <TextInput label={tr('Enabled value')} optional mono value={v.enabled_value} onChange={(x) => f.set('enabled_value', x)} placeholder={v.enabled_var ? undefined : enabledDefault(v.source)?.value} help={tr('Value of that variable meaning enabled.')} />
-              {!isReadByAwxnext(v.source) && (
+              {!isReadByShevek(v.source) && (
                 <Lookup label={tr('Execution environment')} optional resource="execution_environments/" value={v.execution_environment} onChange={(x) => f.set('execution_environment', x)} />
               )}
               <SelectField label={tr('Verbosity')} value={v.verbosity} onChange={(x) => f.set('verbosity', Number(x))} options={[[0, '0 (warning)'], [1, '1 (info)'], [2, '2 (debug)']]} />

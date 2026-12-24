@@ -262,7 +262,7 @@ function Account({ onAbout, onShortcuts }: { onAbout: () => void; onShortcuts: (
           ?
         </kbd>
       </button>
-      <button onClick={onAbout}>{tr('About awxnext')}</button>
+      <button onClick={onAbout}>{tr('About Shevek')}</button>
       <hr />
       <LanguageAndTheme />
       <hr />
@@ -337,9 +337,9 @@ function AdminShell() {
         <button className="bar-button icon nav-open" aria-label={tr('Menu')} aria-expanded={menu} aria-controls="main-nav" onClick={() => setMenu((m) => !m)}>
           <Icon name={menu ? 'x' : 'menu'} size={16} />
         </button>
-        <Link to="/" className="brand" aria-label={tr('awxnext home')}>
+        <Link to="/" className="brand" aria-label={tr('Shevek home')}>
           <BrandMark />
-          <span>{tr('awxnext')}</span>
+          <span>{tr('Shevek')}</span>
         </Link>
         <OrgSwitcher />
         <button className="bar-button jump" onClick={() => setPalette(true)} aria-label={tr('Jump to template, host, job')}>

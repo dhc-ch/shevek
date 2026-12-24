@@ -232,7 +232,7 @@ func certFor(t *testing.T, cn string, notBefore, notAfter time.Time) *x509.Certi
 func TestConnectionTestSAML(t *testing.T) {
 	a := adminClient(t)
 	idp := newFakeSAMLIdP(t)
-	spKey, spCert := selfSigned(t, "awxnext")
+	spKey, spCert := selfSigned(t, "shevek")
 	b64 := func(c *x509.Certificate) string { return base64.StdEncoding.EncodeToString(c.Raw) }
 	expired := certFor(t, "old-idp", time.Now().Add(-48*time.Hour), time.Now().Add(-24*time.Hour))
 	idps := func(testCert string) map[string]any {

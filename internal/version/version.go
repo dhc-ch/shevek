@@ -1,13 +1,13 @@
-// Package version is awxnext's own version and build. Release builds set
+// Package version is Shevek's own version and build. Release builds set
 // them with -ldflags:
 //
-//	-X github.com/damhau/awxnext/internal/version.Version=1.2.0
-//	-X github.com/damhau/awxnext/internal/version.Commit=<sha>
-//	-X github.com/damhau/awxnext/internal/version.Built=<RFC 3339 time>
+//	-X github.com/dhc-ch/shevek/internal/version.Version=1.2.0
+//	-X github.com/dhc-ch/shevek/internal/version.Commit=<sha>
+//	-X github.com/dhc-ch/shevek/internal/version.Built=<RFC 3339 time>
 //
 // Without them, the Go toolchain's VCS stamp of the checkout is used (a
 // `go build` in a git clone), and the version is "dev". The AWX version
-// awxnext answers to is api.ProductVersion.
+// Shevek answers to is api.ProductVersion.
 package version
 
 import (

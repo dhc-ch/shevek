@@ -3,8 +3,8 @@ package resources
 import (
 	"errors"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
 )
 
 func copyLinks(c *Ctx, resName string, src, dst Obj, omitted api.Omitted, subs ...string) error {

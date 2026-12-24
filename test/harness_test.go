@@ -1,6 +1,6 @@
 // Package test contains API integration tests run against a real PostgreSQL.
 //
-// Set AWXNEXT_TEST_DATABASE_URL to a server the tests may create databases on;
+// Set SHEVEK_TEST_DATABASE_URL to a server the tests may create databases on;
 // without it they start a throwaway PostgreSQL (see internal/pgtest). Tests are
 // skipped when the configured server is unreachable.
 package test
@@ -19,14 +19,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/config"
-	"github.com/damhau/awxnext/internal/credplugins"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/pgtest"
-	"github.com/damhau/awxnext/internal/resources"
-	"github.com/damhau/awxnext/internal/server"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/config"
+	"github.com/dhc-ch/shevek/internal/credplugins"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/pgtest"
+	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/dhc-ch/shevek/internal/server"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -52,7 +52,7 @@ func run(m *testing.M) int {
 	defer stopPG()
 	dbServer = base
 	ctx := context.Background()
-	name := fmt.Sprintf("awxnext_test_%d", time.Now().UnixNano())
+	name := fmt.Sprintf("shevek_test_%d", time.Now().UnixNano())
 	admin, err := pgx.Connect(ctx, base)
 	if err != nil {
 		dbSkip = "postgres unavailable: " + err.Error()
@@ -80,8 +80,8 @@ func run(m *testing.M) int {
 	if _, err := app.DB.Exec(ctx, "INSERT INTO users (username, password, is_superuser) VALUES ('admin', $1, true)", hash); err != nil {
 		panic(err)
 	}
-	cfg.ProjectsRoot, _ = os.MkdirTemp("", "awxnext-projects-")
-	cfg.JobsRoot, _ = os.MkdirTemp("", "awxnext-jobs-")
+	cfg.ProjectsRoot, _ = os.MkdirTemp("", "shevek-projects-")
+	cfg.JobsRoot, _ = os.MkdirTemp("", "shevek-jobs-")
 	cfg.ContainerRuntime = "none"
 	if _, err := os.Stat("/opt/ansible-venv/bin/ansible-runner"); err == nil {
 		os.Setenv("PATH", "/opt/ansible-venv/bin:"+os.Getenv("PATH"))

@@ -1,5 +1,5 @@
 # On a version tag (v1.2.3): the images on ghcr.io, and the Helm chart as an
-# OCI artifact (oci://ghcr.io/<owner>/charts/awxnext).
+# OCI artifact (oci://ghcr.io/<owner>/charts/shevek).
 name: release
 
 on:
@@ -27,9 +27,9 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
           stamp=(--build-arg "VERSION=$version" --build-arg "COMMIT=$GITHUB_SHA" --build-arg "BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)")
-          docker build "${stamp[@]}" -t "ghcr.io/$owner/awxnext:$version" -t "ghcr.io/$owner/awxnext:latest" .
-          docker build "${stamp[@]}" --target all-in-one -t "ghcr.io/$owner/awxnext-all-in-one:$version" -t "ghcr.io/$owner/awxnext-all-in-one:latest" .
-          for image in awxnext awxnext-all-in-one; do
+          docker build "${stamp[@]}" -t "ghcr.io/$owner/shevek:$version" -t "ghcr.io/$owner/shevek:latest" .
+          docker build "${stamp[@]}" --target all-in-one -t "ghcr.io/$owner/shevek-all-in-one:$version" -t "ghcr.io/$owner/shevek-all-in-one:latest" .
+          for image in shevek shevek-all-in-one; do
             docker push "ghcr.io/$owner/$image:$version"
             docker push "ghcr.io/$owner/$image:latest"
           done
@@ -39,5 +39,5 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
           echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
-          helm package deploy/helm/awxnext --version "$version" --app-version "$version"
-          helm push "awxnext-$version.tgz" "oci://ghcr.io/$owner/charts"
+          helm package deploy/helm/shevek --version "$version" --app-version "$version"
+          helm push "shevek-$version.tgz" "oci://ghcr.io/$owner/charts"

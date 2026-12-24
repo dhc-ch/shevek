@@ -145,7 +145,7 @@ function ChangesBody({ c }: { c: JobChanges }) {
   if (!c.count && !shown.length) {
     return (
       <Empty title={tr('Nothing changed')}>
-        {summarize(c)?.nothing} {tr('The cause is likely outside awxnext: the target hosts, the network or a cloud API.')}
+        {summarize(c)?.nothing} {tr('The cause is likely outside Shevek: the target hosts, the network or a cloud API.')}
       </Empty>
     )
   }

@@ -25,7 +25,7 @@ import (
 	"github.com/beevik/etree"
 	"github.com/crewjam/saml"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 // SAML login as AWX's SAML backend (python-social-auth with python3-saml)
@@ -441,7 +441,7 @@ func (s *SAML) serviceProvider(cfg *samlConfig, idp *samlIdP) *saml.ServiceProvi
 		AuthnNameIDFormat: saml.UnspecifiedNameIDFormat,
 		// As AWX (python3-saml without a request ID), responses the
 		// identity provider starts are accepted, and InResponseTo isn't
-		// checked: the requests awxnext starts aren't tracked. crewjam/saml
+		// checked: the requests Shevek starts aren't tracked. crewjam/saml
 		// 0.6 checks a non-empty InResponseTo even with AllowIDPInitiated,
 		// which would refuse every login started here.
 		AllowIDPInitiated: true,

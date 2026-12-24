@@ -1,5 +1,5 @@
 // Package rulebooks translates ansible-rulebook's rulebooks (roadmap
-// M14-09) into what awxnext runs them with: event streams for the webhook
+// M14-09) into what Shevek runs them with: event streams for the webhook
 // and Alertmanager sources, connectors for the other source plugins, and
 // event rules with CEL filters for the rules. The translation reads the
 // YAML alone; internal/resources applies its plan to the database and

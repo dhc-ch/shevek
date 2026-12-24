@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/damhau/awxnext/internal/docsgen"
+	"github.com/dhc-ch/shevek/internal/docsgen"
 )
 
 func main() {

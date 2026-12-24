@@ -1,25 +1,25 @@
-.PHONY: build ui ui-dev test test-ui test-full vet fmt-check dev-db run images vuln vuln-go vuln-web vuln-images sbom pinned-actions
+.PHONY: build ui ui-dev test test-ui test-full vet fmt-check dev-db run images vuln vuln-go vuln-web vuln-images sbom pinned-actions old-name
 
 # Vulnerability scanners, each pinned (Trivy's image by digest).
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.9.0
 TRIVY       := aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
-# The images vuln-images and sbom build and scan: awxnext, then the all-in-one.
-IMAGES      ?= awxnext:scan awxnext-all-in-one:scan
+# The images vuln-images and sbom build and scan: Shevek, then the all-in-one.
+IMAGES      ?= shevek:scan shevek-all-in-one:scan
 # Trivy, without telemetry: it reads the local images through Docker, keeps its
 # database in a volume between runs, and skips the findings accepted in
 # .trivyignore.
 TRIVY_ENV    = -e TRIVY_DISABLE_TELEMETRY=true -e TRIVY_SKIP_VERSION_CHECK=true
 TRIVY_RUN    = docker run --rm $(TRIVY_ENV) -v /var/run/docker.sock:/var/run/docker.sock \
-	-v awxnext-trivy-cache:/root/.cache/trivy -v $(CURDIR)/.trivyignore:/trivyignore:ro $(TRIVY)
+	-v shevek-trivy-cache:/root/.cache/trivy -v $(CURDIR)/.trivyignore:/trivyignore:ro $(TRIVY)
 
 build:
-	go build -o bin/awxnext ./cmd/awxnext
+	go build -o bin/shevek ./cmd/shevek
 
 # Build the web UI into ui/dist (embedded by the next `make build`).
 ui:
 	cd ui && npm ci && npm run build
 
-# UI dev server with hot reload, proxying the API to AWXNEXT_URL (default :8052).
+# UI dev server with hot reload, proxying the API to SHEVEK_URL (default :8052).
 ui-dev:
 	cd ui && npm run dev
 
@@ -52,11 +52,11 @@ dev-db:
 	./scripts/dev-db.sh
 
 run: build
-	AWXNEXT_DEV=1 ./bin/awxnext serve
+	SHEVEK_DEV=1 ./bin/shevek serve
 
 # Known vulnerabilities, by hand (docs/operations.md, "Security scanning").
 # In CI, secubot scans (secfix.yml), but it builds only the all-in-one image:
-# vuln-images is the only scan of the awxnext image.
+# vuln-images is the only scan of the Shevek image.
 vuln: vuln-go vuln-web vuln-images
 
 # What the Go code reaches, with the Go that builds it: GOTOOLCHAIN keeps
@@ -69,7 +69,7 @@ vuln-go:
 vuln-web:
 	cd ui && npm audit
 
-# The Dockerfile's two images: awxnext (the default target), then the all-in-one.
+# The Dockerfile's two images: Shevek (the default target), then the all-in-one.
 images:
 	docker build -t $(word 1,$(IMAGES)) .
 	docker build --target all-in-one -t $(word 2,$(IMAGES)) .
@@ -92,7 +92,7 @@ sbom: images
 	done
 	docker run --rm $(TRIVY_ENV) -v $(CURDIR)/ui/package.json:/ui/package.json:ro \
 		-v $(CURDIR)/ui/package-lock.json:/ui/package-lock.json:ro \
-		$(TRIVY) fs --quiet --format cyclonedx /ui > sbom/awxnext-ui-npm.cdx.json
+		$(TRIVY) fs --quiet --format cyclonedx /ui > sbom/shevek-ui-npm.cdx.json
 
 # Every action the workflows use is pinned to a commit, with its version in a
 # comment (`uses: actions/checkout@<commit> # v4.4.0`), since whoever controls
@@ -105,4 +105,13 @@ pinned-actions:
 	if [ -n "$$unpinned" ]; then \
 		echo "Pin these actions to a commit, with the version in a comment:"; \
 		echo "$$unpinned"; exit 1; \
+	fi
+
+# The project's first name only where .old-name-allowed says it belongs.
+old-name:
+	@found=$$( { git grep -niI awxnext; git ls-files | grep -i awxnext; } \
+		| grep -vE "$$(grep -vE '^(#|$$)' .old-name-allowed | paste -sd'|')"); \
+	if [ -n "$$found" ]; then \
+		echo "awxnext is now Shevek (docs/naming.md). Rename, or say why not in .old-name-allowed:"; \
+		echo "$$found"; exit 1; \
 	fi

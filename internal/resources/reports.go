@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 	"github.com/jackc/pgx/v5"
 )
 
-// Reports, awxnext's /api/v2/reports/: how the runs of job templates did over
+// Reports, Shevek's /api/v2/reports/: how the runs of job templates did over
 // a period, read from report_runs and report_host_days (migration 0055),
 // which outlive cleanup_jobs. Each report counts only the runs the user may
 // read, by the jobs resource's own rule. Days are UTC days.

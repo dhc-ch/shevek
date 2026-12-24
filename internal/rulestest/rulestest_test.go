@@ -33,7 +33,7 @@ func TestFailures(t *testing.T) {
 	want := []string{
 		`event 1 (e1, at +0s): want fired, got awaiting_approval, key "db1": The rule is in approval mode.`,
 		`event 2 (e2, at +1m0s): not_matched as expected, but reason "The filter's condition event.data.labels.alertname == \"DiskFull\" is false, with event.data.labels.alertname = \"CPU\"." does not contain "event.type"`,
-		`event 3 (e3, at +2m0s): the host_lock guardrail needs the jobs running on the server: awxnext rules test doesn't check it`,
+		`event 3 (e3, at +2m0s): the host_lock guardrail needs the jobs running on the server: shevek rules test doesn't check it`,
 		`event 4 (e4, at +3m0s): awaiting_approval as expected, but key "db3", want "db4"; message "Disk full on db1", want "Disk full on db4"`,
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -118,7 +118,7 @@ spec:
 	}
 	want := [][]string{
 		{`event 2 (e2, at +1s): fired as expected, but check unresolved, want fixed`},
-		{`event 1 (e1, at +0s): the rule's check template runs on the server: awxnext rules test doesn't check it`},
+		{`event 1 (e1, at +0s): the rule's check template runs on the server: shevek rules test doesn't check it`},
 	}
 	for i, r := range results {
 		if strings.Join(r.Failures, "\n") != strings.Join(want[i], "\n") {

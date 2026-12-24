@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/damhau/awxnext/internal/eventstreams"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/settings"
-	"github.com/damhau/awxnext/internal/vars"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/settings"
+	"github.com/dhc-ch/shevek/internal/vars"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

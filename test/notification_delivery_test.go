@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // deployPlaybook fails its first task on every host but h1 when broken is

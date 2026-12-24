@@ -14,13 +14,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobexec"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/resources"
-	"github.com/damhau/awxnext/internal/runnercmd"
-	"github.com/damhau/awxnext/internal/tracing"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobexec"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/dhc-ch/shevek/internal/runnercmd"
+	"github.com/dhc-ch/shevek/internal/tracing"
 	"go.opentelemetry.io/otel/attribute"
 )
 
@@ -107,7 +107,7 @@ func NewRunFor(ctx context.Context, app *api.App, ident string, row jobs.Row) (*
 	return r, nil
 }
 
-// serverURL is how the run reaches awxnext: as a connector on this node
+// serverURL is how the run reaches Shevek: as a connector on this node
 // does, or from an execution node at the base URL, which agents connect to.
 func (r *Run) serverURL(app *api.App) string {
 	if r.agentNode != "" {
@@ -403,7 +403,7 @@ func lastLine(s string) string {
 	return lines[len(lines)-1]
 }
 
-func (r *Run) containerName() string { return "awxnext_job_" + r.Ident }
+func (r *Run) containerName() string { return "shevek_job_" + r.Ident }
 
 type limitedWriter struct {
 	w io.Writer

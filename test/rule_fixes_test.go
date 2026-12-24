@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
 )
 
 // resolve posts a resolved DiskFull alert for an instance and waits for the
@@ -15,7 +15,7 @@ import (
 func (s eventStream) resolve(t *testing.T, instance string) {
 	t.Helper()
 	n := alertSeq.Add(1)
-	b, _ := json.Marshal(map[string]any{"version": "4", "groupKey": "{}:{}", "status": "resolved", "receiver": "awxnext",
+	b, _ := json.Marshal(map[string]any{"version": "4", "groupKey": "{}:{}", "status": "resolved", "receiver": "shevek",
 		"externalURL": "http://alertmanager:9093", "groupLabels": map[string]any{}, "commonLabels": map[string]any{},
 		"alerts": []map[string]any{{"status": "resolved", "fingerprint": fmt.Sprintf("g%d", n),
 			"startsAt": time.Unix(1_800_000_000+n, 0).UTC().Format(time.RFC3339), "endsAt": time.Now().UTC().Format(time.RFC3339),
@@ -134,8 +134,8 @@ func TestEventRuleFixByEvent(t *testing.T) {
 	if list := must(t, a.get(fmt.Sprintf("event_rules/?id=%d", rid)), 200).results(); list[0]["success_rate"] != 0.5 {
 		t.Errorf("the list's success rate: %v", list[0]["success_rate"])
 	}
-	wantMetrics(t, fmt.Sprintf(`awxnext_event_rule_checks_total{rule="%d",outcome="fixed"} 2`, rid),
-		fmt.Sprintf(`awxnext_event_rule_checks_total{rule="%d",outcome="not_fixed"} 2`, rid))
+	wantMetrics(t, fmt.Sprintf(`shevek_event_rule_checks_total{rule="%d",outcome="fixed"} 2`, rid),
+		fmt.Sprintf(`shevek_event_rule_checks_total{rule="%d",outcome="not_fixed"} 2`, rid))
 	if n := must(t, a.get(fmt.Sprintf("event_rule_checks/?rule=%d&outcome=fixed", rid)), 200).count(); n != 2 {
 		t.Errorf("%d fixed checks", n)
 	}

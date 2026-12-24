@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 // A host's task history (M12-04): each task's results on the host across

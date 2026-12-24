@@ -50,7 +50,7 @@ export function ChoiceSourceList() {
   return (
     <ListPage<Source>
       title={tr('Choice sources')}
-      subtitle={tr('Lists for survey questions from outside awxnext: a JSON API that the server calls, or what a job publishes.')}
+      subtitle={tr('Lists for survey questions from outside Shevek: a JSON API that the server calls, or what a job publishes.')}
       path="choice_sources/"
       params={scope}
       placeholder={tr('Filter sources…')}
@@ -429,7 +429,7 @@ function SourceForm({ source }: { source?: Source }) {
         <section className="form-section">
           <h2>{tr('The API')}</h2>
           <p className="small muted" style={{ margin: 0 }}>
-            {tr('awxnext calls it from the server, never the browser, and only on the hosts an administrator lists in CHOICE_SOURCE_HOSTS.')}
+            {tr('Shevek calls it from the server, never the browser, and only on the hosts an administrator lists in CHOICE_SOURCE_HOSTS.')}
           </p>
           <div className="form-grid">
             <TextInput label={tr('URL')} value={v.url} onChange={(x) => f.set('url', x)} mono full placeholder={tr('https://netbox.example.com/api/ipam/vlans/')} error={f.errors.url} />

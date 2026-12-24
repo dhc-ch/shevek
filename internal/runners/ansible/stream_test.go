@@ -38,7 +38,7 @@ func TestTransmitWorkerProcess(t *testing.T) {
         data: {deployed: "{{ who }}"}
 `), 0o644)
 	os.WriteFile(filepath.Join(pdd, "inventory", "hosts"), []byte("#!/bin/sh\ncat <<'EOF'\n{\"all\": {\"hosts\": [\"localhost\"]}, \"_meta\": {\"hostvars\": {\"localhost\": {\"ansible_connection\": \"local\", \"ansible_python_interpreter\": \"{{ ansible_playbook_python }}\"}}}}\nEOF\n"), 0o755)
-	os.WriteFile(filepath.Join(pdd, "env", "extravars"), []byte(`{"who": "awx-next"}`), 0o600)
+	os.WriteFile(filepath.Join(pdd, "env", "extravars"), []byte(`{"who": "shevek"}`), 0o600)
 
 	var in bytes.Buffer
 	if err := Transmit(&in, map[string]any{"ident": "42", "playbook": "site.yml"}, pdd); err != nil {
@@ -83,13 +83,13 @@ func TestTransmitWorkerProcess(t *testing.T) {
 	if len(statuses) == 0 || statuses[len(statuses)-1] != "successful" {
 		t.Fatalf("statuses: %v\nstdout:\n%s\nstderr:\n%s", statuses, stdout.String(), stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "hello awx-next") {
+	if !strings.Contains(stdout.String(), "hello shevek") {
 		t.Fatalf("stdout missing debug output:\n%s", stdout.String())
 	}
 	if stats == nil || !strings.Contains(stdout.String(), "PLAY RECAP") {
 		t.Fatal("no playbook_on_stats event")
 	}
-	if ad, _ := stats["artifact_data"].(map[string]any); ad["deployed"] != "awx-next" {
+	if ad, _ := stats["artifact_data"].(map[string]any); ad["deployed"] != "shevek" {
 		t.Fatalf("set_stats artifact_data: %v", stats["artifact_data"])
 	}
 	if _, err := os.Stat(filepath.Join(artifacts, "rc")); err != nil {
@@ -175,7 +175,7 @@ func TestZipDirsLayout(t *testing.T) {
 }
 
 // A file replaced by a symlink while the directory is zipped must not bring
-// in what the link points to outside the directory (#142).
+// in what the link points to outside the directory (damhau/awxnext#142).
 func TestZipDirsSymlinkSwap(t *testing.T) {
 	secret := filepath.Join(t.TempDir(), "secret")
 	os.WriteFile(secret, []byte("OUTSIDE-SECRET"), 0o600)

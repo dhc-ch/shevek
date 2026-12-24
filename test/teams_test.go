@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/crypto"
 )
 
 const teamsSig = "Zm9vYmFyYmF6cXV4c2lnbmF0dXJl"

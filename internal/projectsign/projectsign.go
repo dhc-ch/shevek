@@ -155,7 +155,7 @@ func parseManifest(s string) (map[string]string, error) {
 // listFiles is ansible-sign's verifying file list: every file
 // ("global-include *"), then MANIFEST.in's directives, without
 // .ansible-sign's files, with MANIFEST.in. A .git entry, at any depth, is a
-// checkout's version control data and never counts: awxnext's worktrees have
+// checkout's version control data and never counts: Shevek's worktrees have
 // a .git file, submodules too, which a MANIFEST.in written for AWX's clones
 // (where "prune .git" removes a directory) would not exclude.
 func listFiles(dir string) (map[string]bool, error) {

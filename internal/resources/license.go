@@ -8,7 +8,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 // openLicense is what upstream AWX's OpenLicense reports: AWX without a

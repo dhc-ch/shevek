@@ -121,7 +121,7 @@ export function Palette({ onClose, onAbout, onShortcuts }: { onClose: () => void
         .concat(
           [
             [tr('Keyboard shortcuts'), onShortcuts, '?'],
-            [tr('About awxnext'), onAbout, undefined],
+            [tr('About Shevek'), onAbout, undefined],
           ]
             .filter((x): x is [string, () => void, string | undefined] => !!x[1])
             .map(([title, fn, hint]) => ({ key: 'c-' + title, group: tr('Commands'), glyph: '›', tone: 'act' as const, title, hint, run: () => (onClose(), fn()) })),

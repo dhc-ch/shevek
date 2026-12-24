@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
 )
 
 var alertSeq atomic.Int64

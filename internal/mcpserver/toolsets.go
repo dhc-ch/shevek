@@ -11,10 +11,10 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
-// The toolsets: AAP's MCP server's names, and awxnext's event_automation
+// The toolsets: AAP's MCP server's names, and Shevek's event_automation
 // and self_service. Each has its resources' generated tools and its tasks.
 var toolsetDefs = []struct {
 	name, description string

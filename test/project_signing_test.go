@@ -24,7 +24,7 @@ var signConfig = &packet.Config{Algorithm: packet.PubKeyAlgoEdDSA, Time: func() 
 
 func newSignKey(t *testing.T) signKey {
 	t.Helper()
-	e, err := openpgp.NewEntity("awxnext test", "", "signer@example.com", signConfig)
+	e, err := openpgp.NewEntity("Shevek test", "", "signer@example.com", signConfig)
 	if err != nil {
 		t.Fatal(err)
 	}

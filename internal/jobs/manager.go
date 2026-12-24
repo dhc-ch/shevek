@@ -15,10 +15,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/metrics"
-	"github.com/damhau/awxnext/internal/tracing"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/metrics"
+	"github.com/dhc-ch/shevek/internal/tracing"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel/attribute"
@@ -504,10 +504,10 @@ func (m *Manager) hostIDs(ctx context.Context, row Row) map[string]int64 {
 }
 
 var (
-	jobsFinished  = metrics.Default.NewCounter("awxnext_jobs_finished_total", "Jobs reaching a final status, by type and status.", "type", "status")
-	jobsRunning   = metrics.Default.NewGauge("awxnext_jobs_running", "Jobs running on this node.")
-	tickDuration  = metrics.Default.NewHistogram("awxnext_dispatcher_tick_seconds", "Duration of dispatcher passes on the leader.", nil)
-	eventsWritten = metrics.Default.NewCounter("awxnext_job_events_written_total", "Job events stored.")
+	jobsFinished  = metrics.Default.NewCounter("shevek_jobs_finished_total", "Jobs reaching a final status, by type and status.", "type", "status")
+	jobsRunning   = metrics.Default.NewGauge("shevek_jobs_running", "Jobs running on this node.")
+	tickDuration  = metrics.Default.NewHistogram("shevek_dispatcher_tick_seconds", "Duration of dispatcher passes on the leader.", nil)
+	eventsWritten = metrics.Default.NewCounter("shevek_job_events_written_total", "Job events stored.")
 )
 
 // Complete records the final status of a job that is not run by a node

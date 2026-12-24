@@ -5,11 +5,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/capacity"
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/rbac"
-	"github.com/damhau/awxnext/internal/version"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/capacity"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/version"
 )
 
 // Install registers non-resource routes (ping, config, settings, ...).
@@ -60,10 +60,10 @@ func registerNode(ctx context.Context, db api.DBTX, app *api.App, node string) e
 // supported (personal tokens replace them): always empty and marked
 // deprecated, so awxkit's export and import skip it.
 func applications(c *Ctx, w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Warning", `299 awxnext "deprecated: OAuth2 applications are not supported, use personal tokens"`)
+	w.Header().Set("Warning", `299 Shevek "deprecated: OAuth2 applications are not supported, use personal tokens"`)
 	w.Header().Set("Allow", "GET, HEAD, OPTIONS")
 	if r.Method == "OPTIONS" {
-		api.WriteJSON(w, 200, Obj{"name": "Applications", "description": "OAuth2 applications are not supported by awxnext: use personal tokens.",
+		api.WriteJSON(w, 200, Obj{"name": "Applications", "description": "OAuth2 applications are not supported by Shevek: use personal tokens.",
 			"renders": []string{"application/json"}, "parses": []string{"application/json"}})
 		return
 	}
@@ -89,7 +89,7 @@ func Bootstrap(ctx context.Context, app *api.App) error {
 		SELECT $1, $2, id, jsonb_build_object('url', $3::text), true FROM credential_types
 		WHERE namespace = 'galaxy_api_token' AND managed AND NOT EXISTS (SELECT 1 FROM credentials WHERE managed AND name = $1)
 		ON CONFLICT DO NOTHING`,
-		HubCredentialName, "awxnext's collection hub, its published repository: each install gets a read token of its own.", HubCredentialPath); err != nil {
+		HubCredentialName, "Shevek's collection hub, its published repository: each install gets a read token of its own.", HubCredentialPath); err != nil {
 		return err
 	}
 	// AWX's create_preload_data, without its demo objects: Default comes back
@@ -200,7 +200,7 @@ func configView(c *Ctx, w http.ResponseWriter, r *http.Request) {
 		"project_base_dir":    c.App.Cfg.ProjectsRoot,
 		"project_local_paths": []string{},
 		"custom_virtualenvs":  []string{},
-		// awxnext's own version and build; AWX's config has no such key.
-		"awxnext": version.Get(),
+		// Shevek's own version and build; AWX's config has no such key.
+		"shevek": version.Get(),
 	})
 }

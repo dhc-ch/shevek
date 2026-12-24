@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/auth"
+	"github.com/dhc-ch/shevek/internal/auth"
 )
 
 type ghUser struct {

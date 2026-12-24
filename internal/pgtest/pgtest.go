@@ -1,5 +1,5 @@
 // Package pgtest gives tests a PostgreSQL server they may create databases on:
-// the one in AWXNEXT_TEST_DATABASE_URL, or a throwaway PostgreSQL 16 started
+// the one in SHEVEK_TEST_DATABASE_URL, or a throwaway PostgreSQL 16 started
 // with embedded-postgres. Its binaries are downloaded once into the user cache
 // directory, so later runs need no network.
 package pgtest
@@ -17,7 +17,7 @@ import (
 // URL returns a connection URL for the postgres database of a server and a
 // function that stops the server when this package started it.
 func URL() (string, func(), error) {
-	if url := os.Getenv("AWXNEXT_TEST_DATABASE_URL"); url != "" {
+	if url := os.Getenv("SHEVEK_TEST_DATABASE_URL"); url != "" {
 		return url, func() {}, nil
 	}
 	port, err := freePort()
@@ -28,7 +28,7 @@ func URL() (string, func(), error) {
 	if err != nil {
 		cache = os.TempDir()
 	}
-	dir, err := os.MkdirTemp("", "awxnext-pg-")
+	dir, err := os.MkdirTemp("", "shevek-pg-")
 	if err != nil {
 		return "", nil, err
 	}
@@ -46,7 +46,7 @@ func URL() (string, func(), error) {
 		Database("postgres").
 		RuntimePath(filepath.Join(dir, "runtime")).
 		DataPath(filepath.Join(dir, "data")).
-		CachePath(filepath.Join(cache, "awxnext", "embedded-postgres")).
+		CachePath(filepath.Join(cache, "shevek", "embedded-postgres")).
 		StartTimeout(time.Minute).
 		StartParameters(map[string]string{
 			// TCP only: some sandboxes forbid Unix sockets, and tests don't use them.

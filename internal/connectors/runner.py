@@ -1,7 +1,7 @@
-"""awxnext's event connector runner.
+"""Shevek's event connector runner.
 
 It runs one ansible.eda source plugin, passes each event through the
-connector's filters and posts it to the connector's event stream. awxnext
+connector's filters and posts it to the connector's event stream. Shevek
 sends it on the process's stdin at each start, with its configuration (the
 CONFIG global): it uses the standard library only, so that it runs in any
 image that has the collection and the plugin's own dependencies.
@@ -23,11 +23,11 @@ import urllib.error
 import urllib.request
 import uuid
 
-STATUS_PREFIX = "awxnext-status "
+STATUS_PREFIX = "shevek-status "
 STATUS_EVERY = 5
 MAX_BACKOFF = 30
 
-# Exit codes awxnext reads.
+# Exit codes Shevek reads.
 EXIT_PLUGIN = 1
 EXIT_CONFIG = 2
 EXIT_REFUSED = 3
@@ -102,7 +102,7 @@ def write_files(specs):
     """Writes the credentials' files where only this process's user can read them."""
     if not specs:
         return {}, None
-    d = tempfile.mkdtemp(prefix="awxnext-connector-")
+    d = tempfile.mkdtemp(prefix="shevek-connector-")
     os.chmod(d, 0o700)
     paths = {}
     for i, f in enumerate(specs):
@@ -195,10 +195,10 @@ class Poster:
         req = urllib.request.Request(self.url, data=body, method="POST", headers={
             "Content-Type": "application/cloudevents-batch+json",
             "Authorization": "Connector " + self.token,
-            "User-Agent": "awxnext-connector",
+            "User-Agent": "shevek-connector",
         })
         try:
-            with urllib.request.urlopen(req, timeout=30, context=self.context) as resp:  # noqa: S310 - awxnext's own URL
+            with urllib.request.urlopen(req, timeout=30, context=self.context) as resp:  # noqa: S310 - Shevek's own URL
                 return resp.status, resp.headers.get("Retry-After"), ""
         except urllib.error.HTTPError as e:
             detail = ""
@@ -211,19 +211,19 @@ class Poster:
             return 0, None, str(getattr(e, "reason", e))
 
     async def deliver(self, events):
-        """Posts events until awxnext takes them, waiting while it is unreachable."""
+        """Posts events until Shevek takes them, waiting while it is unreachable."""
         backoff = 1
         loop = asyncio.get_running_loop()
         while True:
             status, retry_after, detail = await loop.run_in_executor(None, self.post_once, events)
             if status in (200, 201, 202):
                 if self.stats.unreachable_since is not None:
-                    log("awxnext took events again, after %d s" % (time.monotonic() - self.stats.unreachable_since))
+                    log("Shevek took events again, after %d s" % (time.monotonic() - self.stats.unreachable_since))
                     self.stats.unreachable_since = None
                 self.stats.sent += len(events)
                 return
             if status in (401, 403, 404):
-                raise Refused("awxnext refused the connector (HTTP %d): it was stopped, moved or deleted" % status)
+                raise Refused("Shevek refused the connector (HTTP %d): it was stopped, moved or deleted" % status)
             if status in (400, 413):
                 if len(events) > 1:
                     half = len(events) // 2
@@ -231,13 +231,13 @@ class Poster:
                     await self.deliver(events[half:])
                     return
                 self.stats.rejected += 1
-                log("awxnext rejected an event (HTTP %d): %s" % (status, detail))
+                log("Shevek rejected an event (HTTP %d): %s" % (status, detail))
                 return
             self.stats.retries += 1
             self.stats.last_error = "HTTP %d: %s" % (status, detail) if status else detail
             if self.stats.unreachable_since is None:
                 self.stats.unreachable_since = time.monotonic()
-                log("awxnext is unreachable (%s): buffering events" % self.stats.last_error)
+                log("Shevek is unreachable (%s): buffering events" % self.stats.last_error)
             wait = backoff
             if retry_after and retry_after.isdigit():
                 wait = max(1, int(retry_after))

@@ -1,4 +1,4 @@
-# The smallest job (awxbench's launch throughput).
+# The smallest job (shevekbench's launch throughput).
 - hosts: all
   gather_facts: false
   tasks:

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/capacity"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/capacity"
 )
 
 // AWX's capacity formulas (awx.main.utils.common), with the values AWX

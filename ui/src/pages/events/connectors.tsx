@@ -227,7 +227,7 @@ function Details({ c }: { c: Connector }) {
         <Panel title={tr('Status')}>
           <div className="stack" style={{ gap: 10 }}>
             {c.status_explanation && <div className={`notice connector-why ${c.status === 'failed' ? 'fail' : ''}`}>{c.status_explanation}</div>}
-            {stats.unreachable && <div className="notice accent">{tr('The connector can’t reach awxnext: it keeps the events and posts them when it can.')}</div>}
+            {stats.unreachable && <div className="notice accent">{tr('The connector can’t reach Shevek: it keeps the events and posts them when it can.')}</div>}
             <KV
               items={[
                 [tr('Status'), <ConnectorState c={c} />],
@@ -505,7 +505,7 @@ function ConnectorFields({ conn, initial, onDone, onCancel, invalidate }: { conn
           <Lookup label={tr('Instance group')} optional resource="instance_groups/" value={f.values.ig} onChange={(v) => f.set('ig', v)} error={f.errors.ig} placeholder={asIs('default')} help={tr('Execution or hybrid nodes, or a container group. It runs on one node at a time and moves when that node is lost.')} />
           <Lookup label={tr('Image')} optional resource="execution_environments/" value={f.values.ee} onChange={(v) => f.set('ee', v)} error={f.errors.ee} meta={(e) => <span className="faint small mono">{e.image}</span>} help={tr('An execution environment with the collection, such as a decision environment.')} />
           <TextInput label={tr('Python')} optional mono value={f.values.python} onChange={(v) => f.set('python', v)} error={f.errors.python} placeholder={asIs('python3')} help={tr('Empty: ansible-rulebook’s Python if the image has it, else python3.')} />
-          <TextInput label={tr('Buffer (events)')} type="number" value={f.values.buffer_size} onChange={(v) => f.set('buffer_size', v)} error={f.errors.buffer_size} help={tr('Held while awxnext is unreachable. When it is full, the source waits.')} />
+          <TextInput label={tr('Buffer (events)')} type="number" value={f.values.buffer_size} onChange={(v) => f.set('buffer_size', v)} error={f.errors.buffer_size} help={tr('Held while Shevek is unreachable. When it is full, the source waits.')} />
         </div>
       </section>
       <section className="form-section">

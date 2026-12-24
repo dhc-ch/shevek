@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/agent"
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/capacity"
+	"github.com/dhc-ch/shevek/internal/agent"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/capacity"
 )
 
 // HealthCheckTimeout is how long an execution node's agent has to answer a
@@ -125,7 +125,7 @@ func probeThisNode(c *Ctx, id int64) error {
 // ControlNodeResources measures this control node as AWX's
 // local_health_check: its CPU and memory, corrected by
 // SYSTEM_TASK_ABS_CPU and SYSTEM_TASK_ABS_MEM, and the forks they allow.
-// AWXNEXT_CAPACITY, when set, is both capacities.
+// SHEVEK_CAPACITY, when set, is both capacities.
 func ControlNodeResources(app *api.App) (cpu float64, mem int64, cpuCap, memCap int) {
 	cpu, mem = capacity.CorrectedCPU(float64(runtime.NumCPU())), capacity.CorrectedMemory(agent.TotalMemory())
 	cpuCap, memCap = capacity.CPU(cpu, true), capacity.Memory(mem, true)

@@ -13,11 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/jobs"
 )
 
-// FileImport is `awxnext inventory-import`, the equivalent of AWX's
+// FileImport is `shevek inventory-import`, the equivalent of AWX's
 // `awx-manage inventory_import`: it loads an inventory file, directory or
 // script with ansible-inventory on this machine and imports it as a `file`
 // inventory source, recording an inventory update with its output.

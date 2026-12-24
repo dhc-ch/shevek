@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/rbac"
 )
 
 type (
@@ -183,7 +183,7 @@ var notifiedResources = map[string]string{
 	"systemjobtemplate":   "system_job_templates",
 }
 
-// changeEvents are awxnext's notification events, which AWX's clients don't
+// changeEvents are Shevek's notification events, which AWX's clients don't
 // know: a run's result changing from the template's previous run, and a slow run.
 var changeEvents = []string{"first_error", "recovered", "slow"}
 

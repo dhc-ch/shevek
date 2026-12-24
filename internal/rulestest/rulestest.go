@@ -1,4 +1,4 @@
-// Package rulestest runs `awxnext rules test`: the EventRuleTest documents
+// Package rulestest runs `shevek rules test`: the EventRuleTest documents
 // of a GitOps directory send sample events through its EventRule
 // documents, offline, and compare the decisions with those expected.
 //
@@ -37,10 +37,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/eventstreams"
-	"github.com/damhau/awxnext/internal/gitops"
-	"github.com/damhau/awxnext/internal/rules"
-	"github.com/damhau/awxnext/internal/schedule"
+	"github.com/dhc-ch/shevek/internal/eventstreams"
+	"github.com/dhc-ch/shevek/internal/gitops"
+	"github.com/dhc-ch/shevek/internal/rules"
+	"github.com/dhc-ch/shevek/internal/schedule"
 )
 
 // DefaultStart is when a test's first event is received, unless the test
@@ -294,7 +294,7 @@ func run(ctx context.Context, doc *gitops.Document, r *rule, windows []window, e
 		}
 		d := sim.Decisions[i]
 		if ev.expect.check != "" && r.checkKind == "template" {
-			res.Failures = append(res.Failures, ev.label+": the rule's check template runs on the server: awxnext rules test doesn't check it")
+			res.Failures = append(res.Failures, ev.label+": the rule's check template runs on the server: shevek rules test doesn't check it")
 			continue
 		}
 		d.Check = r.checkOutcome(d.Check)
@@ -343,7 +343,7 @@ var blastRadius = map[string]bool{"max_concurrent_runs": true, "host_lock": true
 
 func (e *expectation) compare(d rules.SimDecision, details map[string]any) string {
 	if blastRadius[e.guardrail] {
-		return fmt.Sprintf("the %s guardrail needs the jobs running on the server: awxnext rules test doesn't check it", e.guardrail)
+		return fmt.Sprintf("the %s guardrail needs the jobs running on the server: shevek rules test doesn't check it", e.guardrail)
 	}
 	got := d.Outcome
 	if e.outcome != got {

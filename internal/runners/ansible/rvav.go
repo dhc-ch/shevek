@@ -1,6 +1,6 @@
 package ansible
 
-// The rvav source, awxnext's own (AWX has none): awxnext reads the VMs rvav
+// The rvav source, Shevek's own (AWX has none): Shevek reads the VMs rvav
 // manages from rvav's API itself and imports them, with no execution
 // environment, collection or project. rvav serves them in the format of
 // `ansible-inventory --list`, which ParseInventoryJSON reads.
@@ -17,9 +17,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/jobs"
-	"github.com/damhau/awxnext/internal/netguard"
-	"github.com/damhau/awxnext/internal/resources"
+	"github.com/dhc-ch/shevek/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/netguard"
+	"github.com/dhc-ch/shevek/internal/resources"
 )
 
 // RvavLocalAddressesSetting lists the loopback and link-local addresses rvav
@@ -96,7 +96,7 @@ func runRvavSource(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 // rvavClient checks rvav's certificate against the system's CAs and cacert,
 // unless verify is false, goes through HTTPS_PROXY as other outbound
 // requests do, follows no redirects, and connects to no loopback, link-local
-// or cloud metadata address that g does not allow: they are awxnext's own
+// or cloud metadata address that g does not allow: they are Shevek's own
 // host, and anyone who may create a credential chooses its URL.
 func rvavClient(g netguard.Guard, cacert string, verify bool) (*http.Client, error) {
 	cfg := &tls.Config{InsecureSkipVerify: !verify} //nolint:gosec // the credential's Verify SSL input
@@ -147,11 +147,11 @@ func rvavFetch(ctx context.Context, c *http.Client, u *url.URL, token string) ([
 	case res.StatusCode >= 300 && res.StatusCode < 400:
 		return nil, fmt.Errorf("GET %s: HTTP %d to %s, which is not followed: give the credential the address rvav is served at", u.Redacted(), res.StatusCode, res.Header.Get("Location"))
 	default:
-		// Not the answer itself: the URL may be any host awxnext reaches.
+		// Not the answer itself: the URL may be any host Shevek reaches.
 		return nil, fmt.Errorf("GET %s: HTTP %d", u.Redacted(), res.StatusCode)
 	}
 	if len(body) > rvavMaxBytes {
-		return nil, fmt.Errorf("rvav's inventory is larger than %d MiB, the most awxnext reads", rvavMaxBytes>>20)
+		return nil, fmt.Errorf("rvav's inventory is larger than %d MiB, the most Shevek reads", rvavMaxBytes>>20)
 	}
 	return body, nil
 }

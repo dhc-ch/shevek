@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/damhau/awxnext/internal/jobs"
+	"github.com/dhc-ch/shevek/internal/jobs"
 )
 
 func rateJob(t *testing.T) (int64, time.Time) {

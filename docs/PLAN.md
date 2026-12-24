@@ -1,4 +1,4 @@
-# AWX Next — Plan
+# Shevek — Plan
 
 A re-implementation of AWX with near feature parity, a faster control plane and a modern UI.
 
@@ -93,7 +93,7 @@ Performance targets vs AWX: job event ingestion via batched `COPY` into a time-p
 ## Repo layout
 
 ```
-cmd/awxnext/          single binary entrypoint
+cmd/shevek/          single binary entrypoint
 internal/config       env/flag config
 internal/db           pool + embedded SQL migrations
 internal/api          router, middleware, generic resource engine, AWX-compat helpers
@@ -124,7 +124,7 @@ deploy/               compose + helm
 
 ## Visual direction (approved mockups)
 
-Reference: the "AWX Next UX mockups" canvas (templates browser, job output, operator launch, history/diff, ⌘K palette).
+Reference: the "Shevek UX mockups" canvas (templates browser, job output, operator launch, history/diff, ⌘K palette).
 
 - Dense, utilitarian ops-console look: IBM Plex Sans for UI, IBM Plex Mono for identifiers, paths, versions, vars and logs.
 - Neutral ground (`#F3F4F1` chrome, white content, `#DCDFDA` hairlines), near-black top bar (`#1B1D1C`), one accent (cobalt `#2346B8`). 3px radii, no gradients, no decorative shadows (only on overlays), no emoji, inline stroke icons.

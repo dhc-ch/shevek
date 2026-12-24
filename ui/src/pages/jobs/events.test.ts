@@ -111,7 +111,7 @@ describe('toLines', () => {
 
 describe('projectPath', () => {
   it('cuts the job work directory', () => {
-    expect(projectPath('/var/lib/awxnext/jobs/27/work/project/deploy/site.yml:20')).toBe('deploy/site.yml:20')
+    expect(projectPath('/var/lib/shevek/jobs/27/work/project/deploy/site.yml:20')).toBe('deploy/site.yml:20')
   })
 })
 

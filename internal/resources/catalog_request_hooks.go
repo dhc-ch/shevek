@@ -11,7 +11,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
 const (

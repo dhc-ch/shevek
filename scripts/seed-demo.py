@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Fill a development awxnext with demo content for UI work.
+"""Fill a development Shevek with demo content for UI work.
 
-    AWXNEXT_URL=http://localhost:8052 uv run --no-project scripts/seed-demo.py [--jobs]
+    SHEVEK_URL=http://localhost:8052 uv run --no-project scripts/seed-demo.py [--jobs]
 
 or, with the Docker Compose install (the script is in the image):
 
-    docker compose exec awxnext seed-demo --jobs
+    docker compose exec shevek seed-demo --jobs
 
 Creates an organization with folders, teams, users, a git project (a local
 repository of small playbooks that run with ansible_connection=local),
@@ -13,10 +13,10 @@ inventories, job templates with surveys, a workflow with an approval and
 schedules. With --jobs it also launches a handful of jobs, some failing.
 Only uses the public API; safe to run twice (existing objects are reused).
 
-Signs in as AWXNEXT_AUTH ("user:password"), or AWXNEXT_ADMIN_USER and
-AWXNEXT_ADMIN_PASSWORD, or admin:admin. The playbook repository is created
-in AWXNEXT_DEMO_REPO (default: a directory in the system temp dir); it must
-be on the machine that runs awxnext, since the project clones it by path.
+Signs in as SHEVEK_AUTH ("user:password"), or SHEVEK_ADMIN_USER and
+SHEVEK_ADMIN_PASSWORD, or admin:admin. The playbook repository is created
+in SHEVEK_DEMO_REPO (default: a directory in the system temp dir); it must
+be on the machine that runs Shevek, since the project clones it by path.
 """
 import base64
 import json
@@ -28,8 +28,8 @@ import time
 import urllib.error
 import urllib.request
 
-URL = os.environ.get("AWXNEXT_URL", "http://localhost:8052").rstrip("/")
-_creds = os.environ.get("AWXNEXT_AUTH") or "%s:%s" % (os.environ.get("AWXNEXT_ADMIN_USER") or "admin", os.environ.get("AWXNEXT_ADMIN_PASSWORD") or "admin")
+URL = os.environ.get("SHEVEK_URL", "http://localhost:8052").rstrip("/")
+_creds = os.environ.get("SHEVEK_AUTH") or "%s:%s" % (os.environ.get("SHEVEK_ADMIN_USER") or "admin", os.environ.get("SHEVEK_ADMIN_PASSWORD") or "admin")
 AUTH = "Basic " + base64.b64encode(_creds.encode()).decode()
 
 
@@ -77,7 +77,7 @@ PLAYS = {
         content: "version={{ app_version | default('v1') }}\\n"
         # The job's own temporary directory: jobs run as job users of their
         # own and cannot replace each other's files in /tmp.
-        dest: "{{ lookup('env', 'TMPDIR') | default('/tmp', true) }}/awxnext-demo-{{ inventory_hostname }}.conf"
+        dest: "{{ lookup('env', 'TMPDIR') | default('/tmp', true) }}/shevek-demo-{{ inventory_hostname }}.conf"
     - name: Wait for /healthz
       ansible.builtin.assert:
         that: inventory_hostname not in (fail_hosts | default([]))
@@ -142,7 +142,7 @@ PLAYS = {
 
 
 def make_repo():
-    base = os.environ.get("AWXNEXT_DEMO_REPO") or os.path.join(tempfile.gettempdir(), "awxnext-demo-repo")
+    base = os.environ.get("SHEVEK_DEMO_REPO") or os.path.join(tempfile.gettempdir(), "shevek-demo-repo")
     if os.path.isdir(os.path.join(base, ".git")):
         return base
     os.makedirs(base, exist_ok=True)
@@ -177,7 +177,7 @@ def wait_for_server(timeout=90):
                 return
         except (urllib.error.URLError, OSError) as e:
             if time.time() > end:
-                raise SystemExit(f"awxnext is not answering at {URL}: {e}")
+                raise SystemExit(f"Shevek is not answering at {URL}: {e}")
             time.sleep(2)
 
 
@@ -222,7 +222,7 @@ def main():
     if synced["status"] != "successful":
         update = synced.get("summary_fields", {}).get("last_job", {}).get("id")
         raise SystemExit(f"project sync {synced['status']}; see /jobs/project_update/{update} in the UI. "
-                         "Is git installed where awxnext runs, and can it read " + repo + "?")
+                         "Is git installed where Shevek runs, and can it read " + repo + "?")
 
     local = "ansible_connection: local\nansible_python_interpreter: '{{ ansible_playbook_python }}'\n"
     invs = {}

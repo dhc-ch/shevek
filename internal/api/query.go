@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/damhau/awxnext/internal/rbac"
+	"github.com/dhc-ch/shevek/internal/rbac"
 )
 
 // query accumulates SQL arguments and WHERE clauses.
@@ -116,8 +116,8 @@ var lookups = map[string]bool{
 }
 
 // Query parameters that are not field filters: AWX's reserved names
-// (django-ansible-base), and awxnext's own. no_truncate asks for the full
-// stdout of events, which awxnext never truncates.
+// (django-ansible-base), and Shevek's own. no_truncate asks for the full
+// stdout of events, which Shevek never truncates.
 var reservedParams = map[string]bool{
 	"page": true, "page_size": true, "order_by": true, "order": true, "search": true,
 	"format": true, "role_level": true, "count_disabled": true, "fields": true,

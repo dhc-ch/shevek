@@ -28,7 +28,7 @@ func pgClientTools(t *testing.T) (string, string) {
 		return dump, restore
 	}
 	home, _ := os.UserHomeDir()
-	matches, _ := filepath.Glob(filepath.Join(home, ".cache", "awxnext-pg", ".venv", "lib", "python3*", "site-packages", "pgserver", "pginstall", "bin"))
+	matches, _ := filepath.Glob(filepath.Join(home, ".cache", "shevek-pg", ".venv", "lib", "python3*", "site-packages", "pgserver", "pginstall", "bin"))
 	for _, dir := range matches {
 		d, r := filepath.Join(dir, "pg_dump"), filepath.Join(dir, "pg_restore")
 		if _, err := os.Stat(d); err == nil {
@@ -42,11 +42,11 @@ func pgClientTools(t *testing.T) (string, string) {
 	return "", ""
 }
 
-// buildAwxnext builds the awxnext binary once per test run.
-func buildAwxnext(t *testing.T) string {
+// buildShevek builds the Shevek binary once per test run.
+func buildShevek(t *testing.T) string {
 	t.Helper()
-	bin := filepath.Join(t.TempDir(), "awxnext")
-	cmd := exec.Command("go", "build", "-o", bin, "./cmd/awxnext")
+	bin := filepath.Join(t.TempDir(), "shevek")
+	cmd := exec.Command("go", "build", "-o", bin, "./cmd/shevek")
 	cmd.Dir = ".."
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
@@ -64,7 +64,7 @@ func freePort(t *testing.T) int {
 	return l.Addr().(*net.TCPAddr).Port
 }
 
-// awxnext backup of this install, awxnext restore into an empty database
+// shevek backup of this install, shevek restore into an empty database
 // under another master key, and a job run by the restored install with a
 // secret of the backup.
 func TestBackupAndRestore(t *testing.T) {
@@ -81,7 +81,7 @@ func TestBackupAndRestore(t *testing.T) {
 	jt := f.template(t, "env.yml", nil)
 	must(t, a.post(fmt.Sprintf("job_templates/%d/credentials/", jt), map[string]any{"id": cred}), 204)
 
-	bin := buildAwxnext(t)
+	bin := buildShevek(t)
 	dir := t.TempDir()
 	passFile := filepath.Join(dir, "passphrase")
 	os.WriteFile(passFile, []byte("correct horse battery staple\n"), 0o600)
@@ -92,11 +92,11 @@ func TestBackupAndRestore(t *testing.T) {
 		out, err := cmd.CombinedOutput()
 		return string(out), err
 	}
-	tools := []string{"AWXNEXT_PG_DUMP=" + pgDump, "AWXNEXT_PG_RESTORE=" + pgRestore}
-	source := append([]string{"AWXNEXT_DATABASE_URL=" + app.Cfg.DatabaseURL, "AWXNEXT_SECRET_KEY=" + app.Cfg.SecretKey,
-		"AWXNEXT_NODE_NAME=test-node", "AWXNEXT_PROJECTS_ROOT=" + app.Cfg.ProjectsRoot, "AWXNEXT_JOBS_ROOT=" + app.Cfg.JobsRoot}, tools...)
+	tools := []string{"SHEVEK_PG_DUMP=" + pgDump, "SHEVEK_PG_RESTORE=" + pgRestore}
+	source := append([]string{"SHEVEK_DATABASE_URL=" + app.Cfg.DatabaseURL, "SHEVEK_SECRET_KEY=" + app.Cfg.SecretKey,
+		"SHEVEK_NODE_NAME=test-node", "SHEVEK_PROJECTS_ROOT=" + app.Cfg.ProjectsRoot, "SHEVEK_JOBS_ROOT=" + app.Cfg.JobsRoot}, tools...)
 
-	file := filepath.Join(dir, "awxnext.tar.gz")
+	file := filepath.Join(dir, "shevek.tar.gz")
 	if out, err := run(source, "backup", "-o", file, "--passphrase-file", passFile); err != nil || !strings.Contains(out, "written to "+file) {
 		t.Fatalf("backup: %v\n%s", err, out)
 	}
@@ -112,15 +112,15 @@ func TestBackupAndRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer admin.Close(ctx)
-	name := fmt.Sprintf("awxnext_restore_%d", time.Now().UnixNano())
+	name := fmt.Sprintf("shevek_restore_%d", time.Now().UnixNano())
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
 		t.Fatal(err)
 	}
 	port := freePort(t)
 	base := fmt.Sprintf("http://127.0.0.1:%d", port)
-	target := append([]string{"AWXNEXT_DATABASE_URL=" + databaseURL(name), "AWXNEXT_SECRET_KEY=another-master-key", "AWXNEXT_NODE_NAME=restored-node",
-		"AWXNEXT_PROJECTS_ROOT=" + t.TempDir(), "AWXNEXT_JOBS_ROOT=" + t.TempDir(), "AWXNEXT_CONTAINER_RUNTIME=none",
-		"AWXNEXT_LISTEN=" + fmt.Sprintf("127.0.0.1:%d", port), "AWXNEXT_BASE_URL=" + base}, tools...)
+	target := append([]string{"SHEVEK_DATABASE_URL=" + databaseURL(name), "SHEVEK_SECRET_KEY=another-master-key", "SHEVEK_NODE_NAME=restored-node",
+		"SHEVEK_PROJECTS_ROOT=" + t.TempDir(), "SHEVEK_JOBS_ROOT=" + t.TempDir(), "SHEVEK_CONTAINER_RUNTIME=none",
+		"SHEVEK_LISTEN=" + fmt.Sprintf("127.0.0.1:%d", port), "SHEVEK_BASE_URL=" + base}, tools...)
 	if out, err := run(target, "restore", "--passphrase-file", filepath.Join(dir, "missing"), file); err == nil {
 		t.Errorf("missing passphrase file: %s", out)
 	}

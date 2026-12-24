@@ -1,4 +1,4 @@
-module github.com/damhau/awxnext
+module github.com/dhc-ch/shevek
 
 go 1.26.0
 

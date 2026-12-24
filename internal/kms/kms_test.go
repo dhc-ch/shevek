@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/azureclient"
-	"github.com/damhau/awxnext/internal/vaultclient"
+	"github.com/dhc-ch/shevek/internal/azureclient"
+	"github.com/dhc-ch/shevek/internal/vaultclient"
 )
 
 // fakeVault implements transit encrypt/decrypt and AppRole login. Tokens

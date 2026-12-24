@@ -13,10 +13,10 @@ import (
 	"github.com/expr-lang/expr/parser"
 	"github.com/expr-lang/expr/vm"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
-// Computed questions (awxnext, roadmap M15-03): a question with value_from
+// Computed questions (Shevek, roadmap M15-03): a question with value_from
 // is never asked. The server computes its answer at launch with an expr
 // expression over the earlier answers, the items picked in lists, the user,
 // their team and, for a portal request, the request (docs/surveys.md).

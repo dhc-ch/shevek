@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/damhau/awxnext/internal/runnercmd"
+	"github.com/dhc-ch/shevek/internal/runnercmd"
 	"gopkg.in/yaml.v3"
 )
 
@@ -31,7 +31,7 @@ type KubeCredential struct {
 
 // DocsPodLabel marks the pods that read a collection version's docs, with
 // the version's ID: the chart's NetworkPolicy selects them by it.
-const DocsPodLabel = "awxnext-collection-docs"
+const DocsPodLabel = "shevek-collection-docs"
 
 // InCluster says whether this process runs in a Kubernetes pod with the token
 // of its service account, which StartPod uses when given no credential.
@@ -184,7 +184,7 @@ func BuildPod(req PodRequest, unitURL, token string) (map[string]any, string, er
 	switch {
 	case req.ConnectorID != 0:
 		meta["generateName"] = fmt.Sprintf("event-connector-%d-", req.ConnectorID)
-		labels["awxnext-event-connector-id"] = fmt.Sprint(req.ConnectorID)
+		labels["shevek-event-connector-id"] = fmt.Sprint(req.ConnectorID)
 	case req.DocsVersionID != 0:
 		meta["generateName"] = fmt.Sprintf("collection-docs-%d-", req.DocsVersionID)
 		labels[DocsPodLabel] = fmt.Sprint(req.DocsVersionID)
@@ -213,9 +213,9 @@ func BuildPod(req PodRequest, unitURL, token string) (map[string]any, string, er
 	worker["name"] = "worker"
 	worker["image"] = req.Spec.Image
 	delete(worker, "args")
-	worker["command"] = []any{"/awxnext-shim/awxnext", "shim", "--url", unitURL}
+	worker["command"] = []any{"/shevek-shim/shevek", "shim", "--url", unitURL}
 	env, _ := worker["env"].([]any)
-	env = append(env, map[string]any{"name": "AWXNEXT_SHIM_TOKEN", "value": token})
+	env = append(env, map[string]any{"name": "SHEVEK_SHIM_TOKEN", "value": token})
 	if req.ConnectorID == 0 {
 		// A connector keeps the image's home, where a decision environment
 		// has its collections.
@@ -223,14 +223,14 @@ func BuildPod(req PodRequest, unitURL, token string) (map[string]any, string, er
 	}
 	worker["env"] = env
 	mounts, _ := worker["volumeMounts"].([]any)
-	mounts = append(mounts, map[string]any{"name": "awxnext-shim", "mountPath": "/awxnext-shim"})
+	mounts = append(mounts, map[string]any{"name": "shevek-shim", "mountPath": "/shevek-shim"})
 	volumes, _ := spec["volumes"].([]any)
 	for i, p := range req.MountPaths {
 		src, dst, opts, err := runnercmd.Mount(p)
 		if err != nil {
 			return nil, "", err
 		}
-		name := fmt.Sprintf("awxnext-show-%d", i)
+		name := fmt.Sprintf("shevek-show-%d", i)
 		volumes = append(volumes, map[string]any{"name": name, "hostPath": map[string]any{"path": src}})
 		mounts = append(mounts, map[string]any{"name": name, "mountPath": dst, "readOnly": slices.Contains(strings.Split(opts, ","), "ro")})
 	}
@@ -251,11 +251,11 @@ func BuildPod(req PodRequest, unitURL, token string) (map[string]any, string, er
 	spec["containers"] = containers
 	inits, _ := spec["initContainers"].([]any)
 	spec["initContainers"] = append(inits, map[string]any{
-		// Both of awxnext's images have the binary there.
-		"name": "awxnext-shim", "image": req.ShimImage, "command": []any{"/usr/local/bin/awxnext", "install-shim", "/awxnext-shim/awxnext"},
-		"volumeMounts": []any{map[string]any{"name": "awxnext-shim", "mountPath": "/awxnext-shim"}},
+		// Both of Shevek's images have the binary there.
+		"name": "shevek-shim", "image": req.ShimImage, "command": []any{"/usr/local/bin/shevek", "install-shim", "/shevek-shim/shevek"},
+		"volumeMounts": []any{map[string]any{"name": "shevek-shim", "mountPath": "/shevek-shim"}},
 	})
-	spec["volumes"] = append(volumes, map[string]any{"name": "awxnext-shim", "emptyDir": map[string]any{}})
+	spec["volumes"] = append(volumes, map[string]any{"name": "shevek-shim", "emptyDir": map[string]any{}})
 	pod["spec"] = spec
 	return pod, ns, nil
 }
@@ -321,7 +321,7 @@ func podImageDigest(kube *kubeClient, ns, name string) string {
 func (p *podWorker) cleanup() {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	if os.Getenv("AWXNEXT_KEEP_JOB_PODS") == "" {
+	if os.Getenv("SHEVEK_KEEP_JOB_PODS") == "" {
 		p.kube.do(ctx, "DELETE", "/api/v1/namespaces/"+p.ns+"/pods/"+p.pod, nil, nil)
 	}
 	if p.pull != "" {

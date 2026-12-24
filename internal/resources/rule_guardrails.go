@@ -14,9 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/hostpattern"
-	"github.com/damhau/awxnext/internal/schedule"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/hostpattern"
+	"github.com/dhc-ch/shevek/internal/schedule"
 )
 
 // Guardrails (roadmap M14-03) hold a rule's action back, or make it wait

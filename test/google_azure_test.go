@@ -15,8 +15,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/importer"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/importer"
 )
 
 // fakeOAuth is Google's and Azure AD's authorization, token and userinfo

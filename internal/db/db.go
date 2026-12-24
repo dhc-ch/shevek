@@ -5,7 +5,7 @@ import (
 	"context"
 	"embed"
 	"fmt"
-	"github.com/damhau/awxnext/internal/tracing"
+	"github.com/dhc-ch/shevek/internal/tracing"
 	"io/fs"
 	"sort"
 	"strings"

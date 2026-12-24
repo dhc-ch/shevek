@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/settings"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/settings"
 )
 
 func TestResourcesDecideTheirSecurity(t *testing.T) {

@@ -13,14 +13,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	"gopkg.in/yaml.v3"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/crypto"
-	"github.com/damhau/awxnext/internal/rulebooks"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/rulebooks"
 )
 
-// EDA's projects are awxnext's git projects; its decision environments
+// EDA's projects are Shevek's git projects; its decision environments
 // are execution environments, which connectors run in; its event streams
-// are awxnext's.
+// are Shevek's.
 
 var edaProjectNames = map[string]string{"name": "name", "description": "description", "url": "scm_url", "scm_branch": "scm_branch",
 	"scm_refspec": "scm_refspec", "eda_credential_id": "credential", "signature_validation_credential_id": "signature_validation_credential",

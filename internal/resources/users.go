@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/damhau/awxnext/internal/api"
-	"github.com/damhau/awxnext/internal/auth"
-	"github.com/damhau/awxnext/internal/crypto"
+	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/auth"
+	"github.com/dhc-ch/shevek/internal/crypto"
 )
 
 // userVisible: superusers/auditors see everyone; others see themselves and users sharing an organization or team.

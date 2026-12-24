@@ -13,7 +13,7 @@ func TestDashboard(t *testing.T) {
 	jt := f.template(t, "site.yml", nil)
 	// A playbook run that fails without running (its project update fails),
 	// and the project's successful update from the fixture.
-	must(t, a.patch(fmt.Sprintf("projects/%d/", f.project), map[string]any{"scm_url": "file:///nonexistent-awxnext-repo", "scm_update_on_launch": true}), 200)
+	must(t, a.patch(fmt.Sprintf("projects/%d/", f.project), map[string]any{"scm_url": "file:///nonexistent-shevek-repo", "scm_update_on_launch": true}), 200)
 	f.launch(t, a, jt, nil)
 
 	total := func(c *client, path string) float64 {

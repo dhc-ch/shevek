@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
-// The dev server proxies the API to a local awxnext (AWXNEXT_URL, default :8052).
-const target = process.env.AWXNEXT_URL ?? 'http://localhost:8052'
+// The dev server proxies the API to a local Shevek (SHEVEK_URL, default :8052).
+const target = process.env.SHEVEK_URL ?? 'http://localhost:8052'
 
 export default defineConfig({
   plugins: [react()],

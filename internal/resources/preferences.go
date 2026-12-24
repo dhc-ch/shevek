@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"regexp"
 
-	"github.com/damhau/awxnext/internal/api"
+	"github.com/dhc-ch/shevek/internal/api"
 )
 
-// A user's UI preferences, awxnext's /api/v2/me/preferences/: GET them all,
+// A user's UI preferences, Shevek's /api/v2/me/preferences/: GET them all,
 // PATCH some (a null value removes one).
 var prefKey = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,63}$`)
 

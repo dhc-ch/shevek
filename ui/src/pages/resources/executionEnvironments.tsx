@@ -162,7 +162,7 @@ export function ExecutionEnvironmentList() {
   )
 }
 
-/** What the image holds, read from its registry (awxnext's
+/** What the image holds, read from its registry (Shevek's
  * execution_environments/N/contents/), read again on request. */
 function ContentsDialog({ ee, onClose }: { ee: EE; onClose: () => void }) {
   const path = `execution_environments/${ee.id}/contents/`

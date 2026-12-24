@@ -417,7 +417,7 @@ function CopyLine({ text }: { text: string }) {
   )
 }
 
-/** Where assistants reach awxnext's MCP server with a token, and what they
+/** Where assistants reach Shevek's MCP server with a token, and what they
  * may do there. */
 function McpPanel({ settings }: { settings: McpSettings }) {
   const url = mcpURL(window.location.origin)
@@ -432,7 +432,7 @@ function McpPanel({ settings }: { settings: McpSettings }) {
     <Panel title={tr('Assistants (MCP)')}>
       <div className="stack" style={{ gap: 8 }}>
         <span className="small faint">
-          {tr('Assistants such as Claude Code call awxnext\'s tools with a token, as you. What they read reaches the assistant\'s model: host names, variables, extra vars and job output.')}{' '}
+          {tr('Assistants such as Claude Code call Shevek\'s tools with a token, as you. What they read reaches the assistant\'s model: host names, variables, extra vars and job output.')}{' '}
           {settings.MCP_ALLOW_WRITE_OPERATIONS ? tr('With a write token, they may also launch, approve and change what you may.') : tr('They only read: an administrator lets them make changes in Settings, System.')}
         </span>
         <CopyLine text={url} />

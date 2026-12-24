@@ -1,9 +1,9 @@
-# `awxnext import-awx` against a real AWX 24.6.1. AWX from its operator and
-# awxnext from the Helm chart, in one kind cluster. test/awximport/awximport.py
+# `shevek import-awx` against a real AWX 24.6.1. AWX from its operator and
+# Shevek from the Helm chart, in one kind cluster. test/awximport/awximport.py
 # fills AWX through its API; a job proves that what it wrote works there. Then
 # the dry run, which must write nothing and report what the import does; the
 # import, as docs/operations.md tells an operator to run it; a comparison of the
-# two through /api/v2; and a job on awxnext that needs the imported secrets.
+# two through /api/v2; and a job on Shevek that needs the imported secrets.
 #
 # The checks after the import run even if an earlier one fails, so one run shows
 # all the gaps. The job summary has the tables. The artifact has the reports, both
@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 60
     env:
       AWX_URL: http://127.0.0.1:8043
-      AWXNEXT_URL: http://127.0.0.1:8052
+      SHEVEK_URL: http://127.0.0.1:8052
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -39,21 +39,21 @@ jobs:
           cluster_name: import
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: ./.github/actions/awx-in-kind
-      - name: awxnext (Helm chart)
+      - name: Shevek (Helm chart)
         run: |
-          docker build --target all-in-one -t awxnext:import .
-          kind load docker-image awxnext:import --name import
-          helm install awxnext deploy/helm/awxnext --namespace awxnext --create-namespace \
-            --set image.repository=awxnext --set image.tag=import --set image.pullPolicy=Never \
+          docker build --target all-in-one -t shevek:import .
+          kind load docker-image shevek:import --name import
+          helm install shevek deploy/helm/shevek --namespace shevek --create-namespace \
+            --set image.repository=shevek --set image.tag=import --set image.pullPolicy=Never \
             --set defaultExecutionEnvironment=quay.io/ansible/awx-ee:24.6.1 --wait --timeout 10m
       - name: reach both
         run: |
           kubectl -n awx port-forward svc/awx-service 8043:80 > /tmp/pf-awx.log 2>&1 &
-          kubectl -n awxnext port-forward svc/awxnext 8052:8052 > /tmp/pf-awxnext.log 2>&1 &
+          kubectl -n shevek port-forward svc/shevek 8052:8052 > /tmp/pf-shevek.log 2>&1 &
           sleep 5
           {
             echo "AWX_PASSWORD=$(kubectl -n awx get secret awx-admin-password -o jsonpath='{.data.password}' | base64 -d)"
-            echo "AWXNEXT_PASSWORD=$(kubectl -n awxnext get secret awxnext-secrets -o jsonpath='{.data.admin-password}' | base64 -d)"
+            echo "SHEVEK_PASSWORD=$(kubectl -n shevek get secret shevek-secrets -o jsonpath='{.data.admin-password}' | base64 -d)"
             echo "AWX_SOURCE=postgres://awx:$(kubectl -n awx get secret awx-postgres-configuration -o jsonpath='{.data.password}' | base64 -d)@awx-postgres-15.awx.svc:5432/awx"
             echo "AWX_SECRET_KEY=$(kubectl -n awx get secret awx-secret-key -o jsonpath='{.data.secret_key}' | base64 -d)"
           } >> "$GITHUB_ENV"
@@ -72,14 +72,14 @@ jobs:
       - name: dry run
         run: |
           test/awximport/awximport.py snapshot --out import-awx/before.json
-          kubectl -n awxnext exec deploy/awxnext -- awxnext import-awx \
+          kubectl -n shevek exec deploy/shevek -- shevek import-awx \
             --source "$AWX_SOURCE" --secret-key "$AWX_SECRET_KEY" --dry-run > import-awx/dry-run.json
           test/awximport/awximport.py snapshot --out import-awx/after-dry-run.json
           cmp import-awx/before.json import-awx/after-dry-run.json
       - name: import
         id: import
         run: |
-          kubectl -n awxnext exec deploy/awxnext -- awxnext import-awx \
+          kubectl -n shevek exec deploy/shevek -- shevek import-awx \
             --source "$AWX_SOURCE" --secret-key "$AWX_SECRET_KEY" > import-awx/report.json
       - name: the reports
         if: (success() || failure()) && steps.import.outcome == 'success'
@@ -90,9 +90,9 @@ jobs:
           # A running server reads settings through a cache of 5 seconds.
           sleep 6
           test/awximport/awximport.py compare --awx-recording import-awx/awx-api.json --out import-awx
-      - name: the job passes on awxnext
+      - name: the job passes on Shevek
         if: (success() || failure()) && steps.import.outcome == 'success'
-        run: test/awximport/awximport.py run-job awxnext
+        run: test/awximport/awximport.py run-job shevek
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -103,4 +103,4 @@ jobs:
         run: |
           kubectl get pods -A || true
           kubectl -n awx logs deployment/awx-task --all-containers --tail 200 || true
-          kubectl -n awxnext logs deployment/awxnext --all-containers --tail 200 || true
+          kubectl -n shevek logs deployment/shevek --all-containers --tail 200 || true

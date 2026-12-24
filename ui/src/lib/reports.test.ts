@@ -82,8 +82,8 @@ describe('reports', () => {
     expect(csv.split('\r\n')[1]).toBe(`"'=HYPERLINK(""http://x"")",,2,'@prod,1,-1,0`)
   })
   it('names the CSV after the report and period', () => {
-    expect(csvName('templates', { from: '2026-10-24', to: '2026-11-22' } as never)).toBe('awxnext-templates-2026-10-24-to-2026-11-22.csv')
-    expect(csvName('templates', undefined)).toBe('awxnext-templates.csv')
+    expect(csvName('templates', { from: '2026-10-24', to: '2026-11-22' } as never)).toBe('shevek-templates-2026-10-24-to-2026-11-22.csv')
+    expect(csvName('templates', undefined)).toBe('shevek-templates.csv')
   })
   it('rounds the y axis', () => {
     expect(niceScale(0)).toEqual({ top: 1, ticks: [0, 1] })

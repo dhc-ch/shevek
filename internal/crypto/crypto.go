@@ -88,7 +88,7 @@ func (b *Box) load(ctx context.Context) error {
 			return err
 		}
 		if kekID != b.kek.ID() {
-			return fmt.Errorf("data key %s is wrapped by master key %q but the configured master key is %q (use 'awxnext keys rewrap' to migrate)", id, kekID, b.kek.ID())
+			return fmt.Errorf("data key %s is wrapped by master key %q but the configured master key is %q (use 'shevek keys rewrap' to migrate)", id, kekID, b.kek.ID())
 		}
 		raw, err := b.kek.Unwrap(ctx, wrapped)
 		if err != nil {
@@ -262,7 +262,7 @@ func Import(ctx context.Context, db *pgxpool.Pool, kek KEK, bundle []byte) (int,
 
 func IsEncrypted(s string) bool { return strings.HasPrefix(s, prefix) }
 
-// LocalKEK derives a master key from a secret string (AWXNEXT_SECRET_KEY).
+// LocalKEK derives a master key from a secret string (SHEVEK_SECRET_KEY).
 type LocalKEK struct {
 	id   string
 	aead cipher.AEAD
@@ -272,7 +272,7 @@ func NewLocalKEK(secret string) (*LocalKEK, error) {
 	if secret == "" {
 		return nil, errors.New("secret key is empty")
 	}
-	sum := sha256.Sum256([]byte("awxnext-kek:" + secret))
+	sum := sha256.Sum256([]byte("shevek-kek:" + secret))
 	aead, err := newAEAD(sum[:])
 	if err != nil {
 		return nil, err

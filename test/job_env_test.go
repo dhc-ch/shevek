@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/damhau/awxnext/internal/db"
+	"github.com/dhc-ch/shevek/internal/db"
 )
 
 func TestJobEnvNotSearchable(t *testing.T) {
