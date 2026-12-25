@@ -1,0 +1,20 @@
+name: Feature
+description: Something Shevek should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem, before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should Shevek do?
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+      description: In AWX, in another tool, or by hand.

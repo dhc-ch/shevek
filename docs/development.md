@@ -15,12 +15,15 @@ make run                        # http://localhost:8052
 `make ui-dev` serves the UI with hot reload on http://localhost:5173 against the server
 on :8052. `uv run --no-project scripts/seed-demo.py --jobs` fills it with demo content.
 
+Before you send a change, read [Contributing](../CONTRIBUTING.md).
+
 ## Tests
 
 ```sh
 make test        # vet + the short suite (go test -short), about 30 s
 make test-full   # vet + every test, with the race detector
-cd ui && npx tsc --noEmit -p . && npx vitest run   # UI typecheck and unit tests
+make lint        # the Go linters (.golangci.yml)
+make test-ui lint-ui   # UI typecheck, unit tests and ESLint, after npm ci in ui/
 ```
 
 The integration tests use the PostgreSQL server in `SHEVEK_TEST_DATABASE_URL`, or start a
@@ -34,7 +37,7 @@ CI runs in tiers:
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | each push to `main` and each PR | gofmt, vet, the short suite, the UI's typecheck, unit tests and build, every action pinned to a commit; on `main`, then publishes both images as `main-<commit time>-<commit>`, and the chart's pre-release |
+| `ci.yml` | each push to `main` and each PR | gofmt, vet, the linters, the licenses of the dependencies, the short suite, the UI's typecheck, unit tests and build, every action pinned to a commit; on `main`, then starts both images and publishes them as `main-<commit time>-<commit>`, and the chart's pre-release |
 | `helm.yml` | pushes to `main` and PRs that change the chart, the Dockerfile, the agent or the Ansible runner | the Helm chart in kind: a job in a container group, upgrade, backup and restore |
 | `compose.yml` | pushes to `main` and PRs that change Compose, the Dockerfile or the job helper | the all-in-one image with Compose: jobs as job users |
 | `full.yml` | nightly, and by hand before a milestone closes (`gh workflow run full.yml`) | every Go test with the race detector, MinIO and Azurite; `helm.yml` and `compose.yml`; the compatibility suites (`compat.yml`), a job each |

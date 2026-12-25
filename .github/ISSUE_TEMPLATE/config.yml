@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A question or an idea
+    url: https://github.com/dhc-ch/shevek/discussions
+    about: Ask how to do something, or discuss an idea before it is an issue.
+  - name: A vulnerability
+    url: https://github.com/dhc-ch/shevek/security/advisories/new
+    about: Report it privately, never in a public issue.

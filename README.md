@@ -69,7 +69,7 @@ ingress, an external PostgreSQL and the master key, of which you should keep a c
 - [Documentation](docs/README.md): install, upgrade, back up, and each feature
 - [Configuration reference](docs/configuration.md)
 - [Architecture](docs/architecture.md) and [roadmap](docs/ROADMAP.md)
-- [Development](docs/development.md): run it from source, and the tests
+- [Contributing](CONTRIBUTING.md), and [development](docs/development.md): run it from source
 - [Security policy](SECURITY.md): how to report a vulnerability
 - [Questions and ideas](https://github.com/dhc-ch/shevek/discussions), and
   [bugs](https://github.com/dhc-ch/shevek/issues)

@@ -1,0 +1,49 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A vulnerability? [Report it privately](https://github.com/dhc-ch/shevek/security/advisories/new) instead.
+        This issue is public: remove passwords, tokens, keys, and the names of your hosts.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce it
+      placeholder: |
+        1. Create a job template with...
+        2. Launch it
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: In the web UI, open the account menu, then About Shevek, then Copy details. Or give the image's tag.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How is it installed?
+      options: [Docker Compose, Helm, Binary, From source]
+    validations:
+      required: true
+  - type: dropdown
+    id: awx
+    attributes:
+      label: Does AWX behave differently?
+      options: [I don't know, "Yes, AWX does what I expect", "No, AWX does the same", It is not something AWX has]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The server's log, or the job's output, without secrets.
+      render: text
