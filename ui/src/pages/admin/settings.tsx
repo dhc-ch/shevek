@@ -5,7 +5,7 @@ import { api, ApiError, getAll } from '../../api/client'
 import { useInvalidate, useObject } from '../../api/hooks'
 import type { FieldMeta, OptionsMeta, Ref } from '../../api/types'
 import { useSession } from '../../app/context'
-import { ChipsControl, FormError, ImagePicker, Picker, SecretControl } from '../../components/form'
+import { ChipsControl, FormError, ImagePicker, Picker, SecretControl, SecretInput } from '../../components/form'
 import { Icon } from '../../components/icons'
 import { useConfirm, useLeaveGuard, useToast } from '../../components/overlay'
 import { Empty, ErrorNote, Loading, PageHead, Panel } from '../../components/ui'
@@ -109,6 +109,7 @@ import {
   type SettingsPage,
 } from '../../lib/settingsLayout'
 import { asIs, tr, trn } from '../../lib/i18n'
+import { NO_FILL } from '../../lib/secretInput'
 import { useStored } from '../../lib/storage'
 import './settings.css'
 
@@ -2085,8 +2086,8 @@ function ConnectionTest({ login, ctx }: { login: string; ctx: Ctx }) {
         <div className="stack" style={{ gap: 8 }}>
           {ldap && (
             <div className="row wrap">
-              <input className="input mono" style={{ width: '12rem' }} aria-label={tr('Username')} placeholder={tr('username (optional)')} value={user} onChange={(e) => setUser(e.target.value)} />
-              <input className="input mono" style={{ width: '12rem' }} type="password" autoComplete="new-password" aria-label={tr('Password')} placeholder={tr('password (optional)')} value={password} onChange={(e) => setPassword(e.target.value)} disabled={!user.trim()} />
+              <input {...NO_FILL} className="input mono" style={{ width: '12rem' }} aria-label={tr('Username')} placeholder={tr('username (optional)')} value={user} onChange={(e) => setUser(e.target.value)} />
+              <SecretInput className="input mono" style={{ width: '12rem' }} aria-label={tr('Password')} placeholder={tr('password (optional)')} value={password} onChange={(e) => setPassword(e.target.value)} disabled={!user.trim()} />
             </div>
           )}
           {idps.map((p) => (

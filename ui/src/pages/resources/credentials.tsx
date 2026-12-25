@@ -8,7 +8,7 @@ import { useMe, useOrg, usePreselectOrg } from '../../app/context'
 import { AccessTab } from '../../components/access/Access'
 import { useCopy } from '../../components/CopyDialog'
 import { BulkBar, BulkDelete, useSelection } from '../../components/BulkBar'
-import { Field, FormError, Lookup, TextInput, useForm } from '../../components/form'
+import { Field, FormError, Lookup, SecretInput, TextInput, useForm } from '../../components/form'
 import { Icon } from '../../components/icons'
 import { Dialog, Menu, useToast } from '../../components/overlay'
 import { DataTable, Pager, useListState, type Column } from '../../components/table'
@@ -18,6 +18,7 @@ import { compile, type KeyTable } from '../../lib/query'
 import { applyErrors, FilterBox, KindTag, ManagedNotice, NameCell, Provenance, refOf, SECRET, useDelete, useOrgColumn, folderColumn, folderKey } from './common'
 import { UsedByPanel } from '../../components/UsedBy'
 import { tr } from '../../lib/i18n'
+import { NO_FILL } from '../../lib/secretInput'
 
 export interface Credential extends Base {
   credential_type: number
@@ -490,18 +491,14 @@ function InputControl({
       />
     )
   } else {
-    control = (
-      <input
-        id={id}
-        className={`input ${field.secret ? 'mono' : ''}`}
-        type={field.secret ? 'password' : 'text'}
-        autoComplete={field.secret ? 'new-password' : 'off'}
-        value={String(value ?? '')}
-        placeholder={field.default !== undefined ? String(field.default) : undefined}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={!!error}
-      />
-    )
+    const props = {
+      id,
+      value: String(value ?? ''),
+      placeholder: field.default !== undefined ? String(field.default) : undefined,
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
+      'aria-invalid': !!error,
+    }
+    control = field.secret ? <SecretInput {...props} className="input mono" /> : <input {...props} {...NO_FILL} className="input" type="text" />
   }
   return (
     <Field label={label} help={field.help_text} error={error} htmlFor={id} full={full}>

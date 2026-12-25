@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { api, ApiError } from '../../api/client'
 import type { Any, Ref } from '../../api/types'
-import { Check, Field, FormError, Lookup, parseVars, SelectField, TextInput, VarsEditor, varsText } from '../../components/form'
+import { Check, Field, FormError, Lookup, parseVars, SecretInput, SelectField, TextInput, VarsEditor, varsText } from '../../components/form'
 import { Icon } from '../../components/icons'
 import { Dialog, useToast } from '../../components/overlay'
 import { useInvalidate } from '../../api/hooks'
@@ -770,7 +770,7 @@ export function SurveyField({ q, value, onChange }: { q: SurveyQuestion; value: 
     case 'password':
       return (
         <Field label={label} help={help} optional={!q.required} htmlFor={id}>
-          <input id={id} className="input" type="password" autoComplete="new-password" value={str} onChange={(e) => onChange(e.target.value)} />
+          <SecretInput id={id} className="input" value={str} onChange={(e) => onChange(e.target.value)} />
         </Field>
       )
     case 'integer':

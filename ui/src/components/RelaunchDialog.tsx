@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import type { Job } from '../api/types'
 import { jobApi, jobPath } from '../lib/format'
 import { passwordLabel, relaunchJob } from '../lib/jobs'
+import { SecretInput } from './form'
 import { Dialog, useToast } from './overlay'
 import { tr } from '../lib/i18n'
 
@@ -81,7 +82,7 @@ function PasswordsDialog({ needed, onClose, onSubmit }: { needed: string[]; onCl
         {needed.map((k, i) => (
           <div key={k} className="field">
             <label htmlFor={`pw-${k}`}>{passwordLabel(k)}</label>
-            <input id={`pw-${k}`} className="input" type="password" autoComplete="off" autoFocus={i === 0} value={values[k] ?? ''}
+            <SecretInput id={`pw-${k}`} className="input" autoFocus={i === 0} value={values[k] ?? ''}
               onChange={(e) => setValues((v) => ({ ...v, [k]: e.target.value }))} style={{ maxWidth: 320 }} />
           </div>
         ))}

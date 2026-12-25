@@ -5,7 +5,7 @@ import { api } from '../../api/client'
 import { useInvalidate, useList, useObject } from '../../api/hooks'
 import type { Base, Job, Ref, Template } from '../../api/types'
 import { useOrg } from '../../app/context'
-import { Check, FormError, Lookup, MultiLookup, parseVars, VarsEditor, varsError, varsText } from '../../components/form'
+import { Check, FormError, Lookup, MultiLookup, parseVars, SecretInput, VarsEditor, varsError, varsText } from '../../components/form'
 import { Icon } from '../../components/icons'
 import { Empty, Loading, Panel, Status, useDebounced } from '../../components/ui'
 import { ago, duration, jobPath, plural, shortSha, statusKind } from '../../lib/format'
@@ -398,7 +398,7 @@ function LaunchForm({ kind, tpl, info, survey, operator }: { kind: Kind; tpl: Te
             {(info.passwords_needed_to_start ?? []).map((p) => (
               <div key={p} className="field">
                 <label htmlFor={p}>{passwordLabel(p)}</label>
-                <input id={p} className="input" type="password" autoComplete="off" value={passwords[p] ?? ''} onChange={(e) => setPasswords((x) => ({ ...x, [p]: e.target.value }))} style={{ maxWidth: 320 }} />
+                <SecretInput id={p} className="input" value={passwords[p] ?? ''} onChange={(e) => setPasswords((x) => ({ ...x, [p]: e.target.value }))} style={{ maxWidth: 320 }} />
                 <span className="help">{tr('A credential of this template asks for it at launch; it is not stored.')}</span>
               </div>
             ))}

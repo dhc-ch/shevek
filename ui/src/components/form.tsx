@@ -5,6 +5,7 @@ import type { Ref } from '../api/types'
 import { moveEarlier } from '../lib/relations'
 import { Icon } from './icons'
 import { tr } from '../lib/i18n'
+import { canMaskText, NO_FILL, secretInputProps } from '../lib/secretInput'
 import { addItems, ENCRYPTED } from '../lib/settingValues'
 
 export function Field({
@@ -68,6 +69,12 @@ export function ImagePicker({ id, value, onChange, disabled, accept }: { id: str
   )
 }
 
+/** An input for a secret, masked as it is typed. */
+export function SecretInput({ style, ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'autoComplete'>) {
+  const secret = secretInputProps(canMaskText())
+  return <input {...props} {...secret} style={{ ...style, ...('style' in secret ? secret.style : undefined) } as React.CSSProperties} />
+}
+
 export function TextInput({
   label,
   value,
@@ -96,19 +103,19 @@ export function TextInput({
   autoFocus?: boolean
 }) {
   const id = useId()
+  const props = {
+    id,
+    className: `input ${mono ? 'mono' : ''}`,
+    value: value ?? '',
+    placeholder,
+    'aria-invalid': !!error,
+    disabled,
+    autoFocus,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
+  }
   return (
     <Field label={label} help={help} error={error} optional={optional} full={full} htmlFor={id}>
-      <input
-        id={id}
-        className={`input ${mono ? 'mono' : ''}`}
-        type={type}
-        value={value ?? ''}
-        placeholder={placeholder}
-        aria-invalid={!!error}
-        disabled={disabled}
-        autoFocus={autoFocus}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      {type === 'password' ? <SecretInput {...props} /> : <input {...props} {...NO_FILL} type={type} />}
     </Field>
   )
 }
@@ -554,7 +561,7 @@ export function SecretControl({ id, value, saved, onChange, disabled, lines }: {
     lines ? (
       <textarea id={id} className="textarea mono" rows={5} disabled={disabled} spellCheck={false} autoFocus={autoFocus} value={text} onChange={(e) => onText(e.target.value)} />
     ) : (
-      <input id={id} className="input mono" type="password" autoComplete="new-password" disabled={disabled} autoFocus={autoFocus} value={text} onChange={(e) => onText(e.target.value)} />
+      <SecretInput id={id} className="input mono" disabled={disabled} autoFocus={autoFocus} value={text} onChange={(e) => onText(e.target.value)} />
     )
   if (saved !== ENCRYPTED) return input(onChange, String(value ?? ''))
   if (value === '')

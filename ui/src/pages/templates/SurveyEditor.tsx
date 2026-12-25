@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { useInvalidate, useObject } from '../../api/hooks'
 import type { Ref, Template } from '../../api/types'
-import { Check, FormError, Lookup, SelectField, TextArea, TextInput } from '../../components/form'
+import { Check, FormError, Lookup, SecretInput, SelectField, TextArea, TextInput } from '../../components/form'
 import { Icon } from '../../components/icons'
 import { Dialog, useConfirm, useToast } from '../../components/overlay'
 import { Empty, Loading, Panel } from '../../components/ui'
@@ -657,13 +657,15 @@ export function SurveyFields({
               </select>
             ) : q.type === 'textarea' ? (
               <textarea id={id} className="textarea" disabled={preview} value={String(v)} onChange={(e) => onChange(q.variable, e.target.value)} aria-invalid={!!errors[q.variable]} />
+            ) : q.type === 'password' ? (
+              <SecretInput id={id} className="input mono" style={{ maxWidth: 440 }} disabled={preview} value={String(v)} aria-invalid={!!errors[q.variable]} onChange={(e) => onChange(q.variable, e.target.value)} />
             ) : (
               <input
                 id={id}
                 className={`input ${q.type !== 'text' ? 'mono' : ''}`}
                 style={{ maxWidth: 440 }}
                 disabled={preview}
-                type={q.type === 'password' ? 'password' : q.type === 'integer' || q.type === 'float' ? 'number' : 'text'}
+                type={q.type === 'integer' || q.type === 'float' ? 'number' : 'text'}
                 step={q.type === 'float' ? 'any' : undefined}
                 value={String(v)}
                 aria-invalid={!!errors[q.variable]}
