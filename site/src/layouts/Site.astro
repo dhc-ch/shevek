@@ -1,0 +1,75 @@
+---
+import '../styles/fonts.css'
+import '../styles/site.css'
+import { repo, source, to, trademark } from '../lib/links'
+
+interface Props {
+  title: string
+  description: string
+}
+const { title, description } = Astro.props
+const address = new URL(Astro.url.pathname, Astro.site)
+const picture = new URL(to('card.png'), Astro.site)
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{title}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={address} />
+    <link rel="icon" type="image/svg+xml" href={to('favicon.svg')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Shevek" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={address} />
+    <meta property="og:image" content={picture} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      // The theme chosen in the documentation (Starlight's key) holds on these pages too.
+      try {
+        const theme = localStorage.getItem('starlight-theme')
+        if (theme) document.documentElement.dataset.theme = theme
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header>
+      <div class="w">
+        <nav aria-label="Main">
+          <a class="logo" href={to()}><img src={to('favicon.svg')} alt="" width="28" height="28" />Shevek</a>
+          <a class="wide" href={to('awx/')}>Coming from AWX</a>
+          <a class="wide" href={to('#more')}>Features</a>
+          <a href={to('docs/')}>Docs</a>
+          <a href={repo}>GitHub</a>
+        </nav>
+        <slot name="hero" />
+      </div>
+    </header>
+    <main id="content"><slot /></main>
+    <footer>
+      <div class="w">
+        <nav class="l" aria-label="Site">
+          <a href={to('awx/')}>Shevek and AWX</a>
+          <a href={to('from-awx/')}>Move from AWX</a>
+          <a href={to('portal/')}>Self-service portal</a>
+          <a href={to('events/')}>Event-driven automation</a>
+          <a href={to('collections/')}>Collection hub</a>
+          <a href={to('docs/')}>Documentation</a>
+        </nav>
+        <nav class="l" aria-label="Project">
+          <a href={repo}>Source code</a>
+          <a href={`${repo}/discussions`}>Questions and ideas</a>
+          <a href={source('SECURITY.md')}>Report a vulnerability</a>
+          <a href={source('LICENSE')}>Apache License 2.0</a>
+          <a href={to('licenses.txt')}>Font and script licenses</a>
+        </nav>
+        <p>{trademark}</p>
+      </div>
+    </footer>
+  </body>
+</html>

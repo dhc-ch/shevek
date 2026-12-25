@@ -16,8 +16,8 @@ below installs the latest build of `main`. Database upgrades only go forward, so
   [AWX's clients' own test suites](compat/README.md), and `shevek import-awx`
   [copies an AWX](docs/migrate-from-awx.md): users, inventories, credentials, projects, templates,
   workflows and schedules.
-- **It is fast.** On the same machine, a page of 200 hosts out of 10,000 took 115 ms (AWX: 1,580 ms),
-  and job events were stored 2.8 times faster. That was [one run](docs/benchmarks.md), on 2026-10-30.
+- **It is fast.** On the same machine, a page of 200 hosts out of 10,000 took 39 ms (AWX: 1,003 ms),
+  and job events were stored 3.1 times faster. That was [one run](docs/benchmarks.md), on 2026-12-25.
 - **It says why a job failed:** the hosts and tasks at a glance, and
   [what changed since the last good run](docs/reports.md).
 - **It does more than AWX:**

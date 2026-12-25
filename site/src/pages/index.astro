@@ -1,0 +1,168 @@
+---
+import Site from '../layouts/Site.astro'
+import Command from '../components/Command.astro'
+import HostGrid from '../components/HostGrid.astro'
+import Shot from '../components/Shot.astro'
+import { eventsTimesFaster, lists, measured } from '../lib/bench'
+import { source, to } from '../lib/links'
+import portal from '../assets/portal.png'
+import eventRule from '../assets/event-rule.png'
+import workflow from '../assets/workflow.png'
+
+const slowest = Math.max(...lists.map((l) => l.awx))
+const docker = `curl -fsSLO https://raw.githubusercontent.com/dhc-ch/shevek/main/deploy/compose/docker-compose.yml
+[ -f .env ] || printf 'SHEVEK_SECRET_KEY=%s\\nSHEVEK_DB_PASSWORD=%s\\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > .env
+SHEVEK_ADMIN_PASSWORD=admin docker compose up -d --wait
+docker compose exec shevek seed-demo --jobs`
+const kubernetes = `helm install shevek oci://ghcr.io/dhc-ch/charts/shevek --devel --namespace shevek --create-namespace
+kubectl -n shevek get secret shevek-secrets -o jsonpath='{.data.admin-password}' | base64 -d
+kubectl -n shevek port-forward svc/shevek 8052:8052`
+---
+
+<Site
+  title="Shevek: run Ansible for your whole team, and keep your AWX tools"
+  description="An open source automation controller for Ansible with AWX's API, a self-service portal, event-driven automation and a collection hub. One Go server and PostgreSQL."
+>
+  <div class="hero" slot="hero">
+    <div class="say">
+      <h1>Run Ansible for your whole team, and keep your AWX tools</h1>
+      <p>Shevek gives your playbooks a web UI and an API: who may run what, on which hosts, when, and what happened. It needs one Go server and PostgreSQL.</p>
+      <div class="go"><a class="b" href="#try">Try it with Docker</a><a class="b alt" href={to('from-awx/')}>Move from AWX</a></div>
+    </div>
+    <div class="job">
+      <h2>checkout-api rolling deploy</h2>
+      <p>Failed on 3 of 11 hosts; 7 are shown. Select a square to see what happened there. This is one of the demo's jobs.</p>
+      <HostGrid />
+    </div>
+  </div>
+
+  <section class="try" id="try">
+    <div class="w">
+      <h2>Your first job in one paste</h2>
+      <div class="cmds">
+        <Command name="Docker" code={docker}>
+          Run it in an empty directory, then open <code>localhost:8052</code> and sign in as <code>admin</code>, password <code>admin</code>. The demo has templates, a workflow and jobs that fail on purpose. To see the portal as a colleague does, sign in as <code>priya</code>, password <code>demo</code>.
+        </Command>
+        <Command name="Kubernetes" code={kubernetes}>
+          Each playbook runs in a pod of its own. <a href={to('docs/install/')}>Install</a> covers the ingress, your own PostgreSQL and the master key.
+        </Command>
+      </div>
+    </div>
+  </section>
+
+  <section id="awx">
+    <div class="w two">
+      <div class="stackd">
+        <h2>If you run AWX, your work comes along</h2>
+        <p>Shevek answers AWX 24.6's API. AWX's own client test suites run against it <a href={source('compat/README.md')}>every night</a>.</p>
+        <p><a href={to('awx/')}>See what is the same, what is missing and what is new</a></p>
+      </div>
+      <ul class="keep">
+        <li><h3>Your tools keep working</h3><p>The <code>awx</code> CLI, the <code>awx.awx</code> collection and the Terraform provider: point them at Shevek.</p></li>
+        <li><h3>Your setup is copied</h3><p><code>shevek import-awx</code> brings users, inventories, credentials, projects, templates, workflows, schedules and access rights. Job history stays in AWX.</p></li>
+        <li><h3>You can look before you move</h3><p>A dry run lists what comes along and what doesn't. The import only reads, so AWX keeps running. <a href={to('from-awx/')}>See the steps</a></p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="fast">
+    <div class="w two">
+      <div class="stackd">
+        <h2>Lists answer in milliseconds, even with 10,000 hosts</h2>
+        <p>Both were measured on the same machine through the same API. Shevek also stored job events {eventsTimesFaster} times faster.</p>
+        <p>This was one run, on {measured}, with default settings. <a href={to('docs/benchmarks/')}>See how it was measured, and run it yourself</a></p>
+      </div>
+      <div class="bars">
+        {
+          lists.map((list) => (
+            <div>
+              <h3>{list.name}</h3>
+              {[
+                { name: 'AWX', ms: list.awx, kind: 'awx' },
+                { name: 'Shevek', ms: list.shevek, kind: '' },
+              ].map((bar) => (
+                <div class:list={['bar', bar.kind]}>
+                  <span>{bar.name}</span>
+                  <i style={`width:${(bar.ms / slowest) * 100}%`} />
+                  <em>{bar.ms.toLocaleString('en')} ms</em>
+                </div>
+              ))}
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="more">
+    <div class="w">
+      <h2>What you get beyond AWX</h2>
+      <div class="feat">
+        <div class="two">
+          <div class="stackd">
+            <h3>Self-service portal</h3>
+            <p>Colleagues ask, Shevek runs it. Publish a template to the portal: people fill in a form without seeing Ansible, the right person approves, and what they got can expire on its own.</p>
+            <p><a href={to('portal/')}>Follow a request through the portal</a></p>
+          </div>
+          <Shot src={portal} alt="The portal's catalog, asking What do you need?" />
+        </div>
+        <div class="two">
+          <div class="stackd">
+            <h3>Event-driven automation, compatible with <span class="nb">Event-Driven</span> Ansible</h3>
+            <p>Rules react to what your monitoring sends. Import your rulebooks, and a report says what became of each rule.</p>
+            <p>A new rule starts in shadow mode, which shows what it would have done. Then let it ask for approval, or act alone.</p>
+            <p><a href={to('events/')}>From an alert to a fix</a></p>
+          </div>
+          <Shot src={eventRule} alt="An event rule in shadow mode: its filter, its action and its recent decisions" />
+        </div>
+        <div class="two">
+          <div class="stackd">
+            <h3>Workflows with conditions and loops</h3>
+            <p>Run a step only when an expression is true, or once for each item of a list. Add approvals, and pass typed values from one step to the next.</p>
+            <p><a href={to('docs/workflows/')}>Write a condition or a loop</a></p>
+          </div>
+          <Shot src={workflow} alt="A release workflow: one step runs once for each region, the next only when a condition is true" />
+        </div>
+      </div>
+      <ul class="more">
+        <li><b>Private collection hub</b><a href={to('collections/')}>Host, sign and mirror collections</a></li>
+        <li><b>History and revert</b><a href={to('docs/guide/job-templates/')}>See who changed what, and undo it</a></li>
+        <li><b>GitOps</b><a href={to('docs/gitops/')}>Declare templates and inventories in git</a></li>
+        <li><b>Launch policies</b><a href={to('docs/launch-policies/')}>Set what may run, when and by whom</a></li>
+        <li><b>Secrets hidden in output</b><a href={to('docs/secrets/')}>Keep credentials out of job logs</a></li>
+        <li><b>MCP server</b><a href={to('docs/mcp/')}>Let an assistant work with a user's rights</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="fast" id="aap">
+    <div class="w two">
+      <div class="stackd">
+        <h2>Compared with Red Hat Ansible Automation Platform</h2>
+        <p>Red Hat's platform is made of several components. Shevek has a counterpart for these four, in one server and under an open source license.</p>
+        <p><b>What you don't get:</b> Red Hat's support and certified content, a registry for execution environments, and automation mesh. Shevek follows AWX 24.6, and its import reads AWX's database, not the platform's.</p>
+      </div>
+      <table>
+        <thead><tr><th scope="col">In Red Hat's platform</th><th scope="col">In Shevek</th></tr></thead>
+        <tbody>
+          <tr><td>Automation controller</td><td>Templates, jobs and workflows, with AWX's API</td></tr>
+          <tr><td>Event-Driven Ansible controller</td><td><a href={to('events/')}>Event rules</a>, rulebook import and the API that the <code>ansible.eda</code> collection uses</td></tr>
+          <tr><td>Private automation hub</td><td><a href={to('collections/')}>Collection hub</a>, for collections only</td></tr>
+          <tr><td>Self-service automation portal</td><td><a href={to('portal/')}>Self-service portal</a>, with approvals and quotas</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="w two">
+      <h2>Before you choose it</h2>
+      <div class="stackd">
+        <p><b>It is young.</b> Shevek is at version 0.x, with few installs so far. Database upgrades only go forward, so <a href={to('docs/backup/')}>back up</a> before each.</p>
+        <p><b>It does not have</b> RADIUS and TACACS+ login, Receptor's mesh, a Kubernetes operator, or notification types other than email, webhook, Slack and Teams.</p>
+        <p><b>It is written with heavy use of AI coding assistants,</b> directed by its maintainer. Judge it by its tests: they run against AWX itself, its clients and Kubernetes.</p>
+        <div class="go"><a class="b" href="#try">Try it with Docker</a></div>
+      </div>
+    </div>
+  </section>
+</Site>

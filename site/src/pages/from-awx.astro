@@ -1,0 +1,79 @@
+---
+import Site from '../layouts/Site.astro'
+import { source, to } from '../lib/links'
+---
+
+<Site title="Move from AWX to Shevek" description="Copy an AWX 24 install to Shevek: a dry run first, then the import. AWX keeps running, and your clients keep working.">
+  <div class="page" slot="hero">
+    <h1>Move from AWX, and keep AWX running while you check</h1>
+    <p>One command reads AWX's database and copies its configuration to a new Shevek. It changes nothing in AWX, so you can compare both before you switch.</p>
+  </div>
+
+  <section>
+    <div class="w two">
+      <h2>The move, in five steps</h2>
+      <ol class="plain">
+        <li>
+          <h3>Install Shevek next to AWX</h3>
+          <p>With <a href={to('docs/install/')}>Docker or Helm</a>, and an empty database of its own.</p>
+        </li>
+        <li>
+          <h3>Find AWX's database and its secret key</h3>
+          <p>With the AWX operator, both are in Kubernetes secrets. The key opens your credentials, which Shevek encrypts again with its own.</p>
+        </li>
+        <li>
+          <h3>Do a dry run</h3>
+          <p>It imports everything, prints what came along and what didn't, then rolls back.</p>
+          <pre class="pre" tabindex="0" role="region" aria-label="Dry run command">shevek import-awx --source 'postgres://awx:...@awx-db:5432/awx' --secret-key "$AWX_SECRET_KEY" --dry-run</pre>
+        </li>
+        <li>
+          <h3>Import</h3>
+          <p>Run it again without <code>--dry-run</code>. Then sync the projects, and register your execution nodes again.</p>
+        </li>
+        <li>
+          <h3>Point your tools at Shevek</h3>
+          <p>Users, webhooks, callbacks, the CLI, the collection and Terraform need the new address, and new tokens. Local passwords stay the same.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="fast">
+    <div class="w two">
+      <div class="stackd">
+        <h2>What comes along</h2>
+        <ul class="dots">
+          <li>Users with their passwords, teams, organizations and roles</li>
+          <li>Credentials and credential types</li>
+          <li>Inventories and their sources</li>
+          <li>Projects, job templates with their surveys, and workflows</li>
+          <li>Schedules</li>
+          <li>Execution environments and instance groups</li>
+          <li>Email, Slack and webhook notifications</li>
+          <li>Login settings: LDAP, SAML, OIDC, GitHub, Google and Azure AD</li>
+        </ul>
+      </div>
+      <div class="stackd">
+        <h2>What stays behind</h2>
+        <ul class="dots">
+          <li>Job history and logs: keep AWX's database for as long as you need them</li>
+          <li>Execution nodes: Shevek's nodes run its own agent</li>
+          <li>API tokens: people create new ones</li>
+          <li>Subversion projects, RADIUS and TACACS+ settings, and the other notification types</li>
+        </ul>
+        <p>The dry run's report names each object it skips.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="w two">
+      <h2>If it doesn't suit you</h2>
+      <div class="stackd">
+        <p>The import only reads, so there is nothing to undo: keep using AWX, and delete Shevek.</p>
+        <p>The import from a real AWX 24.6.1 <a href={source('.github/workflows/import-awx.yml')}>is tested every night</a>. It reads AWX 24's database: upgrade an older AWX first.</p>
+        <div class="go"><a class="b" href={to('docs/migrate-from-awx/')}>Read the full guide</a></div>
+      </div>
+    </div>
+  </section>
+</Site>

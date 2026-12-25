@@ -1,0 +1,48 @@
+---
+import { cell, hosts, tasks, why } from '../lib/failure'
+const first = { task: 3, host: 0 }
+---
+
+<div class="grid" id="grid" role="group" aria-label="Hosts and tasks of a failed job">
+  <b></b>{tasks.map((task) => <b>{task}</b>)}
+  {
+    hosts.map((host, h) => (
+      <>
+        <span class={host.failed ? 'f' : ''}>{host.name}</span>
+        {tasks.map((task, t) => {
+          const on = h === first.host && t === first.task
+          return <button type="button" class={cell(host, t).state} data-host={h} data-task={t} tabindex={on ? 0 : -1} aria-pressed={on ? 'true' : 'false'} aria-label={`${host.name}, ${task}: ${cell(host, t).label}`} />
+        })}
+      </>
+    ))
+  }
+</div>
+<div class="why" id="why" aria-live="polite" set:html={why(first.host, first.task)} />
+
+<script>
+  import { hosts, tasks, why } from '../lib/failure'
+
+  const grid = document.getElementById('grid')!
+  const pick = (host: number, task: number, focus = false) => {
+    if (!hosts[host] || !tasks[task]) return
+    for (const b of grid.querySelectorAll('button')) {
+      const on = Number(b.dataset.host) === host && Number(b.dataset.task) === task
+      b.tabIndex = on ? 0 : -1
+      b.setAttribute('aria-pressed', String(on))
+      if (on && focus) b.focus()
+    }
+    document.getElementById('why')!.innerHTML = why(host, task)
+  }
+  const moves: Record<string, [number, number]> = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }
+  grid.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button')
+    if (b) pick(Number(b.dataset.host), Number(b.dataset.task))
+  })
+  grid.addEventListener('keydown', (e) => {
+    const b = (e.target as HTMLElement).closest('button')
+    const move = moves[e.key]
+    if (!b || !move) return
+    e.preventDefault()
+    pick(Number(b.dataset.host) + move[0], Number(b.dataset.task) + move[1], true)
+  })
+</script>

@@ -127,3 +127,5 @@ require (
 
 // ESLint brings a package that holds Go code.
 ignore ./ui/node_modules
+
+ignore ./site

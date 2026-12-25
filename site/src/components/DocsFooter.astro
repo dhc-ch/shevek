@@ -1,0 +1,15 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro'
+import { to, trademark } from '../lib/links'
+---
+
+<Default />
+<p>{trademark} <a href={to('licenses.txt')}>Font and script licenses</a></p>
+
+<style>
+  p {
+    margin-top: 2.5rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+</style>

@@ -16,6 +16,8 @@ provider) must keep working against it.
   - `test/awximport` fills a real AWX 24.6.1 and compares what `import-awx` makes of it (CI only,
     `import-awx.yml`). What differs on purpose is in its `known-differences.yml`.
 - `ui/`: the web UI. Its logic lives in `ui/src/lib/*.ts`, with a Vitest test next to each file.
+- `site/`: the website (Astro and Starlight). It builds `docs/` into its own pages at each build
+  (`site/scripts/docs.mjs`); `site.yml` publishes it only when the variable `PUBLISH_SITE` is `true`.
 - `compat/`: AWX's own client test suites, run against a throwaway stack (`compat/run.py`).
 - `deploy/`: Compose and the Helm chart. `docs/README.md` is the index of the docs: one page per
   subject. `make links` checks their links, and that the index reaches each page.
@@ -30,6 +32,7 @@ Run the tests of what you changed, and nothing else: CI runs the rest on push.
   the browser (below).
 - **The Helm chart:** `helm lint deploy/helm/shevek`, and `helm template` with the values you
   changed. `helm.yml` installs it in kind on push.
+- **The website (`site/`):** `cd site && npm run build && npm run a11y` (Node 22.23 or later).
 - **Workflows, Compose, docs:** check that the file parses; there is nothing to run locally.
   A workflow is tested by its first run. A new setting or environment variable is Go code:
   `make test` checks `docs/configuration.md` and `config.Vars`.

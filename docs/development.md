@@ -42,10 +42,31 @@ CI runs in tiers:
 | `compose.yml` | pushes to `main` and PRs that change Compose, the Dockerfile or the job helper | the all-in-one image with Compose: jobs as job users |
 | `full.yml` | nightly, before a release publishes, and by hand before a milestone closes (`gh workflow run full.yml`) | every Go test with the race detector, MinIO and Azurite; `helm.yml`; `compose.yml` on amd64 and arm64; the compatibility suites (`compat.yml`), a job each |
 | `docs.yml` | pushes to `main` and PRs that change a Markdown file | their links and anchors, and that [docs/README.md](README.md) reaches every page |
+| `site.yml` | pushes to `main` and PRs that change `site/` or `docs/` | the website: its build, links, accessibility and pictures; publishes it when it is turned on ([Website](#website)) |
 | `release.yml` | each version tag; by hand, a rehearsal | `full.yml`, then the images, the chart and the binaries, signed, and the GitHub release ([Release](#release)) |
 | `published.yml` | by hand, after `main` or a release publishes | what is published, without signing in to ghcr.io: the README's quick start, and the chart in kind |
 | `secfix.yml` | off | secubot: Claude triages what security scanners find, and proposes fixes ([Security scanning](security-scanning.md)) |
 | `bench.yml` | by hand | the [benchmarks against AWX](benchmarks.md) |
+
+## Website
+
+`site/` holds the website: its pages, and this documentation, which it builds from `docs/`. It needs
+Node 22.23 or later:
+
+```sh
+cd site
+npm ci
+npm run dev      # http://localhost:4321/shevek/
+npm run build    # into dist/, then checks every link and anchor
+npm run a11y     # accessibility and pictures, with the installed Chrome (or SITE_BROWSER)
+```
+
+To take the screenshots again, see `scripts/shots.mjs`. When the top of the home page changes, run
+`npm run card`: it makes the picture that shared links show. The figures in `src/lib/bench.ts` are
+those of [Benchmarks](benchmarks.md).
+
+`site.yml` publishes to GitHub Pages when the repository's variable `PUBLISH_SITE` is `true`. The
+variable `SITE_URL` sets the address the site is built for.
 
 ## Release
 

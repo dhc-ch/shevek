@@ -1,0 +1,52 @@
+---
+import Site from '../layouts/Site.astro'
+import { to } from '../lib/links'
+
+const config = `[galaxy]
+server_list = shevek
+
+[galaxy_server.shevek]
+url = https://shevek.example.com/api/galaxy/content/published/
+token = <a personal token>`
+---
+
+<Site title="Collection hub | Shevek" description="A private Galaxy inside the automation controller: publish, approve and sign your Ansible collections, and mirror the public ones.">
+  <div class="page" slot="hero">
+    <h1>Collection hub</h1>
+    <p>A private Galaxy inside the controller, for your own collections and for copies of the public ones you use.</p>
+  </div>
+
+  <section>
+    <div class="w two">
+      <div class="stackd">
+        <h2>The same command, your server</h2>
+        <p>The hub answers Galaxy's API, so <code>ansible-galaxy</code> and <code>ansible-builder</code> install from it and publish to it. Your jobs install from it without a token to manage.</p>
+        <p><a href={to('docs/collection-hub/#ansible-galaxy')}>Set up ansible-galaxy</a></p>
+      </div>
+      <pre class="pre" tabindex="0" role="region" aria-label="ansible.cfg">{config}</pre>
+    </div>
+  </section>
+
+  <section class="fast">
+    <div class="w two">
+      <h2>What it does with a collection</h2>
+      <ul class="dots">
+        <li><b>Approves it.</b> An upload waits in staging until an approver of its namespace publishes it.</li>
+        <li><b>Signs it.</b> Approval signs the version, and a project can refuse collections without a signature.</li>
+        <li><b>Mirrors it.</b> A remote copies collections from galaxy.ansible.com or another hub, on a schedule.</li>
+        <li><b>Documents it.</b> Read the documentation of its modules in the web UI, for the version you run.</li>
+        <li><b>Keeps it private.</b> People see the collections of their organizations, and those they have a role on.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="w two">
+      <h2>What it doesn't keep</h2>
+      <div class="stackd">
+        <p>Execution environments. Build them with <code>ansible-builder</code>, which can install from the hub, and push them to the registry you have.</p>
+        <div class="go"><a class="b" href={to('docs/collection-hub/')}>Read the documentation</a></div>
+      </div>
+    </div>
+  </section>
+</Site>

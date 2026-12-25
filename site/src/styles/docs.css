@@ -1,0 +1,42 @@
+:root {
+  --sl-font: 'Schibsted Grotesk';
+  --sl-font-mono: 'JetBrains Mono';
+  --sl-color-white: #f8faf2;
+  --sl-color-gray-1: #f1f3ea;
+  --sl-color-gray-2: #cfd3c7;
+  --sl-color-gray-3: #a3a89c;
+  --sl-color-gray-4: #6d7378;
+  --sl-color-gray-5: #383d38;
+  --sl-color-gray-6: #1f2225;
+  --sl-color-black: #15171a;
+  --sl-color-accent-low: #2c3a10;
+  --sl-color-accent: #8fb01c;
+  --sl-color-accent-high: #c8f03c;
+  --sl-color-bg-nav: #2c3a10;
+}
+:root[data-theme='light'] {
+  --sl-color-white: #15171a;
+  --sl-color-gray-1: #24272b;
+  --sl-color-gray-2: #33373c;
+  --sl-color-gray-3: #4a4e55;
+  --sl-color-gray-4: #6d7378;
+  --sl-color-gray-5: #c9cdc2;
+  --sl-color-gray-6: #eef0e8;
+  --sl-color-gray-7: #f7f8f3;
+  --sl-color-black: #fff;
+  --sl-color-accent-low: #eef9c4;
+  --sl-color-accent: #1f4d39;
+  --sl-color-accent-high: #15382a;
+  --sl-color-bg-nav: #c8f03c;
+}
+h1,
+.sl-markdown-content :is(h2, h3) {
+  letter-spacing: -0.015em;
+}
+h1,
+.sl-markdown-content h2 {
+  font-weight: 900;
+}
+.site-title {
+  font-weight: 900;
+}

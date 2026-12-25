@@ -1,0 +1,65 @@
+---
+import Site from '../layouts/Site.astro'
+import { source, to } from '../lib/links'
+
+const rows = [
+  ['API', '/api/v2', 'The same, at version 24.6'],
+  ['Clients', 'awx CLI, awx.awx collection, Terraform provider', 'The same three, unchanged'],
+  ['What you install', 'Web, task and Redis containers, and PostgreSQL', 'One Go server, and PostgreSQL'],
+  ['On Kubernetes', 'An operator', 'A Helm chart'],
+  ['Where jobs run', 'Pods in container groups, or nodes joined by Receptor', 'Pods in container groups, or nodes that run an agent'],
+  ['Access rights', 'Roles on each object', 'The same roles, and folders that carry them'],
+  ['Workflows', 'Branches on success and failure, approvals', 'The same, with conditions, loops and typed outputs'],
+  ['Events', 'A separate product, Event-Driven Ansible', 'Built in, with an import for rulebooks'],
+  ['Sign-in', 'LDAP, SAML, OIDC, GitHub, Google, Azure AD, RADIUS, TACACS+', 'The same, without RADIUS and TACACS+'],
+  ['Notifications', 'Email, webhook, Slack, PagerDuty, Twilio, Grafana, IRC, Mattermost, Rocket.Chat, AWS SNS', 'Email, webhook, Slack, Teams'],
+]
+---
+
+<Site title="Shevek and AWX, side by side | Shevek" description="What Shevek does like AWX 24.6, what it leaves out, and what it adds: API, clients, workflows, events, sign-in and notifications.">
+  <div class="page" slot="hero">
+    <h1>Shevek and AWX, side by side</h1>
+    <p>Shevek was written to replace AWX without changing what talks to it. It answers the same API from a new server, written in Go.</p>
+  </div>
+
+  <section>
+    <div class="w stackd">
+      <div class="vs" tabindex="0" role="region" aria-label="Comparison with AWX">
+        <table>
+          <thead><tr><td></td><th scope="col">AWX 24.6</th><th scope="col">Shevek</th></tr></thead>
+          <tbody>{rows.map(([what, awx, shevek]) => <tr><th scope="row">{what}</th><td>{awx}</td><td>{shevek}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <p><a href={to('docs/parity/')}>The full list, feature by feature</a> says how each one is tested.</p>
+    </div>
+  </section>
+
+  <section class="fast">
+    <div class="w two">
+      <h2>What Shevek leaves out</h2>
+      <div class="stackd">
+        <p>If you depend on one of these, stay with AWX, or tell us in <a href="https://github.com/dhc-ch/shevek/discussions">the discussions</a>:</p>
+        <ul class="dots">
+          <li>RADIUS and TACACS+ sign-in</li>
+          <li>Receptor's mesh, hop nodes and the topology view</li>
+          <li>Subversion and Insights projects</li>
+          <li>PagerDuty, Twilio, Grafana, IRC, Mattermost, Rocket.Chat and AWS SNS notifications</li>
+          <li>A Kubernetes operator</li>
+          <li>OAuth2 applications, which AWX 24 deprecates: use personal or OIDC tokens</li>
+        </ul>
+        <p><a href={to('docs/architecture/#left-out-on-purpose')}>Why each was left out</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="w two">
+      <h2>How we know it is compatible</h2>
+      <div class="stackd">
+        <p><b>AWX's clients test it.</b> The test suites of the <code>awx</code> CLI, the <code>awx.awx</code> collection and the Terraform provider run against Shevek every night. The tests known to fail are <a href={source('compat/known-failures.yml')}>in one file</a>.</p>
+        <p><b>A real AWX is compared with it.</b> The import runs from an AWX 24.6.1 filled through its API. Then both servers' answers are compared, field by field.</p>
+        <div class="go"><a class="b" href={to('from-awx/')}>Move from AWX</a></div>
+      </div>
+    </div>
+  </section>
+</Site>

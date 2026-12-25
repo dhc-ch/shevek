@@ -1,0 +1,62 @@
+---
+import Site from '../layouts/Site.astro'
+import Shot from '../components/Shot.astro'
+import { to } from '../lib/links'
+import eventRule from '../assets/event-rule.png'
+
+const filter = `event.type == "alert.firing" && event.data.labels.alertname == "ApiDown"`
+---
+
+<Site title="Event-driven automation | Shevek" description="Event rules launch Ansible templates when your monitoring sends an alert. Import rulebooks from Event-Driven Ansible, try a rule in shadow mode, and set its limits.">
+  <div class="page" slot="hero">
+    <h1>Event-driven automation, compatible with <span class="nb">Event-Driven</span> Ansible</h1>
+    <p>An alert arrives, a rule matches it, and Shevek launches the template that fixes it. You decide how much of that happens without you.</p>
+  </div>
+
+  <section>
+    <div class="w two">
+      <div class="stackd">
+        <h2>Write the rule against real events</h2>
+        <p>Send a stream your alerts from Alertmanager, Grafana, GitHub, GitLab or anything that can post JSON. The editor completes the fields your events have, and shows which of the latest ones match.</p>
+        <pre class="pre" tabindex="0" role="region" aria-label="Example of a filter">{filter}</pre>
+        <p><a href={to('docs/event-rules/#writing-a-rule-against-real-events')}>Write a rule</a></p>
+      </div>
+      <Shot src={eventRule} alt="An event rule in shadow mode: its filter, its action and its recent decisions" />
+    </div>
+  </section>
+
+  <section class="fast">
+    <div class="w two">
+      <h2>Trust it one step at a time</h2>
+      <ol class="plain">
+        <li><h3>Shadow</h3><p>The rule records what it would have done, and does nothing. Each new rule starts here.</p></li>
+        <li><h3>Approval</h3><p>It asks a person before each action.</p></li>
+        <li><h3>Auto</h3><p>It acts alone. Moving a rule here takes a role of its own.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="w two">
+      <h2>Limits, for the night it goes wrong</h2>
+      <ul class="keep">
+        <li><h3>One action, not a hundred</h3><p>A throttle acts once for each host in a period you set, however many alerts arrive.</p></li>
+        <li><h3>A circuit breaker</h3><p>When the same fix runs again and again on a host, the rule stops there and tells you.</p></li>
+        <li><h3>A small blast radius</h3><p>Allow one job on a host at a time, and cap the share of a group that is repaired at once.</p></li>
+        <li><h3>Change freezes</h3><p>During a window you declare, the rule waits for an approval or holds back.</p></li>
+        <li><h3>Proof that it worked</h3><p>After an action, wait for the alert to resolve or run a check. The rule shows its success rate.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="fast">
+    <div class="w two">
+      <h2>Coming from <span class="nb">Event-Driven</span> Ansible</h2>
+      <div class="stackd">
+        <p>Shevek reads the rulebooks in your projects and turns each into streams and rules. A report says what was translated, what wasn't, and why. Nothing it imports acts until you turn it on.</p>
+        <p>It evaluates rules itself, rather than run <code>ansible-rulebook</code>. Source plugins still run, as event connectors. The <code>ansible.eda</code> collection's modules work against Shevek's API.</p>
+        <div class="go"><a class="b" href={to('docs/rulebooks/')}>What is imported</a><a class="b alt" href={to('docs/event-rules/')}>Read the documentation</a></div>
+      </div>
+    </div>
+  </section>
+</Site>

@@ -30,17 +30,17 @@ holding [bench/playbooks](../bench/playbooks). Then it measures:
 
 ## Results
 
-[Run 41053494703](https://github.com/damhau/awxnext/actions/runs/41053494703), 2026-10-30, commit
-[8a586b3](https://github.com/damhau/awxnext/commit/8a586b3):
+[Run 51843481619](https://github.com/dhc-ch/shevek/actions/runs/51843481619), 2026-12-25, commit
+[3941cd5](https://github.com/dhc-ch/shevek/commit/3941cd5):
 
 | Measure | AWX 24.6.1 | Shevek |
 |---|---|---|
-| Event ingestion (events/s) | 82 (5,010 events in 61.0 s) | 227 (5,006 events in 22.0 s) |
-| Hosts list, page of 200 (p50 / p95) | 1,580 / 1,733 ms | 115 / 130 ms |
-| Hosts search (p50 / p95) | 957 / 1,072 ms | 76 / 90 ms |
-| Jobs list, page of 50 (p50 / p95) | 249 / 275 ms | 3 / 5 ms |
-| Launches accepted (per s) | 1.1 | 105 |
-| Small jobs finished (per min) | 42 | 57 |
+| Event ingestion (events/s) | 83 (5,010 events in 60.6 s) | 259 (5,006 events in 19.3 s) |
+| Hosts list, page of 200 (p50 / p95) | 1,003 / 1,088 ms | 39 / 46 ms |
+| Hosts search (p50 / p95) | 592 / 692 ms | 35 / 42 ms |
+| Jobs list, page of 50 (p50 / p95) | 167 / 182 ms | 2 / 4 ms |
+| Launches accepted (per s) | 2.0 | 112 |
+| Small jobs finished (per min) | 63 | 80 |
 
 The event counts differ because AWX adds a few events of its own (5,010 against 5,006). Both
 APIs answer `ping` with version 24.6.1: Shevek reports the AWX version its API follows.
@@ -53,7 +53,7 @@ APIs answer `ping` with version 24.6.1: Shevek reports the AWX version its API f
 - **One run.** GitHub's runners vary from run to run. Treat differences of a few percent as
   noise; the differences above are much larger than that.
 - **Jobs finished per minute is mostly Kubernetes.** Most of each small job's time is starting
-  its pod, so the gap (42 against 57) is smaller than for the API measures.
+  its pod, so the gap (63 against 80) is smaller than for the API measures.
 - **The lists measure the API, not the UI.** AWX's UI makes other requests (counts, related
   objects); Shevek's makes its own.
 

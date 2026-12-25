@@ -1,0 +1,77 @@
+---
+import Site from '../layouts/Site.astro'
+import Shot from '../components/Shot.astro'
+import { to } from '../lib/links'
+import portal from '../assets/portal.png'
+import request from '../assets/request.png'
+import approval from '../assets/approval.png'
+import deployment from '../assets/deployment.png'
+---
+
+<Site title="Self-service portal | Shevek" description="Publish Ansible templates as catalog items: colleagues fill in a form, the right person approves, and what they got expires on its own.">
+  <div class="page" slot="hero">
+    <h1>Self-service portal</h1>
+    <p>Colleagues ask, Shevek runs it. They need no Ansible, no access to your templates and no ticket.</p>
+  </div>
+
+  <section>
+    <div class="w">
+      <ol class="steps">
+        <li class="two">
+          <div class="stackd">
+            <h2>Priya picks from the catalog</h2>
+            <p>It lists what Priya's team may ask for. Each item is one of your job or workflow templates, under a name that means something to its readers.</p>
+          </div>
+          <Shot src={portal} alt="The catalog: a firewall rule, a Linux VM and a PostgreSQL database" />
+        </li>
+        <li class="two">
+          <div class="stackd">
+            <h2>The form says what will happen</h2>
+            <p>It asks the template's survey questions, without the ones you answer for them. Before sending, Priya sees who must approve, what is left of the team's quota, and when the database expires.</p>
+          </div>
+          <Shot src={request} alt="A request for a production database: it needs approval, and uses 3 of the team's 5 deployments" />
+        </li>
+        <li class="two">
+          <div class="stackd">
+            <h2>Lena approves, or says why not</h2>
+            <p>Your rules decide what needs an approval: <code class="nb">env == "prod"</code>, for example. Nobody approves their own request, and an unanswered one ends on its own.</p>
+          </div>
+          <Shot src={approval} alt="An approval: who asks, for what, why, and the rule that holds the request" />
+        </li>
+        <li class="two">
+          <div class="stackd">
+            <h2>Priya gets the database, for 30 days</h2>
+            <p>The page shows how to connect, and Shevek logs each time someone displays the password. Priya can extend the database or run the actions you allow. When its time is up, your teardown template removes it.</p>
+          </div>
+          <Shot src={deployment} alt="A deployment: when it expires, how to extend it and how to connect" />
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="fast">
+    <div class="w two">
+      <h2>What you set for each item</h2>
+      <ul class="dots">
+        <li>Who may request it: a team, or an organization</li>
+        <li>The questions people answer, and those you answer for them</li>
+        <li>When it needs an approval, whose, and how many</li>
+        <li>How many each team can keep, and how many requests it can make a day</li>
+        <li>How long it lives, how often it can be extended, and what removes it</li>
+        <li>What its owners can do later, such as restart it or make it larger</li>
+        <li>Whether it stops during a change freeze</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="w two">
+      <h2>Try it with the demo</h2>
+      <div class="stackd">
+        <p>The demo has the catalog in these pictures. Sign in as <code>priya</code> to ask, and as <code>lena</code> to approve. Both have the password <code>demo</code>.</p>
+        <p>To use your own request catalog, such as ServiceNow's or Jira's, call <a href={to('docs/portal/#requests-from-another-catalog')}>the same API</a> from it.</p>
+        <div class="go"><a class="b" href={to('#try')}>Try it with Docker</a><a class="b alt" href={to('docs/portal/')}>Read the documentation</a></div>
+      </div>
+    </div>
+  </section>
+</Site>

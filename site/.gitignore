@@ -1,0 +1,5 @@
+/dist/
+/.astro/
+/src/content/
+/src/sidebar.json
+/public/licenses.txt

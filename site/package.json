@@ -1,0 +1,28 @@
+{
+  "name": "shevek-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "docs": "node scripts/docs.mjs && node scripts/licenses.mjs",
+    "dev": "npm run docs && astro dev",
+    "build": "npm run docs && astro check && astro build && node scripts/check.mjs",
+    "a11y": "node scripts/a11y.mjs",
+    "card": "node scripts/card.mjs",
+    "shots": "node scripts/shots.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.3",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@fontsource/schibsted-grotesk": "5.3.1",
+    "astro": "7.5.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3"
+  }
+}

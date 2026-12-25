@@ -1,0 +1,29 @@
+---
+interface Props {
+  name: string
+  code: string
+}
+const { name, code } = Astro.props
+---
+
+<div class="cmd">
+  <div><h3>{name}</h3><button type="button" data-copy aria-label={`Copy the ${name} commands`}>Copy</button></div>
+  <pre tabindex="0" role="region" aria-label={`${name} commands`}>{code}</pre>
+  <p><slot /></p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) =>
+    button.addEventListener('click', async () => {
+      const code = button.closest('.cmd')!.querySelector('pre')!
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '')
+        button.textContent = 'Copied'
+      } catch {
+        getSelection()?.selectAllChildren(code)
+        button.textContent = 'Selected'
+      }
+      setTimeout(() => (button.textContent = 'Copy'), 1800)
+    }),
+  )
+</script>
