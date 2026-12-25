@@ -1,0 +1,45 @@
+# Development
+
+## Run from source
+
+Needs Go, Node 22 (or 20.19+), PostgreSQL and, to run jobs, ansible-runner on the PATH.
+
+```sh
+make dev-db                     # local PostgreSQL (or point SHEVEK_DATABASE_URL at your own)
+make ui build                   # web UI, then the binary that embeds it
+SHEVEK_DEV=1 ./bin/shevek createsuperuser --username admin --password admin
+export SHEVEK_CONTAINER_RUNTIME=none SHEVEK_PROJECTS_ROOT=~/.local/share/shevek/projects SHEVEK_JOBS_ROOT=~/.local/share/shevek/jobs
+make run                        # http://localhost:8052
+```
+
+`make ui-dev` serves the UI with hot reload on http://localhost:5173 against the server
+on :8052. `uv run --no-project scripts/seed-demo.py --jobs` fills it with demo content.
+
+## Tests
+
+```sh
+make test        # vet + the short suite (go test -short), about 30 s
+make test-full   # vet + every test, with the race detector
+cd ui && npx tsc --noEmit -p . && npx vitest run   # UI typecheck and unit tests
+```
+
+The integration tests use the PostgreSQL server in `SHEVEK_TEST_DATABASE_URL`, or start a
+throwaway PostgreSQL 16 when it isn't set (its binaries are downloaded once from Maven Central
+into the user cache directory). The short suite skips the slow tests (`slow(t)` in `test/`):
+those that run jobs with ansible-runner, and a few others. In the full suite, job tests run only
+when `ansible-runner` is on the PATH, and the object storage tests when
+`SHEVEK_TEST_S3_ENDPOINT` (MinIO) and `SHEVEK_TEST_AZURITE_BLOB_ENDPOINT` (Azurite) are set.
+
+CI runs in tiers:
+
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | each push to `main` and each PR | gofmt, vet, the short suite, the UI's typecheck, unit tests and build, every action pinned to a commit; on `main`, then publishes both images as `main-<commit time>-<commit>`, and the chart's pre-release |
+| `helm.yml` | pushes to `main` and PRs that change the chart, the Dockerfile, the agent or the Ansible runner | the Helm chart in kind: a job in a container group, upgrade, backup and restore |
+| `compose.yml` | pushes to `main` and PRs that change Compose, the Dockerfile or the job helper | the all-in-one image with Compose: jobs as job users |
+| `full.yml` | nightly, and by hand before a milestone closes (`gh workflow run full.yml`) | every Go test with the race detector, MinIO and Azurite; `helm.yml` and `compose.yml`; the compatibility suites (`compat.yml`), a job each |
+| `docs.yml` | pushes to `main` and PRs that change a Markdown file | their links and anchors, and that [docs/README.md](README.md) reaches every page |
+| `published.yml` | by hand, after `main` or a release publishes | what is published, without signing in to ghcr.io: the README's quick start, and the chart in kind |
+| `secfix.yml` | off | secubot: Claude triages what security scanners find, and proposes fixes ([Security scanning](security-scanning.md)) |
+| `bench.yml` | by hand | the [benchmarks against AWX](benchmarks.md) |
+

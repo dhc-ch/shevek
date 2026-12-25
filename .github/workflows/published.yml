@@ -1,8 +1,8 @@
 name: Published chart
 
-# The published chart and images in kind, installed as README.md says, without
-# signing in to ghcr.io: they must be public, and complete. By hand, after main
-# or a release publishes them.
+# What a new user installs, without signing in to ghcr.io: README.md's quick
+# start in an empty directory, and the published chart in kind. By hand, after
+# main or a release publishes them.
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +14,29 @@ permissions:
   contents: read
 
 jobs:
+  quick-start:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: README.md's quick start, in an empty directory
+        run: |
+          sed -n '/^## Try it/,/^## Install/p' README.md | sed -n '/^```sh/,/^```/{/^```/d;p}' > /tmp/quick-start.sh
+          grep -q 'docker compose up' /tmp/quick-start.sh
+          cat /tmp/quick-start.sh
+          mkdir /tmp/empty && cd /tmp/empty && bash -e /tmp/quick-start.sh
+      - name: signed in, a demo job has finished
+        run: |
+          curl -fsS -u admin:admin http://localhost:8052/api/v2/me/ | jq -e '.results[0].username == "admin"'
+          for i in $(seq 60); do
+            n="$(curl -fsS -u admin:admin 'http://localhost:8052/api/v2/jobs/?status=successful' | jq .count)"
+            [ "$n" -gt 0 ] && break
+            sleep 2
+          done
+          echo "$n successful jobs"; [ "$n" -gt 0 ]
+      - name: diagnostics
+        if: failure()
+        run: cd /tmp/empty && docker compose logs --tail 200 || true
+
   install:
     runs-on: ubuntu-latest
     steps:

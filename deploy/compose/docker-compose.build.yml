@@ -1,0 +1,8 @@
+# The image built from this checkout instead of the published one:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  shevek:
+    image: shevek-all-in-one:local
+    build:
+      context: ../..
+      target: all-in-one

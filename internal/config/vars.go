@@ -59,6 +59,7 @@ var Vars = []Var{
 
 	{"SHEVEK_ADMIN_PASSWORD", "", "Images: the superuser is created before the server starts, its password reset to this on every start.", "Images and commands"},
 	{"SHEVEK_ADMIN_USER", "admin", "Images: that superuser's name.", "Images and commands"},
+	{"SHEVEK_IMAGE_TAG", "main", "Compose: the tag of the all-in-one image.", "Images and commands"},
 	{"SHEVEK_DB_PASSWORD", "", "Compose: the bundled PostgreSQL's password.", "Images and commands"},
 	{"SHEVEK_DEMO_REPO", "", "Images: where seed-demo creates its playbook repository.", "Images and commands"},
 	{"SHEVEK_BACKUP_PASSPHRASE", "", "`shevek backup` and `restore`: the key escrow's passphrase (or --passphrase-file).", "Images and commands"},

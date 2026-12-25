@@ -1,9 +1,7 @@
 # Small install / local testing: PostgreSQL + Shevek (all-in-one image,
 # jobs run inside the Shevek container with ansible-runner).
-#
-#   SHEVEK_SECRET_KEY=<random> SHEVEK_DB_PASSWORD=<random> \
-#   SHEVEK_ADMIN_PASSWORD=<password> docker compose up -d --build
-#   open http://localhost:8052 (user admin)
+# docs/install.md, "Docker Compose": the .env file it reads, and how to start.
+# To build the image from a checkout, add docker-compose.build.yml.
 #
 # Set your own secret key and database password on the first start: jobs run
 # inside the Shevek container and can reach the database. The database
@@ -30,9 +28,7 @@ services:
       retries: 10
 
   shevek:
-    build:
-      context: ../..
-      target: all-in-one
+    image: ghcr.io/dhc-ch/shevek-all-in-one:${SHEVEK_IMAGE_TAG:-main}
     depends_on:
       postgres:
         condition: service_healthy

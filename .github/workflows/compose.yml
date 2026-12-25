@@ -45,7 +45,7 @@ jobs:
           SHEVEK_SECRET_KEY: ci-compose-secret-key
           SHEVEK_DB_PASSWORD: cicompose
           SHEVEK_ADMIN_PASSWORD: ci-compose-admin
-        run: docker compose up -d --build --wait
+        run: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait
       - name: jobs as job users
         run: |
           # The container can be healthy a moment before the server logs it.

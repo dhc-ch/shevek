@@ -3,7 +3,7 @@
 1. **Back up** (`shevek backup`, see [Backup and restore](backup.md#backup-and-restore)). Migrations only go forward:
    to go back to a previous version, restore the backup taken before the upgrade.
 2. **Upgrade**:
-   - Compose: `git pull` (or a new image tag), then `docker compose up -d --build`. The new
+   - Compose: `docker compose pull` (or a new `SHEVEK_IMAGE_TAG`), then `docker compose up -d`. The new
      container applies the migrations as it starts.
    - Helm: `helm upgrade shevek oci://ghcr.io/dhc-ch/charts/shevek --version <new>
      --reuse-values` (or `deploy/helm/shevek` with the new image tag). A Job applies the

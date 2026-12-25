@@ -10,6 +10,8 @@
 - [Secrets](secrets.md): the master key, secret stores, and secrets in job output
 - [Settings](settings.md): the settings pages
 - [Configuration reference](configuration.md): every environment variable and setting
+- [Job isolation](job-isolation.md): what separates the jobs of one container
+- [Instances and capacity](instances.md)
 - [Observe](observe.md): metrics, traces and logs
 
 ## Use its features
@@ -21,6 +23,8 @@
 - [Rulebooks and EDA's API](rulebooks.md): coming from Event-Driven Ansible
 - [Collection hub](collection-hub.md): a private Galaxy
 - [GitOps](gitops.md): objects declared in a git repository
+- [Signed projects](projects.md)
+- [API and commands](api.md)
 - [Launch policies](launch-policies.md): what may be launched, when and by whom
 - [Notifications](notifications.md)
 - [Changes, drift and reports](reports.md)
@@ -35,6 +39,7 @@
 ## Work on it
 
 - [Architecture](architecture.md)
+- [Development](development.md): run from source, tests and CI
 - [Roadmap](ROADMAP.md) and [history](history/README.md)
 - [Translations](translations.md)
 - [Security scanning](security-scanning.md)

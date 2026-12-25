@@ -28,13 +28,20 @@ created. Each start creates `Default` again when no organization is left. An
 
 ## Docker Compose
 
-For one machine: PostgreSQL and Shevek ([deploy/compose](../deploy/compose/docker-compose.yml)).
+For one machine: PostgreSQL and Shevek ([docker-compose.yml](../deploy/compose/docker-compose.yml)).
+In an empty directory:
 
 ```sh
-cd deploy/compose
+curl -fsSLO https://raw.githubusercontent.com/dhc-ch/shevek/main/deploy/compose/docker-compose.yml
 [ -f .env ] || printf 'SHEVEK_SECRET_KEY=%s\nSHEVEK_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > .env
-SHEVEK_ADMIN_PASSWORD='a strong password' docker compose up -d --build
+SHEVEK_ADMIN_PASSWORD='a strong password' docker compose up -d --wait
 ```
+
+`SHEVEK_ADMIN_PASSWORD` creates the `admin` user, and resets its password at each start while it is
+set. `SHEVEK_IMAGE_TAG` picks a [build](https://github.com/dhc-ch/shevek/pkgs/container/shevek-all-in-one)
+other than the latest of `main`. The image has ansible-core only: a project's `requirements.yml`
+installs the collections it needs. To build the image from a checkout instead, in `deploy/compose`:
+`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
 
 Then open `http://localhost:8052` and sign in as `admin`. Set `SHEVEK_BASE_URL` to the URL
 users reach it at (behind a TLS proxy: `https://shevek.example.com`). Keep `.env`, which
@@ -48,7 +55,7 @@ projects; then start as above.
 
 Jobs run inside the Shevek container
 (runtime `none`), each as a job user of its own; the log says "jobs run as job users" at
-start. See "Job isolation" in the [README](../README.md#job-isolation-and-the-none-runtime).
+start. See [Job isolation](job-isolation.md).
 
 ## Kubernetes with Helm
 
@@ -99,8 +106,8 @@ the admin password and, with the bundled PostgreSQL, its password, in the secret
 - a login to Vault with the pod's Kubernetes token: `--set serviceAccount.mountToken=true`,
   which playbooks can read too when they run on the replicas.
   Playbooks that run on the replicas (runtime `none`) run as the server's user there:
-  the chart's `emptyDir` is writable by others, so job users are refused (README, "Job
-  isolation").
+  the chart's `emptyDir` is writable by others, so job users are refused
+  ([Job isolation](job-isolation.md)).
 
 The pods run as their image's user, with no privileges, no capabilities, the `RuntimeDefault`
 seccomp profile and a read-only root file system, with `emptyDir` volumes where they write
