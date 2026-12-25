@@ -345,7 +345,7 @@ export function TemplateForm({ kind, tpl }: { kind: Kind; tpl?: Template }) {
             <Askable label={tr('Tags')} ask={ask('tags')} onAsk={(o) => setAsk('tags', o)} help={tr('Comma separated; only tasks with these tags run.')}>
               <input className="input mono" value={v.job_tags} onChange={(e) => set('job_tags', e.target.value)} />
             </Askable>
-            <Askable label={tr('Skip tags')} ask={ask('skip_tags')} onAsk={(o) => setAsk('skip_tags', o)}>
+            <Askable label={tr('Skip tags')} ask={ask('skip_tags')} onAsk={(o) => setAsk('skip_tags', o)} help={tr('Comma separated; tasks with these tags don’t run.')}>
               <input className="input mono" value={v.skip_tags} onChange={(e) => set('skip_tags', e.target.value)} />
             </Askable>
             <Askable label={tr('Start at task')} ask={ask('start_at_task')} onAsk={(o) => setAsk('start_at_task', o)} help={tr('Name of the task to start from (--start-at-task); empty runs the whole playbook.')} error={errors.start_at_task}>
@@ -359,10 +359,10 @@ export function TemplateForm({ kind, tpl }: { kind: Kind; tpl?: Template }) {
                 {tr('Options')}
               </span>
               <div className="row wrap" style={{ gap: 18 }}>
-                <Check label={tr('Privilege escalation (become)')} checked={v.become_enabled} onChange={(x) => set('become_enabled', x)} />
-                <Check label={tr('Allow concurrent runs')} checked={v.allow_simultaneous} onChange={(x) => set('allow_simultaneous', x)} />
-                <Check label={tr('Use fact cache')} checked={v.use_fact_cache} onChange={(x) => set('use_fact_cache', x)} />
-                <Check label={tr('Force handlers')} checked={v.force_handlers} onChange={(x) => set('force_handlers', x)} />
+                <Check label={tr('Privilege escalation (become)')} checked={v.become_enabled} onChange={(x) => set('become_enabled', x)} help={tr('Run the tasks as another user, root unless the variables name one.')} />
+                <Check label={tr('Allow concurrent runs')} checked={v.allow_simultaneous} onChange={(x) => set('allow_simultaneous', x)} help={tr('Off: a launch waits for the previous run to end.')} />
+                <Check label={tr('Use fact cache')} checked={v.use_fact_cache} onChange={(x) => set('use_fact_cache', x)} help={tr('Keep the facts that a run gathers, and give them to the next runs.')} />
+                <Check label={tr('Force handlers')} checked={v.force_handlers} onChange={(x) => set('force_handlers', x)} help={tr('Run the notified handlers even when a task fails.')} />
               </div>
             </div>
           </div>
@@ -380,7 +380,7 @@ export function TemplateForm({ kind, tpl }: { kind: Kind; tpl?: Template }) {
           <VarsEditor label={tr('Extra variables')} value={v.extra_vars} onChange={(x) => set('extra_vars', x)} error={errors.extra_vars} rows={8} help={tr('Highest precedence: override inventory and role variables. YAML or JSON.')} />
           {kind === 'workflow' && kind && (
             <div className="field full">
-              <Check label={tr('Allow concurrent runs')} checked={v.allow_simultaneous} onChange={(x) => set('allow_simultaneous', x)} />
+              <Check label={tr('Allow concurrent runs')} checked={v.allow_simultaneous} onChange={(x) => set('allow_simultaneous', x)} help={tr('Off: a launch waits for the previous run to end.')} />
             </div>
           )}
         </div>

@@ -48,8 +48,12 @@ CI runs in tiers:
 
 ## The user guide
 
-[docs/guide](guide/README.md) has one page per task. Two checks keep it true:
+[docs/guide](guide/README.md) has one page per task. The UI's help is
+built from the same files, and `ui/src/lib/help.ts` says which one each page of the UI opens. Three
+checks keep it true:
 
 - `ui/src/guide.test.ts` fails when the guide names, in bold, a label that the UI doesn't have.
+- `ui/src/lib/help.test.ts` fails when a page of the UI has no help, or opens a page or a section that
+  the guide doesn't have.
 - `ui/scripts/guide-walk.mjs` follows the guide's steps in a browser and takes its pictures again. Run
   it when you change a page that the guide describes. The top of the file has the commands.

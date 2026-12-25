@@ -42,6 +42,20 @@ A survey asks for values at launch, checks them, and gives them to the playbook 
 **Preview** shows the questions as people see them. To show a question only after a certain answer,
 and for computed values, see [Survey additions](../surveys.md).
 
+## Take the choices from another system
+
+A choice source lists choices from outside Shevek, such as the VLANs of a NetBox or the applications of a
+CMDB.
+
+1. In **Choice sources**, select **New source**. Enter a name and choose the organization.
+1. Choose where the list comes from: a URL that returns JSON, or a job template that publishes it.
+1. For a URL, choose the **Credential** that signs in to it.
+1. Set the expressions that make each choice: **Items**, **Value** and **Label**.
+1. Test the source, then select **Create source**.
+1. In a survey question that has a list of choices, choose the source.
+
+See [Choice sources](../surveys.md#choice-sources).
+
 ## Change a template safely
 
 The **History** tab keeps every version, who made it, and the runs before and after it. To go back,

@@ -433,8 +433,8 @@ export function AdHocDialog({ inventory, limit, onClose }: { inventory: Pick<Inv
           <TextInput label={tr('Forks')} type="number" value={v.forks} onChange={(x) => f.set('forks', Number(x))} help={tr('0 uses the default.')} />
         </div>
         <div className="row wrap" style={{ gap: 20 }}>
-          <Check label={tr('Privilege escalation (become)')} checked={v.become_enabled} onChange={(x) => f.set('become_enabled', x)} />
-          <Check label={tr('Check mode')} checked={v.check} onChange={(x) => f.set('check', x)} />
+          <Check label={tr('Privilege escalation (become)')} checked={v.become_enabled} onChange={(x) => f.set('become_enabled', x)} help={tr('Run the tasks as another user, root unless the variables name one.')} />
+          <Check label={tr('Check mode')} checked={v.check} onChange={(x) => f.set('check', x)} help={tr('Predict the changes without making them.')} />
           <Check label={tr('Show diffs')} checked={v.diff_mode} onChange={(x) => f.set('diff_mode', x)} />
         </div>
         <VarsEditor label={tr('Extra variables')} rows={3} value={v.extra_vars} onChange={(x) => f.set('extra_vars', x)} error={f.errors.extra_vars} />

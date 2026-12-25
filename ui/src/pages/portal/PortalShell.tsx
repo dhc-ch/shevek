@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { usePortal } from '../../api/hooks'
 import { useSession } from '../../app/context'
+import { HelpButton, HelpProvider } from '../../app/Help'
 import { LanguageAndTheme } from '../../app/Shell'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { Icon, type IconName } from '../../components/icons'
@@ -30,6 +31,14 @@ function Account() {
 }
 
 export function PortalShell() {
+  return (
+    <HelpProvider>
+      <PortalFrame />
+    </HelpProvider>
+  )
+}
+
+function PortalFrame() {
   const portal = usePortal()
   const loc = useLocation()
   const brand = portal.data?.brand
@@ -69,6 +78,7 @@ export function PortalShell() {
                 {tr('Admin view')}
               </Link>
             )}
+            <HelpButton className="portal-help" />
             <Account />
           </div>
         </div>

@@ -19,6 +19,7 @@ on:
       - '!.gitignore'
       - '!LICENSE'
       - 'docs/configuration.md'
+      - 'docs/guide/**'
   pull_request:
 
 # The GITHUB_TOKEN reads the repository, nothing more, unless a job asks.

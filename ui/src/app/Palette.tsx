@@ -45,7 +45,7 @@ function highlight(text: string, q: string): ReactNode {
   )
 }
 
-export function Palette({ onClose, onAbout, onShortcuts }: { onClose: () => void; onAbout?: () => void; onShortcuts?: () => void }) {
+export function Palette({ onClose, onAbout, onShortcuts, onHelp }: { onClose: () => void; onAbout?: () => void; onShortcuts?: () => void; onHelp?: () => void }) {
   const [q, setQ] = useState('')
   const [hi, setHi] = useState(0)
   const [scope, setScope] = useState<Scope>('all')
@@ -120,6 +120,7 @@ export function Palette({ onClose, onAbout, onShortcuts }: { onClose: () => void
         .map(([title, path]): Item => ({ key: 'c' + path, group: tr('Commands'), glyph: '›', tone: 'act' as const, title, run: () => go(path, title, '›') }))
         .concat(
           [
+            [tr('Help'), onHelp, undefined],
             [tr('Keyboard shortcuts'), onShortcuts, '?'],
             [tr('About Shevek'), onAbout, undefined],
           ]

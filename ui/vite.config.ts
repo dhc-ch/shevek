@@ -15,6 +15,8 @@ export default defineConfig({
     assetsInlineLimit: (file) => (/\.(woff2?|ttf)$/.test(file) ? false : undefined),
   },
   server: {
+    // docs/guide, for the help.
+    fs: { allow: ['..'] },
     // Let OPTIONS requests reach the API (Vite answers them itself when CORS is on).
     cors: false,
     proxy: {

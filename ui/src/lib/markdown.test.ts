@@ -105,3 +105,12 @@ describe('anchors', () => {
     expect(slug(plainText(inlines('Using `acme.net` (v2)!')))).toBe('using-acmenet-v2')
   })
 })
+
+describe('text that ships with the UI', () => {
+  it('keeps relative links and images', () => {
+    expect(parseMarkdown('See [this](launch.md#limit).\n\n![A form](images/launch.png)', true)).toEqual([
+      { t: 'para', children: [{ t: 'text', text: 'See ' }, { t: 'link', href: 'launch.md#limit', children: [{ t: 'text', text: 'this' }] }, { t: 'text', text: '.' }] },
+      { t: 'para', children: [{ t: 'image', src: 'images/launch.png', alt: 'A form' }] },
+    ])
+  })
+})

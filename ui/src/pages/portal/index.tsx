@@ -1,6 +1,7 @@
 // Routes of the self-service portal, outside the admin shell.
 import { Suspense } from 'react'
 import { Route } from 'react-router'
+import { HelpPage } from '../../app/Help'
 import { lazyModule } from '../../lib/lazy'
 
 const m_shell = lazyModule(() => import('./PortalShell'))
@@ -35,6 +36,7 @@ export function portalRoutes() {
       <Route path="deployments/:id" element={<Deployments />} />
       <Route path="approvals" element={<Approvals />} />
       <Route path="approvals/:id" element={<Approvals />} />
+      <Route path="help/:page?" element={<HelpPage />} />
       <Route path="*" element={<PortalNotFound />} />
     </Route>
   )

@@ -29,6 +29,19 @@ In a list, these keys work:
 
 To see every shortcut, select your avatar, then **Keyboard shortcuts**.
 
+## Help
+
+Select **Help** to open the page of this guide about what you see. It stays open beside your work while
+you follow the steps. In the help:
+
+- To go back to the page you are on, select **This page**.
+- To search the guide, select **All topics**.
+- To read a page full size, select **Open full size**.
+
+The help is part of the server: it matches your version, and works without internet access.
+
+![The help beside the Templates page](images/help.png)
+
 ## Filters
 
 A list's filter takes words, which search names, and `key:value` pairs. For example, in

@@ -3,6 +3,7 @@ import type { SVGProps } from 'react'
 
 const paths: Record<string, string> = {
   search: 'M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM10.5 10.5 14 14',
+  question: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM6.2 6.3a1.8 1.8 0 1 1 2.6 1.8c-.6.3-.8.6-.8 1.2M8 11.3h.01',
   chevron: 'M4 6l4 4 4-4',
   chevronRight: 'M6 4l4 4-4 4',
   play: 'M4.5 3v10l8-5z',

@@ -8,6 +8,12 @@ export function typing(e: KeyboardEvent): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable
 }
 
+/** Whether the key acts on what has the focus: Enter follows a link and presses a button. */
+export function pressing(e: KeyboardEvent): boolean {
+  const t = e.target as HTMLElement | null
+  return (e.key === 'Enter' || e.key === ' ') && !!t?.closest?.('a[href], button, summary, [role=button]')
+}
+
 /**
  * Binds keys while the component is mounted. Keys are like "j", "shift+x",
  * "mod+k" (Cmd on macOS, Ctrl elsewhere), "escape". Single keys are ignored
@@ -28,6 +34,7 @@ export function useHotkeys(bindings: Record<string, (e: KeyboardEvent) => void>,
       const fn = ref.current[combo]
       if (!fn) return
       if (!combo.startsWith('mod+') && combo !== 'escape' && typing(e)) return
+      if (!combo.startsWith('mod+') && pressing(e)) return
       if (document.querySelector('.overlay') && combo !== 'escape' && !combo.startsWith('mod+')) return
       e.preventDefault()
       fn(e)

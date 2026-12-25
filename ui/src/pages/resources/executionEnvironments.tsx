@@ -146,7 +146,7 @@ export function ExecutionEnvironmentList() {
           order={ls.order}
           onOrder={ls.setOrder}
           onOpen={(e) => setEdit({ ee: e })}
-          empty={<Empty title={ls.q ? tr('No environment matches') : tr('No execution environments')} />}
+          empty={<Empty title={ls.q ? tr('No environment matches') : tr('No execution environments')}>{!ls.q && tr('An execution environment is the container image that jobs run in.')}</Empty>}
           footer={
             <div className="table-foot">
               <span>{list.data ? tr('{count}', { count: plural(list.data.count, 'environment', 'environments') }) : ''}</span>

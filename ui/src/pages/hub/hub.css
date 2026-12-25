@@ -23,23 +23,6 @@ pre.code.hub-url { white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 
 .hub-current td { background: var(--lime-wash); }
 
-/* README */
-.md { line-height: 1.6; overflow-wrap: anywhere; min-width: 0; }
-.md > :first-child { margin-top: 0; }
-.md > :last-child { margin-bottom: 0; }
-.md h2, .md h3, .md h4, .md h5, .md h6 { margin: 1.3em 0 0.5em; line-height: 1.3; }
-.md h2 { font-size: 20px; }
-.md h3 { font-size: 16px; }
-.md h4, .md h5, .md h6 { font-size: 14px; }
-.md p, .md ul, .md ol, .md blockquote, .md pre, .md .table-wrap { margin: 0 0 0.9em; }
-.md ul, .md ol { padding-left: 22px; }
-.md li + li { margin-top: 2px; }
-.md code { font-family: var(--mono); font-size: 12px; background: var(--surface-3); border: 1px solid var(--line-soft); border-radius: 3px; padding: 0 4px; }
-.md pre code { border: none; padding: 0; background: none; }
-.md blockquote { border-left: 3px solid var(--line-strong); padding: 2px 0 2px 12px; color: var(--ink-3); }
-.md hr { border: none; border-top: 1px solid var(--line); margin: 1.2em 0; }
-.md table.data th, .md table.data td { padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: normal; }
-
 /* Module and plugin docs */
 .hub-docs-state { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .hub-docs { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }

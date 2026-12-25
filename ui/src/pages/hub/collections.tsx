@@ -27,7 +27,8 @@ import {
 import { asIs, tr, trn } from '../../lib/i18n'
 import type { KeyTable } from '../../lib/query'
 import { CopyButton, ListPage, useDelete } from '../admin/common'
-import { DocView, Markdown, type DocContext } from './render'
+import { Markdown } from '../../components/markdown'
+import { DocView, type DocContext } from './render'
 
 export type Version = Any & { id: number; version: string }
 type Coll = Any & { id: number }

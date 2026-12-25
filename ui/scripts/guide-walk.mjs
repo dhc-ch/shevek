@@ -129,6 +129,15 @@ const steps = {
     await g.see('Needs attention')
     await g.shot('now')
   },
+  help: async (g) => {
+    await g.open('/templates')
+    await g.press('Help')
+    await g.see('Create a job template')
+    await g.shot('help')
+    await g.press('All topics')
+    await g.press('This page')
+    await g.see('Create a job template')
+  },
   launch: async (g) => {
     await g.open('/templates/job/' + (await id('job_templates/?name__contains=rolling')))
     await g.press('Launch')

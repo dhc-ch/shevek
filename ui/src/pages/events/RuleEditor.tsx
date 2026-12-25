@@ -575,7 +575,7 @@ export function RuleEditor({ rule }: { rule?: Any }) {
               />
             )}
           </div>
-          {launch && <Check label={tr('Hold back a launch on a host that a running job uses')} checked={d.host_lock} onChange={(v) => set('host_lock', v)} />}
+          {launch && <Check label={tr('Hold back a launch on a host that a running job uses')} checked={d.host_lock} onChange={(v) => set('host_lock', v)} help={tr('It launches once no running job targets the same hosts.')} />}
           <Check label={tr('Enabled')} checked={d.enabled} onChange={(v) => set('enabled', v)} help={tr('A disabled rule reads nothing. Saving an enabled rule checks that its owner, you, may run its action.')} />
         </section>
 

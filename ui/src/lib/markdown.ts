@@ -1,12 +1,13 @@
-// A collection's README: CommonMark's common blocks and inlines, parsed into
-// a tree the page renders as React elements. No HTML is passed through:
-// the README is the uploader's text.
+// A collection's README, or a page of the user guide: CommonMark's common
+// blocks and inlines, parsed into a tree the page renders as React elements.
+// No HTML is passed through: a README is the uploader's text.
 
 export type Inline =
   | { t: 'text'; text: string }
   | { t: 'code'; text: string }
   | { t: 'em' | 'strong' | 'del'; children: Inline[] }
   | { t: 'link'; href: string; children: Inline[] }
+  | { t: 'image'; src: string; alt: string }
   | { t: 'br' }
 
 export type Block =
@@ -34,11 +35,12 @@ const tableSep = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/
 
 const blank = (l: string) => l.trim() === ''
 
-export function parseMarkdown(src: string): Block[] {
-  return blocks(src.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n'))
+/** `own` is for text that ships with the UI: it keeps relative links and images. */
+export function parseMarkdown(src: string, own = false): Block[] {
+  return blocks(src.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n'), own)
 }
 
-function blocks(lines: string[]): Block[] {
+function blocks(lines: string[], own: boolean): Block[] {
   const out: Block[] = []
   let i = 0
   while (i < lines.length) {
@@ -58,7 +60,7 @@ function blocks(lines: string[]): Block[] {
       continue
     }
     if ((m = line.match(heading))) {
-      out.push({ t: 'heading', level: m[1].length, children: inlines(m[2] ?? '') })
+      out.push({ t: 'heading', level: m[1].length, children: inlines(m[2] ?? '', own) })
       i++
       continue
     }
@@ -76,7 +78,7 @@ function blocks(lines: string[]): Block[] {
     if (/^ {0,3}>/.test(line)) {
       const body: string[] = []
       while (i < lines.length && /^ {0,3}>/.test(lines[i])) body.push(lines[i++].replace(/^ {0,3}> ?/, ''))
-      out.push({ t: 'quote', children: blocks(body) })
+      out.push({ t: 'quote', children: blocks(body, own) })
       continue
     }
     if ((m = line.match(bullet))) {
@@ -105,24 +107,24 @@ function blocks(lines: string[]): Block[] {
           body.push(l.slice(Math.min(indent, l.search(/\S/))))
           i++
         }
-        items.push(blocks(body))
+        items.push(blocks(body, own))
         while (i < lines.length && blank(lines[i]) && (lines[i + 1] ?? '').match(bullet)) i++
       }
       out.push({ t: 'list', ordered, start, items })
       continue
     }
     if (line.includes('|') && tableSep.test(lines[i + 1] ?? '')) {
-      const head = cells(line)
+      const head = cells(line, own)
       i += 2
       const rows: Inline[][][] = []
-      while (i < lines.length && !blank(lines[i]) && lines[i].includes('|')) rows.push(cells(lines[i++]))
+      while (i < lines.length && !blank(lines[i]) && lines[i].includes('|')) rows.push(cells(lines[i++], own))
       out.push({ t: 'table', head, rows })
       continue
     }
     const para: string[] = []
     while (i < lines.length && !blank(lines[i]) && !fence.test(lines[i]) && !heading.test(lines[i]) && !/^ {0,3}>/.test(lines[i]) && !(para.length && bullet.test(lines[i]))) {
       if (para.length && /^ {0,3}(=+|-+)\s*$/.test(lines[i])) {
-        out.push({ t: 'heading', level: lines[i].trim()[0] === '=' ? 1 : 2, children: inlines(para.join('\n')) })
+        out.push({ t: 'heading', level: lines[i].trim()[0] === '=' ? 1 : 2, children: inlines(para.join('\n'), own) })
         para.length = 0
         i++
         break
@@ -130,21 +132,21 @@ function blocks(lines: string[]): Block[] {
       if (rule.test(lines[i]) && !para.length) break
       para.push(lines[i++])
     }
-    if (para.length) out.push({ t: 'para', children: inlines(para.join('\n')) })
+    if (para.length) out.push({ t: 'para', children: inlines(para.join('\n'), own) })
   }
   return out
 }
 
-function cells(line: string): Inline[][] {
+function cells(line: string, own: boolean): Inline[][] {
   let s = line.trim()
   if (s.startsWith('|')) s = s.slice(1)
   if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1)
-  return s.split(/(?<!\\)\|/).map((c) => inlines(c.trim().replace(/\\\|/g, '|')))
+  return s.split(/(?<!\\)\|/).map((c) => inlines(c.trim().replace(/\\\|/g, '|'), own))
 }
 
 /** Text with backslash escapes, code spans, emphasis, links and line
  * breaks. Images become links to their source, named by their text. */
-export function inlines(src: string): Inline[] {
+export function inlines(src: string, own = false): Inline[] {
   const out: Inline[] = []
   let text = ''
   const flush = () => {
@@ -179,10 +181,14 @@ export function inlines(src: string): Inline[] {
       const l = link(src, i + 1)
       if (l) {
         flush()
+        i = l.end
+        if (own) {
+          out.push({ t: 'image', src: l.href, alt: l.label })
+          continue
+        }
         const href = safeHref(l.href)
         const children = l.label ? inlines(l.label) : [{ t: 'text' as const, text: l.href }]
         out.push(href ? { t: 'link', href, children } : { t: 'em', children })
-        i = l.end
         continue
       }
     }
@@ -190,8 +196,8 @@ export function inlines(src: string): Inline[] {
       const l = link(src, i)
       if (l) {
         flush()
-        const href = safeHref(l.href)
-        const children = inlines(l.label)
+        const href = own ? l.href : safeHref(l.href)
+        const children = inlines(l.label, own)
         if (href) out.push({ t: 'link', href, children })
         else out.push(...children)
         i = l.end
@@ -224,7 +230,7 @@ export function inlines(src: string): Inline[] {
         while (end > 0 && (src[end - 1] === ' ' || src[end - 1] === '\\')) end = src.indexOf(d, end + 1)
         if (end > i + d.length && !(d.length === 1 && src[end + 1] === d)) {
           flush()
-          const children = inlines(src.slice(i + d.length, end))
+          const children = inlines(src.slice(i + d.length, end), own)
           out.push({ t: c === '~' ? 'del' : d.length === 2 ? 'strong' : 'em', children })
           i = end + d.length
           continue

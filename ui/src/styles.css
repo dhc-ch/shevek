@@ -800,6 +800,45 @@ a.flag:hover { text-decoration: none; filter: brightness(0.97); }
 .wf-edges { position: absolute; left: 0; top: 0; pointer-events: none; }
 
 /* ---------- responsive ---------- */
+/* Markdown: a collection's README, the help */
+.md { line-height: 1.6; overflow-wrap: anywhere; min-width: 0; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md h2, .md h3, .md h4, .md h5, .md h6 { margin: 1.3em 0 0.5em; line-height: 1.3; }
+.md h2 { font-size: 20px; }
+.md h3 { font-size: 16px; }
+.md h4, .md h5, .md h6 { font-size: 14px; }
+.md p, .md ul, .md ol, .md blockquote, .md pre, .md .table-wrap { margin: 0 0 0.9em; }
+.md ul, .md ol { padding-left: 22px; }
+.md li + li { margin-top: 2px; }
+.md code { font-family: var(--mono); font-size: 12px; background: var(--surface-3); border: 1px solid var(--line-soft); border-radius: 3px; padding: 0 4px; }
+.md pre code { border: none; padding: 0; background: none; }
+.md blockquote { border-left: 3px solid var(--line-strong); padding: 2px 0 2px 12px; color: var(--ink-3); }
+.md hr { border: none; border-top: 1px solid var(--line); margin: 1.2em 0; }
+.md table.data th, .md table.data td { padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: normal; }
+
+/* The help, beside the page it is about */
+.help-panel {
+  position: fixed; top: 52px; right: 0; bottom: 0; width: 420px; z-index: 50; display: flex; flex-direction: column;
+  background: var(--surface); border-left: 1px solid var(--line-strong); box-shadow: var(--shadow-modal);
+}
+.help-panel:focus { outline: none; }
+.help-head { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.help-body { padding: 16px; }
+.help-panel .help-body { overflow-y: auto; flex: 1; }
+.help-page { max-width: 820px; padding: 24px 24px 48px; }
+.help-page .help-body { padding: 8px 0; }
+.help-page :is(h1, h2, h3, h4) { scroll-margin-top: 64px; }
+.help-page .help-body { scroll-margin-top: 110px; }
+.help-body img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.help-body .md a { text-decoration: underline; }
+.help-search { margin-bottom: 16px; }
+.help-search input { width: 100%; }
+.help-found { list-style: none; padding: 0; margin: 0; }
+.help-found li { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+/* Makes room for the panel from 1200px; on narrower screens it covers the page. */
+.shell.with-help > .body { padding-right: clamp(0px, (100vw - 1199px) * 420, 420px); }
+
 /* Wide: the navigation is a column. Tablet (900px and below): it is a
    drawer from the menu button. Phone (600px and below): a compact top bar;
    approvals, job output, the operator catalog and launch are built for it. */
@@ -819,8 +858,11 @@ a.flag:hover { text-decoration: none; filter: brightness(0.97); }
   .page-head, .page-body { padding-left: 16px; padding-right: 16px; }
   .topbar { gap: 10px; }
   .topbar .org { display: none; }
+  .help-button .help-word { display: none; }
 }
 @media (max-width: 600px) {
+  .help-panel { top: 0; width: 100%; border-left: none; }
+  .help-page { padding: 16px 12px 48px; }
   .topbar { padding: 0 10px; gap: 8px; }
   .brand > span { display: none; }
   .jump { flex: 1 1 auto; min-width: 0; max-width: none; }

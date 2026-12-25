@@ -7,6 +7,8 @@ WORKDIR /ui
 COPY ui/package.json ui/package-lock.json ./
 RUN npm ci
 COPY ui/ ./
+# The UI's help is built from the user guide.
+COPY docs/guide /docs/guide
 RUN npm run build
 
 FROM golang:1.26 AS build

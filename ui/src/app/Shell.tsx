@@ -6,14 +6,17 @@ import { live, useLive } from '../api/live'
 import type { RecentJob } from '../api/types'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { Icon, type IconName } from '../components/icons'
+import { useHelp } from '../components/helpContext'
 import { Menu } from '../components/overlay'
 import { Avatar, BrandMark, Loading, RunBars } from '../components/ui'
 import { jobsNewestFirst, userName } from '../lib/format'
 import { useHotkeys } from '../lib/hotkeys'
+import { INDEX } from '../lib/help'
 import { useUploadLocalPrefs } from '../lib/prefs'
 import { THEMES, useTheme } from '../lib/theme'
 import { useStored } from '../lib/storage'
 import { useOrg, useSession } from './context'
+import { HelpButton, HelpProvider } from './Help'
 import { Palette } from './Palette'
 import { AboutDialog, ShortcutsDialog } from '../components/About'
 import { JUMPS } from '../lib/shortcuts'
@@ -248,6 +251,7 @@ export function LanguageAndTheme() {
 
 function Account({ onAbout, onShortcuts }: { onAbout: () => void; onShortcuts: () => void }) {
   const { me, logout } = useSession()
+  const help = useHelp()
   const name = userName(me)
   return (
     <Menu label={tr('Account: {name}', { name })} className="avatar" trigger={<Avatar name={name} />}>
@@ -256,6 +260,7 @@ function Account({ onAbout, onShortcuts }: { onAbout: () => void; onShortcuts: (
       <Link to="/portal">{tr('Self-service portal')}</Link>
       <Link to="/run">{tr('Operator view')}</Link>
       <Link to="/api/docs">{tr('API docs')}</Link>
+      <button onClick={() => help?.open({ page: INDEX })}>{tr('Help')}</button>
       <button onClick={onShortcuts}>
         {tr('Keyboard shortcuts')}
         <kbd className="keycap" style={{ marginLeft: 'auto' }}>
@@ -279,7 +284,11 @@ export function Shell() {
   const portal = usePortal()
   if (portal.isPending) return <div className="shell" aria-busy="true" />
   if (portal.data?.request_only) return <Navigate to="/portal" replace />
-  return <AdminShell />
+  return (
+    <HelpProvider>
+      <AdminShell />
+    </HelpProvider>
+  )
 }
 
 function AdminShell() {
@@ -290,6 +299,7 @@ function AdminShell() {
   useUploadLocalPrefs()
   const nav = useNavigate()
   const loc = useLocation()
+  const help = useHelp()
   useHotkeys({
     'mod+k': () => setPalette((p) => !p),
     '?': () => setAbout('shortcuts'),
@@ -330,7 +340,7 @@ function AdminShell() {
     return () => window.removeEventListener('keydown', on)
   }, [menu])
   return (
-    <div className="shell">
+    <div className={`shell ${help?.shown ? 'with-help' : ''}`}>
       <LiveRefresh />
       <LiveSwitch />
       <header className="topbar">
@@ -350,6 +360,7 @@ function AdminShell() {
         <div className="topbar-right">
           {loc.pathname === '/' && <RecentStrip />}
           <LiveCount />
+          <HelpButton className="bar-button help-button" />
           <Account onAbout={() => setAbout('about')} onShortcuts={() => setAbout('shortcuts')} />
         </div>
       </header>
@@ -363,7 +374,7 @@ function AdminShell() {
           </ErrorBoundary>
         </main>
       </div>
-      {palette && <Palette onClose={() => setPalette(false)} onAbout={() => setAbout('about')} onShortcuts={() => setAbout('shortcuts')} />}
+      {palette && <Palette onClose={() => setPalette(false)} onAbout={() => setAbout('about')} onShortcuts={() => setAbout('shortcuts')} onHelp={() => help?.open({ page: INDEX })} />}
       {about === 'about' && <AboutDialog onClose={() => setAbout(null)} />}
       {about === 'shortcuts' && <ShortcutsDialog onClose={() => setAbout(null)} />}
     </div>

@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react'
 import { createBrowserRouter, createRoutesFromElements, Link, Outlet, Route, RouterProvider, useRouteError } from 'react-router'
 import { ApiError } from './api/client'
 import { OrgProvider, SessionGate } from './app/context'
+import { HelpPage } from './app/Help'
 import { Shell } from './app/Shell'
 import { ErrorBoundary, ErrorFallback } from './components/ErrorBoundary'
 import { ConfirmProvider, ToastProvider } from './components/overlay'
@@ -80,6 +81,7 @@ const routes = createRoutesFromElements(
       {catalogRoutes()}
       {adminRoutes()}
       <Route path="api/docs" element={<Suspense fallback={<Loading />}><ApiDocs /></Suspense>} />
+      <Route path="help/:page?" element={<HelpPage />} />
       <Route path="*" element={<NotFound />} />
     </Route>
   </Route>,

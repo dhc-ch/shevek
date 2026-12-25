@@ -20,6 +20,12 @@ A collection's page has the `requirements.yml` lines to install it.
 
 An approved version is signed with the hub's key, and people can install it.
 
+## Sign collections
+
+**Signing keys** has the key that signs each approved version. The hub makes it at the first approval. To
+check signatures, install the public key that the page shows. To replace the key, select **Rotate the
+key**. See [Signing collections](../collection-hub.md#signing-collections).
+
 ## Mirror public collections
 
 1. In **Credentials**, add a credential of the type **Ansible Galaxy/Automation Hub API Token**, with

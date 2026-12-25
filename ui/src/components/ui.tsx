@@ -1,9 +1,11 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { Link, NavLink } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
 import type { RecentJob } from '../api/types'
 import { jobCell, type CellSize, type CellState } from '../lib/cells'
 import { absolute, ago, avatarColor, duration, elapsed, initials, statusKind, statusLabel, upcoming } from '../lib/format'
+import { helpFor } from '../lib/help'
 import { tr } from '../lib/i18n'
+import { useHelp } from './helpContext'
 
 type CellProps = {
   state: CellState
@@ -202,11 +204,20 @@ export function Tab({ to, children, end, n }: { to: string; children: ReactNode;
 }
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  const help = useHelp()
+  const { pathname } = useLocation()
+  // An object's list, such as /projects: its first visitors need to know what the object is for.
+  const about = (children || action) && /^\/[\w-]+$/.test(pathname) ? helpFor(pathname) : null
   return (
     <div className="empty">
       <h3>{title}</h3>
       {children && <div>{children}</div>}
       {action && <div style={{ marginTop: 12 }}>{action}</div>}
+      {help && about && (
+        <button className="btn sm ghost" style={{ marginTop: 12 }} onClick={() => help.open(about)}>
+          {tr('Read the help')}
+        </button>
+      )}
     </div>
   )
 }

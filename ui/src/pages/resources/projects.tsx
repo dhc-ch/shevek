@@ -411,7 +411,7 @@ function ProjectFormInner({ p }: { p?: Project }) {
                   {git && (
                     <>
                       <Check label={tr('Allow branch override')} checked={v.allow_override} onChange={(x) => f.set('allow_override', x)} help={tr('Templates and launches may pick another branch.')} />
-                      <Check label={tr('Discard local changes')} checked={v.scm_clean} onChange={(x) => f.set('scm_clean', x)} />
+                      <Check label={tr('Discard local changes')} checked={v.scm_clean} onChange={(x) => f.set('scm_clean', x)} help={tr('Undo changes made to the checkout before each sync.')} />
                       <Check label={tr('Fresh clone on every sync')} checked={v.scm_delete_on_update} onChange={(x) => f.set('scm_delete_on_update', x)} help={tr('Slower; use when the checkout gets into a bad state.')} />
                       <Check label={tr('Track submodules')} checked={v.scm_track_submodules} onChange={(x) => f.set('scm_track_submodules', x)} help={tr('Follow the latest commit of each submodule branch.')} />
                       <Check label={tr('Check the TLS certificate')} checked={v.scm_verify_ssl} onChange={(x) => f.set('scm_verify_ssl', x)} help={tr('Off: git accepts any certificate the server presents, such as a self-signed one.')} />
