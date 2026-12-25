@@ -171,7 +171,9 @@ func LaunchWorkflowJobTemplate(c *Ctx, wf Obj, body Obj, launchType string, ov *
 		if v, ok := accepted["labels"].([]any); ok {
 			for _, l := range v {
 				if lid, ok := api.ID(l); ok {
-					c.DB().Exec(c, "INSERT INTO unified_job_labels (unified_job_id, label_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", wfJobID, lid)
+					if _, err := c.DB().Exec(c, "INSERT INTO unified_job_labels (unified_job_id, label_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", wfJobID, lid); err != nil {
+						return err
+					}
 				}
 			}
 		}

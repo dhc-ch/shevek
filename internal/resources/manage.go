@@ -48,7 +48,9 @@ func ProvisionInstance(ctx context.Context, app *api.App, w io.Writer, hostname,
 		return &CommandFailed{Message: fmt.Sprintf("argument --node_type: invalid choice: %q (choose from 'control', 'execution', 'hop', 'hybrid')", nodeType)}
 	}
 	err := pgx.BeginFunc(ctx, app.DB, func(tx pgx.Tx) error {
-		tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", "instance_registration_"+hostname)
+		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", "instance_registration_"+hostname); err != nil {
+			return err
+		}
 		var id int64
 		err := pgx.ErrNoRows
 		if uuid != "" {
@@ -87,7 +89,9 @@ func DeprovisionInstance(ctx context.Context, app *api.App, w io.Writer, hostnam
 	}
 	var removed bool
 	err := pgx.BeginFunc(ctx, app.DB, func(tx pgx.Tx) error {
-		tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", "instance_registration_"+hostname)
+		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", "instance_registration_"+hostname); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx, "DELETE FROM instances WHERE hostname = $1", hostname)
 		if err != nil {
 			return err
@@ -132,7 +136,9 @@ func RegisterQueue(ctx context.Context, app *api.App, w io.Writer, q Queue) erro
 	var added []string
 	var missing string
 	err := pgx.BeginFunc(ctx, app.DB, func(tx pgx.Tx) error {
-		tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('cluster_policy_lock'))")
+		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('cluster_policy_lock'))"); err != nil {
+			return err
+		}
 		var id int64
 		var pct, min, forks, jobs int
 		var container bool
@@ -216,7 +222,9 @@ func UnregisterQueue(ctx context.Context, app *api.App, w io.Writer, name string
 	}
 	var removed bool
 	err := pgx.BeginFunc(ctx, app.DB, func(tx pgx.Tx) error {
-		tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", "instance_group_registration_"+name)
+		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", "instance_group_registration_"+name); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx, "DELETE FROM instance_groups WHERE name = $1", name)
 		if err != nil {
 			return err

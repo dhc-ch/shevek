@@ -447,10 +447,13 @@ func EndOtherSessions(c *api.Ctx, uid int64) error {
 }
 
 func (a *Auth) logout(c *api.Ctx, w http.ResponseWriter, r *http.Request) {
-	if ck, err := r.Cookie(SessionCookie); err == nil {
-		a.app.DB.Exec(c, "DELETE FROM sessions WHERE id = $1", hashToken(ck.Value))
-	}
 	setCookie(w, r, SessionCookie, "", true, -1)
+	if ck, err := r.Cookie(SessionCookie); err == nil {
+		if _, err := a.app.DB.Exec(c, "DELETE FROM sessions WHERE id = $1", hashToken(ck.Value)); err != nil {
+			api.WriteError(w, err)
+			return
+		}
+	}
 	if r.Method == "GET" {
 		http.Redirect(w, r, "/api/", http.StatusFound)
 		return

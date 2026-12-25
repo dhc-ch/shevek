@@ -184,7 +184,9 @@ func registerWorkflows() {
 		},
 		RevertExtra: func(c *Ctx, obj Obj, snap Obj) error {
 			id, _ := api.ID(obj["id"])
-			restoreLabels(c, id, snap)
+			if err := restoreLabels(c, id, snap); err != nil {
+				return err
+			}
 			return nil
 		},
 		CanAdd: func(c *Ctx, data Obj) error {

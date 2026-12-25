@@ -57,7 +57,9 @@ func webhookBeforeSave(c *Ctx, old, data Obj) error {
 		if old != nil && str(old["webhook_service"]) != "" {
 			data["webhook_credential"] = nil
 			if id, ok := api.ID(old["id"]); ok {
-				c.DB().Exec(c, "UPDATE unified_job_templates SET webhook_key = '' WHERE id = $1", id)
+				if _, err := c.DB().Exec(c, "UPDATE unified_job_templates SET webhook_key = '' WHERE id = $1", id); err != nil {
+					return err
+				}
 			}
 		} else if _, ok := api.ID(data["webhook_credential"]); ok {
 			return api.FieldError("webhook_credential", "Must set webhook service before setting webhook credential.")
@@ -126,7 +128,10 @@ func handleWebhookKey(c *Ctx, w http.ResponseWriter, r *http.Request, obj Obj) {
 		api.WriteError(w, err)
 		return
 	}
-	c.DB().Exec(c, "UPDATE unified_job_templates SET webhook_key = $2 WHERE id = $1", obj["id"], enc)
+	if _, err := c.DB().Exec(c, "UPDATE unified_job_templates SET webhook_key = $2 WHERE id = $1", obj["id"], enc); err != nil {
+		api.WriteError(w, err)
+		return
+	}
 	api.WriteJSON(w, 201, Obj{"webhook_key": key})
 }
 

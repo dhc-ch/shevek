@@ -92,17 +92,22 @@ func templateLabels(c *Ctx, ujt int64) []int64 {
 }
 
 // restoreLabels makes a template's labels match a snapshot.
-func restoreLabels(c *Ctx, ujt int64, snap Obj) {
+func restoreLabels(c *Ctx, ujt int64, snap Obj) error {
 	labels, ok := snap["labels"].([]any)
 	if !ok {
-		return
+		return nil
 	}
-	c.DB().Exec(c, "DELETE FROM unified_job_template_labels WHERE unified_job_template_id = $1", ujt)
+	if _, err := c.DB().Exec(c, "DELETE FROM unified_job_template_labels WHERE unified_job_template_id = $1", ujt); err != nil {
+		return err
+	}
 	for _, l := range labels {
 		if lid, ok := api.ID(l); ok {
-			c.DB().Exec(c, "INSERT INTO unified_job_template_labels (unified_job_template_id, label_id) SELECT $1, id FROM labels WHERE id = $2 ON CONFLICT DO NOTHING", ujt, lid)
+			if _, err := c.DB().Exec(c, "INSERT INTO unified_job_template_labels (unified_job_template_id, label_id) SELECT $1, id FROM labels WHERE id = $2 ON CONFLICT DO NOTHING", ujt, lid); err != nil {
+				return err
+			}
 		}
 	}
+	return nil
 }
 
 func templateCredentials(c *Ctx, ujt int64) []int64 {
@@ -350,12 +355,18 @@ func registerJobTemplates() {
 		},
 		RevertExtra: func(c *Ctx, obj Obj, snap Obj) error {
 			id, _ := api.ID(obj["id"])
-			restoreLabels(c, id, snap)
+			if err := restoreLabels(c, id, snap); err != nil {
+				return err
+			}
 			if creds, ok := snap["credentials"].([]any); ok {
-				c.DB().Exec(c, "DELETE FROM unified_job_template_credentials WHERE unified_job_template_id = $1", id)
+				if _, err := c.DB().Exec(c, "DELETE FROM unified_job_template_credentials WHERE unified_job_template_id = $1", id); err != nil {
+					return err
+				}
 				for _, cr := range creds {
 					if cid, ok := api.ID(cr); ok {
-						c.DB().Exec(c, "INSERT INTO unified_job_template_credentials (unified_job_template_id, credential_id) SELECT $1, id FROM credentials WHERE id = $2 ON CONFLICT DO NOTHING", id, cid)
+						if _, err := c.DB().Exec(c, "INSERT INTO unified_job_template_credentials (unified_job_template_id, credential_id) SELECT $1, id FROM credentials WHERE id = $2 ON CONFLICT DO NOTHING", id, cid); err != nil {
+							return err
+						}
 					}
 				}
 			}
@@ -702,8 +713,14 @@ func handleSurveySpec(c *Ctx, w http.ResponseWriter, r *http.Request, obj Obj) {
 		return
 	}
 	if r.Method == "DELETE" {
-		c.DB().Exec(c, "UPDATE unified_job_templates SET survey_spec = '{}' WHERE id = $1", id)
-		api.RecordVersion(c, res, id, "update", Obj{"survey_spec": "deleted"})
+		if _, err := c.DB().Exec(c, "UPDATE unified_job_templates SET survey_spec = '{}' WHERE id = $1", id); err != nil {
+			api.WriteError(w, err)
+			return
+		}
+		if err := api.RecordVersion(c, res, id, "update", Obj{"survey_spec": "deleted"}); err != nil {
+			api.WriteError(w, err)
+			return
+		}
 		w.WriteHeader(200) // AWX answers 200 with no body; the collection checks it
 		return
 	}
@@ -725,6 +742,9 @@ func handleSurveySpec(c *Ctx, w http.ResponseWriter, r *http.Request, obj Obj) {
 		api.WriteError(w, err)
 		return
 	}
-	api.RecordVersion(c, res, id, "update", Obj{"survey_spec": "updated"})
+	if err := api.RecordVersion(c, res, id, "update", Obj{"survey_spec": "updated"}); err != nil {
+		api.WriteError(w, err)
+		return
+	}
 	api.WriteJSON(w, 200, redactSurvey(newSpec))
 }

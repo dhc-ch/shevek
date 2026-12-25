@@ -587,7 +587,10 @@ func registerInfrastructure() {
 			return
 		}
 		tok := agent.NewToken()
-		c.DB().Exec(c, "UPDATE instances SET agent_token_hash = $2, node_state = 'installed', modified = now() WHERE id = $1", obj["id"], agent.HashToken(tok))
+		if _, err := c.DB().Exec(c, "UPDATE instances SET agent_token_hash = $2, node_state = 'installed', modified = now() WHERE id = $1", obj["id"], agent.HashToken(tok)); err != nil {
+			api.WriteError(w, err)
+			return
+		}
 		api.WriteJSON(w, 201, Obj{"token": tok, "url": c.App.Cfg.BaseURL,
 			"command": fmt.Sprintf("shevek agent --url %s --token %s --runtime podman", c.App.Cfg.BaseURL, tok)})
 	}})

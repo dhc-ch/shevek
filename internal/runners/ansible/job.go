@@ -243,12 +243,18 @@ func runJob(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 		return jobs.Result{Status: "error", Explanation: err.Error()}
 	}
 	if len(inj.Passwords) > 0 {
-		run.WriteJSON("env/passwords", inj.Passwords)
+		if err := run.WriteJSON("env/passwords", inj.Passwords); err != nil {
+			return jobs.Result{Status: "error", Explanation: err.Error()}
+		}
 	}
 	if inj.SSHKey != "" {
-		run.WriteFile("env/ssh_key", []byte(inj.SSHKey), 0o600)
+		if err := run.WriteFile("env/ssh_key", []byte(inj.SSHKey), 0o600); err != nil {
+			return jobs.Result{Status: "error", Explanation: err.Error()}
+		}
 	}
-	run.WriteJSON("env/settings", runnerSettings(ctx, app))
+	if err := run.WriteJSON("env/settings", runnerSettings(ctx, app)); err != nil {
+		return jobs.Result{Status: "error", Explanation: err.Error()}
+	}
 	run.Kwargs = map[string]any{"ident": fmt.Sprint(id), "playbook": playbook}
 	if err := setImage(ctx, app, run, row); err != nil {
 		return fail(err.Error())

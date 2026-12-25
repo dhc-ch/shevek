@@ -990,9 +990,13 @@ func (r *reconciler) relations(d *Document, res *api.Resource, obj Obj) ([]strin
 			rows.Close()
 			if !reflect.DeepEqual(cur, igs) && !(len(cur) == 0 && len(igs) == 0) {
 				changed = append(changed, "instance_groups")
-				r.c.DB().Exec(r.c, "DELETE FROM instance_group_links WHERE content_type = $1 AND object_id = $2", ct, oid)
+				if _, err := r.c.DB().Exec(r.c, "DELETE FROM instance_group_links WHERE content_type = $1 AND object_id = $2", ct, oid); err != nil {
+					return nil, err
+				}
 				for i, g := range igs {
-					r.c.DB().Exec(r.c, "INSERT INTO instance_group_links (content_type, object_id, instance_group_id, position) VALUES ($1, $2, $3, $4)", ct, oid, g, i)
+					if _, err := r.c.DB().Exec(r.c, "INSERT INTO instance_group_links (content_type, object_id, instance_group_id, position) VALUES ($1, $2, $3, $4)", ct, oid, g, i); err != nil {
+						return nil, err
+					}
 				}
 			}
 		}
@@ -1254,7 +1258,9 @@ func (r *reconciler) workflowNodes(wf int64, nodes []Node) (bool, error) {
 		return false, err
 	}
 	if len(oldApprovals) > 0 {
-		r.c.DB().Exec(r.c, "DELETE FROM unified_job_templates WHERE id = ANY($1) AND type = 'workflow_approval_template'", oldApprovals)
+		if _, err := r.c.DB().Exec(r.c, "DELETE FROM unified_job_templates WHERE id = ANY($1) AND type = 'workflow_approval_template'", oldApprovals); err != nil {
+			return false, err
+		}
 	}
 	nodeRes := api.Lookup("workflow_job_template_nodes")
 	newIDs := map[string]int64{}
@@ -1332,8 +1338,10 @@ func (r *reconciler) teamMembers(team int64, members []string) (bool, error) {
 	}
 	for uid := range cur {
 		if !want[uid] {
-			r.c.DB().Exec(r.c, `DELETE FROM role_assignments WHERE content_type = 'team' AND object_id = $1 AND user_id = $2
-				AND role_definition_id = (SELECT id FROM role_definitions WHERE name = 'Team Member')`, team, uid)
+			if _, err := r.c.DB().Exec(r.c, `DELETE FROM role_assignments WHERE content_type = 'team' AND object_id = $1 AND user_id = $2
+				AND role_definition_id = (SELECT id FROM role_definitions WHERE name = 'Team Member')`, team, uid); err != nil {
+				return false, err
+			}
 		}
 	}
 	for uid := range want {

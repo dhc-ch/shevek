@@ -223,7 +223,9 @@ func registerProjects() {
 					if str(obj["local_path"]) == "" {
 						id, _ := api.ID(obj["id"])
 						obj["local_path"] = ProjectLocalPath(id, str(obj["name"]))
-						c.DB().Exec(c, "UPDATE unified_job_templates SET local_path = $2 WHERE id = $1", id, obj["local_path"])
+						if _, err := c.DB().Exec(c, "UPDATE unified_job_templates SET local_path = $2 WHERE id = $1", id, obj["local_path"]); err != nil {
+							return err
+						}
 					}
 					_, err := LaunchProjectUpdate(c, obj, "manual", "check", "")
 					return err

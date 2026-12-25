@@ -835,14 +835,18 @@ func LaunchJobTemplate(c *Ctx, jt Obj, body Obj, launchType string, ov *LaunchOv
 		if v, ok := accepted["labels"].([]any); ok {
 			for _, l := range v {
 				if lid, ok := api.ID(l); ok {
-					c.DB().Exec(c, "INSERT INTO unified_job_labels (unified_job_id, label_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", jobID, lid)
+					if _, err := c.DB().Exec(c, "INSERT INTO unified_job_labels (unified_job_id, label_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", jobID, lid); err != nil {
+						return 0, err
+					}
 				}
 			}
 		}
 		if v, ok := accepted["instance_groups"].([]any); ok {
 			for i, g := range v {
 				if gid, ok := api.ID(g); ok {
-					c.DB().Exec(c, "INSERT INTO instance_group_links (content_type, object_id, instance_group_id, position) VALUES ('unifiedjob', $1, $2, $3) ON CONFLICT DO NOTHING", jobID, gid, i)
+					if _, err := c.DB().Exec(c, "INSERT INTO instance_group_links (content_type, object_id, instance_group_id, position) VALUES ('unifiedjob', $1, $2, $3) ON CONFLICT DO NOTHING", jobID, gid, i); err != nil {
+						return 0, err
+					}
 				}
 			}
 		}

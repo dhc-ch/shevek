@@ -753,7 +753,9 @@ func continueLoop(c *Ctx, m *jobs.Manager, wf jobs.Row, d *dag, n *wfNode) (bool
 		if _, err := c.DB().Exec(c, "INSERT INTO workflow_job_node_iterations (node_id, idx, job_id) VALUES ($1, $2, $3)", n.id, idx, jobID); err != nil {
 			return started, err
 		}
-		c.DB().Exec(c, "UPDATE unified_jobs SET name = left(name || ' (' || $2 || ')', 512) WHERE id = $1", jobID, itemLabel(item, idx))
+		if _, err := c.DB().Exec(c, "UPDATE unified_jobs SET name = left(name || ' (' || $2 || ')', 512) WHERE id = $1", jobID, itemLabel(item, idx)); err != nil {
+			return started, err
+		}
 		n.iters = append(n.iters, wfIter{job: jobID, status: "pending"})
 		running++
 		started = true
