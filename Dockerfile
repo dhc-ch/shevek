@@ -30,6 +30,11 @@ RUN pkg=github.com/dhc-ch/shevek/internal/version \
 RUN scripts/go-licenses.sh save /out/doc/go \
 	&& cp LICENSE NOTICE /out/doc/ && cp ui/dist/third-party-licenses.txt /out/doc/ui.txt
 
+# What release.yml puts in a release's archives.
+FROM scratch AS binaries
+COPY --from=build /out/shevek /shevek
+COPY --from=build /out/doc /licenses
+
 FROM ghcr.io/astral-sh/uv:0.13.5 AS uv
 
 # All-in-one: the control plane runs jobs itself with ansible-runner (no

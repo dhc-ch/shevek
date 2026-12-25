@@ -65,7 +65,8 @@ start. See [Job isolation](job-isolation.md).
 
 ## Kubernetes with Helm
 
-Each release (a `v*` tag) publishes the images and the chart, as `oci://ghcr.io/dhc-ch/charts/shevek`:
+Each release (a `v*` tag) publishes the images and the chart, as `oci://ghcr.io/dhc-ch/charts/shevek`.
+They are signed: see [Verify a release](verify.md).
 
 ```sh
 helm install shevek oci://ghcr.io/dhc-ch/charts/shevek --namespace shevek --create-namespace \
@@ -158,6 +159,16 @@ Pin the chart itself at one of `main`'s versions, as kustomize's `helmCharts` ta
 when the chart changes: the Image Updater moves only the image.
 
 ## From the binary
+
+Each [release](https://github.com/dhc-ch/shevek/releases) has an archive for Linux on amd64 and one for
+arm64, with the binary and its licenses. [Check its signature](verify.md#the-binaries), then:
+
+```sh
+tar -xzf shevek_0.1.0_linux_amd64.tar.gz
+sudo install shevek_0.1.0_linux_amd64/shevek /usr/local/bin/shevek
+```
+
+A remote execution node runs the same binary, as `shevek agent`. To start a server:
 
 ```sh
 export SHEVEK_DATABASE_URL=postgres://shevek:...@db:5432/shevek SHEVEK_SECRET_KEY=...

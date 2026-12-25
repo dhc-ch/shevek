@@ -40,11 +40,30 @@ CI runs in tiers:
 | `ci.yml` | each push to `main` and each PR | gofmt, vet, the linters, the licenses of the dependencies, the short suite, the UI's typecheck, unit tests and build, every action pinned to a commit; on `main`, then starts both images and publishes them as `main-<commit time>-<commit>`, and the chart's pre-release |
 | `helm.yml` | pushes to `main` and PRs that change the chart, the Dockerfile, the agent or the Ansible runner | the Helm chart in kind: a job in a container group, upgrade, backup and restore |
 | `compose.yml` | pushes to `main` and PRs that change Compose, the Dockerfile or the job helper | the all-in-one image with Compose: jobs as job users |
-| `full.yml` | nightly, and by hand before a milestone closes (`gh workflow run full.yml`) | every Go test with the race detector, MinIO and Azurite; `helm.yml` and `compose.yml`; the compatibility suites (`compat.yml`), a job each |
+| `full.yml` | nightly, before a release publishes, and by hand before a milestone closes (`gh workflow run full.yml`) | every Go test with the race detector, MinIO and Azurite; `helm.yml`; `compose.yml` on amd64 and arm64; the compatibility suites (`compat.yml`), a job each |
 | `docs.yml` | pushes to `main` and PRs that change a Markdown file | their links and anchors, and that [docs/README.md](README.md) reaches every page |
+| `release.yml` | each version tag; by hand, a rehearsal | `full.yml`, then the images, the chart and the binaries, signed, and the GitHub release ([Release](#release)) |
 | `published.yml` | by hand, after `main` or a release publishes | what is published, without signing in to ghcr.io: the README's quick start, and the chart in kind |
 | `secfix.yml` | off | secubot: Claude triages what security scanners find, and proposes fixes ([Security scanning](security-scanning.md)) |
 | `bench.yml` | by hand | the [benchmarks against AWX](benchmarks.md) |
+
+## Release
+
+Only an administrator can push a version tag. `release.yml` runs `full.yml`, then publishes; `latest`
+and the GitHub release come last, once everything is signed.
+
+1. In `CHANGELOG.md`, write the version's section. For a final version, replace `unreleased` with the
+   date. `version` in the chart's `Chart.yaml` must be the same, without `-rc.N`.
+2. Rehearse on `main`: `gh workflow run release.yml -f version=0.1.0-rc.1`. It builds and publishes
+   to a registry inside the runner, and signs nothing.
+3. Tag the commit and push the tag: `git tag v0.1.0-rc.1 && git push origin v0.1.0-rc.1`.
+4. Check what is published: `gh workflow run published.yml -f version=0.1.0-rc.1`, and
+   [its signatures](verify.md).
+5. After a final version, set the next one in `Chart.yaml` and start its section in `CHANGELOG.md`:
+   the charts of `main` are pre-releases of that version.
+
+If a job fails, run the failed jobs again from the same run. If the code must change, use a new
+version: never move a published tag.
 
 ## The user guide
 

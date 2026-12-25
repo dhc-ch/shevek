@@ -6,7 +6,8 @@ about each feature in detail.
 ## Run Shevek
 
 - [Install](install.md): Docker Compose, Kubernetes with Helm, or the binary
-- [Upgrade](upgrade.md)
+- [Verify a release](verify.md): its signatures, provenance and SBOMs
+- [Upgrade](upgrade.md), and what a version number promises
 - [Migrate from AWX](migrate-from-awx.md)
 - [High availability](high-availability.md)
 - [Backup, restore and archives](backup.md)

@@ -66,6 +66,8 @@ CI and the browser:
   - `ci.yml` runs on every push that changes more than docs, `.gitignore` or `LICENSE`, and on
     every PR: the short suite and the UI. On `main` it then publishes both images and the
     chart's pre-release on ghcr.io.
+  - `release.yml` runs on a version tag; by hand, it rehearses without publishing
+    (docs/development.md, "Release"). Never tag without the owner's go.
   - `helm.yml` (the chart in kind) runs when the chart, the Dockerfile, the agent or the
     Ansible runner change;
     `compose.yml` (the image with Compose) when Compose, the Dockerfile or the job helper do.

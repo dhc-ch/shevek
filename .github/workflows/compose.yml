@@ -25,6 +25,10 @@ on:
       - test/isolation/**
       - .github/workflows/compose.yml
   workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: ubuntu-latest
   workflow_dispatch:
 
 # The GITHUB_TOKEN reads the repository, nothing more, unless a job asks.
@@ -33,7 +37,7 @@ permissions:
 
 jobs:
   compose:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     env:
       SHEVEK_SECRET_KEY: ci-compose-secret-key
       SHEVEK_DB_PASSWORD: cicompose

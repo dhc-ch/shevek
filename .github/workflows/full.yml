@@ -5,12 +5,14 @@ name: Full
 # moto, email notifications through Mailpit, event connectors with ansible.eda
 # and its Kafka source against Kafka, imported rulebooks against
 # ansible-rulebook itself), the chart (helm.yml), the image with
-# Compose (compose.yml), the importer against a real AWX (import-awx.yml)
-# and AWX's clients (compat.yml, a job per suite). Nightly, and by hand before
-# a milestone is closed: gh workflow run full.yml
+# Compose (compose.yml) on amd64 and arm64, the importer against a real AWX
+# (import-awx.yml) and AWX's clients (compat.yml, a job per suite). Nightly,
+# before a release publishes (release.yml), and by hand before a milestone is
+# closed: gh workflow run full.yml
 on:
   schedule:
     - cron: "17 2 * * *"
+  workflow_call:
   workflow_dispatch:
 
 # The GITHUB_TOKEN reads the repository, nothing more, unless a job asks.
@@ -150,7 +152,13 @@ jobs:
     uses: ./.github/workflows/helm.yml
 
   compose:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
     uses: ./.github/workflows/compose.yml
+    with:
+      runner: ${{ matrix.runner }}
 
   import-awx:
     uses: ./.github/workflows/import-awx.yml
