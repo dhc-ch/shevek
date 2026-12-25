@@ -11,6 +11,10 @@
 #
 # Demo content (organizations, templates, a workflow, some finished jobs):
 #   docker compose exec shevek seed-demo --jobs
+# Without a name, Compose takes the directory's, "compose", and shares its
+# volumes with every other project in a directory of that name.
+name: shevek
+
 services:
   postgres:
     image: postgres:16
