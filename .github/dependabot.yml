@@ -55,6 +55,10 @@ updates:
         applies-to: version-updates
         patterns: ["*"]
         update-types: [minor, patch]
+    # @astrojs/check accepts TypeScript 5 and 6 only.
+    ignore:
+      - dependency-name: typescript
+        versions: [">= 7"]
 
   # The workflows' actions, pinned to commits: the PRs move the commit and
   # the version in the comment after it.
