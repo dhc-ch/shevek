@@ -378,7 +378,7 @@ func createTool(res *api.Resource) *tool {
 	name := res.Name
 	return &tool{
 		write: true,
-		def: &mcp.Tool{Name: "create_" + res.Type, Description: fmt.Sprintf("Create a %s. Fields left out take their defaults.", verbose(res)),
+		def: &mcp.Tool{Name: "create_" + res.Type, Description: strings.TrimSpace(fmt.Sprintf("Create a %s. Fields left out take their defaults. %s", verbose(res), afterCreate[res.Type])),
 			InputSchema: &jsonschema.Schema{Type: "object", Properties: props, Required: required}, Annotations: changes("Create a "+verbose(res), false, false)},
 		run: func(c *call, args map[string]any) (any, error) {
 			return c.do("POST", name+"/", nil, args)

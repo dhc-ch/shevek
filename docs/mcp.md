@@ -13,7 +13,8 @@ may. The tools are of two kinds:
   launch asks, launching with prompts, why a job failed, its output around the failure, what
   changed since the last good run, relaunching on the failed hosts, deciding approvals, a
   host's details, facts and history, system health, recent failures, reports, a user's roles,
-  credential tests, backtests, settings, an image's contents, a collection's versions, an event
+  attaching credentials, instance groups, labels and notifications to a template, linking a
+  workflow's nodes, reading and writing a survey, credential tests, backtests, settings, an image's contents, a collection's versions, an event
   rule's mode, and catalog requests.
 
 Answers leave out the `related` URLs, which would fill the model's context; an API error comes

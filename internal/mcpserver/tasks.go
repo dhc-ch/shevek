@@ -182,7 +182,9 @@ func jobTools() []*tool {
 			return c.do("POST", fmt.Sprintf("%s/%d/launch/", res, id), nil, args)
 		}
 	}
-	return []*tool{
+	return append(surveyTools(), []*tool{
+		attachTool(false), attachTool(true),
+		nodeLinkTool(false), nodeLinkTool(true),
 		readTool("get_launch_prompts", "What a launch asks", "What launching a template asks for before it runs: the fields it prompts for, their defaults, the credentials that need passwords, and its survey's questions. Call it before a launch.",
 			object([]string{"template_type", "id"}, prop{"template_type", templateType}, prop{"id", integer("The template's id.")}),
 			func(c *call, args map[string]any) (any, error) {
@@ -294,7 +296,7 @@ func jobTools() []*tool {
 				}
 				return c.do("POST", fmt.Sprintf("projects/%d/update/", id), nil, map[string]any{})
 			}),
-	}
+	}...)
 }
 
 func templateArgs(args map[string]any) (string, int64, error) {

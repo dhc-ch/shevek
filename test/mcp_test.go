@@ -22,7 +22,8 @@ var mcpToolsets = []string{"job_management", "inventory_management", "system_mon
 // Each toolset's task tools, and a generated tool of one of its resources.
 var mcpToolsetTools = map[string][]string{
 	"job_management": {"get_launch_prompts", "launch_job_template", "launch_workflow_job_template", "launch_ad_hoc_command", "get_job_summary",
-		"get_job_output", "get_job_changes", "relaunch_job", "cancel_job", "approve_workflow_approval", "deny_workflow_approval", "sync_project", "list_job_templates"},
+		"get_job_output", "get_job_changes", "relaunch_job", "cancel_job", "approve_workflow_approval", "deny_workflow_approval", "sync_project",
+		"attach_to_template", "detach_from_template", "link_workflow_nodes", "unlink_workflow_nodes", "get_survey", "set_survey", "list_job_templates"},
 	"inventory_management":   {"get_host_details", "get_host_facts", "get_host_history", "sync_inventory_source", "list_hosts"},
 	"system_monitoring":      {"get_system_health", "run_health_check", "list_running_jobs", "list_recent_failures", "get_report", "list_failing_notifications", "list_activity_stream"},
 	"user_management":        {"list_user_roles", "grant_role", "revoke_role", "list_users"},
@@ -40,7 +41,7 @@ var mcpListTasks = []string{"list_running_jobs", "list_recent_failures", "list_f
 // isWriteTool is whether a tool's name says it changes something or needs a POST.
 func isWriteTool(name string) bool {
 	for _, p := range []string{"create_", "update_", "delete_", "launch_", "relaunch_", "cancel_", "approve_", "deny_", "sync_", "grant_", "revoke_",
-		"set_", "request_", "run_", "test_", "backtest_"} {
+		"set_", "attach_", "detach_", "link_", "unlink_", "request_", "run_", "test_", "backtest_"} {
 		if strings.HasPrefix(name, p) {
 			return true
 		}
@@ -50,7 +51,8 @@ func isWriteTool(name string) bool {
 
 // Tools listed only when writes are allowed.
 var mcpWriteTools = []string{"create_label", "update_label", "delete_label", "launch_job_template", "cancel_job", "grant_role", "update_settings",
-	"test_credential", "backtest_event_rule", "request_catalog_item", "run_health_check", "sync_project", "approve_workflow_approval"}
+	"test_credential", "backtest_event_rule", "request_catalog_item", "run_health_check", "sync_project", "approve_workflow_approval",
+	"attach_to_template", "detach_from_template", "link_workflow_nodes", "unlink_workflow_nodes", "set_survey"}
 
 type bearerTransport struct{ token string }
 
@@ -752,4 +754,153 @@ func TestMCPJobTools(t *testing.T) {
 	if c := waitJob(t, a, fmt.Sprintf("jobs/%v/", running["id"])); c.Body["status"] != "canceled" {
 		t.Errorf("cancel_job: %v", c.Body["status"])
 	}
+}
+
+// An assistant sets up everything through the tools: a project, an
+// inventory, two job templates with a credential and a survey, and a
+// workflow that links them. Then it launches the workflow.
+func TestMCPSetup(t *testing.T) {
+	requireAnsible(t)
+	a := adminClient(t)
+	allowFileURLs(t, a)
+	setSystem(t, a, "MCP_ALLOW_WRITE_OPERATIONS", true)
+	s := mcpSession(t, "/api/mcp/", newToken(t, a, "write"))
+	create := func(typ string, args map[string]any) any {
+		t.Helper()
+		return mcpJSON(t, s, "create_"+typ, args)["id"]
+	}
+
+	org := create("organization", map[string]any{"name": uniq("org")})
+	project := create("project", map[string]any{"name": uniq("proj"), "organization": org, "scm_type": "git", "scm_url": gitRepo(t, map[string]string{"site.yml": sitePlaybook})})
+	waitFor(t, "the project's sync", func() bool {
+		return mcpJSON(t, s, "get_project", map[string]any{"id": project})["status"] == "successful"
+	})
+	inv := create("inventory", map[string]any{"name": uniq("inv"), "organization": org,
+		"variables": "ansible_connection: local\nansible_python_interpreter: '{{ ansible_playbook_python }}'\n"})
+	create("host", map[string]any{"name": "h1", "inventory": inv})
+	cred := create("credential", map[string]any{"name": uniq("cred"), "organization": org, "credential_type": credType(t, a, "ssh"), "inputs": map[string]any{"username": "me"}})
+
+	question := map[string]any{"question_name": "Version", "variable": "app_version", "type": "text", "required": true, "default": "1.0"}
+	var templates []any
+	for range 2 {
+		jt := create("job_template", map[string]any{"name": uniq("jt"), "project": project, "inventory": inv, "playbook": "site.yml"})
+		target := map[string]any{"template_type": "job_template", "id": jt}
+		got := mcpJSON(t, s, "attach_to_template", with(target, map[string]any{"kind": "credential", "object_id": cred}))
+		if got["count"] != float64(1) || got["results"].([]any)[0].(map[string]any)["id"] != cred {
+			t.Errorf("the credentials after attaching one: %v", got)
+		}
+		survey := mcpJSON(t, s, "set_survey", with(target, map[string]any{"questions": []any{question}}))
+		if survey["enabled"] != true || len(survey["questions"].([]any)) != 1 {
+			t.Errorf("set_survey: %v", survey)
+		}
+		templates = append(templates, jt)
+	}
+	wf := create("workflow_job_template", map[string]any{"name": uniq("wf"), "organization": org})
+	first := create("workflow_job_template_node", map[string]any{"workflow_job_template": wf, "unified_job_template": templates[0], "identifier": "first"})
+	second := create("workflow_job_template_node", map[string]any{"workflow_job_template": wf, "unified_job_template": templates[1], "identifier": "second"})
+	linked := mcpJSON(t, s, "link_workflow_nodes", map[string]any{"from_node": first, "to_node": second, "outcome": "success"})
+	if r := linked["results"].([]any); len(r) != 1 || r[0].(map[string]any)["identifier"] != "second" {
+		t.Errorf("link_workflow_nodes: %v", linked)
+	}
+
+	launched := mcpJSON(t, s, "launch_workflow_job_template", map[string]any{"id": wf})
+	done := waitJob(t, a, fmt.Sprintf("workflow_jobs/%v/", launched["id"]))
+	if done.Body["status"] != "successful" {
+		t.Fatalf("the workflow: %v %v", done.Body["status"], done.Body["job_explanation"])
+	}
+	nodes := mcpJSON(t, s, "get_job_summary", map[string]any{"id": launched["id"]})["nodes"].([]any)
+	for _, n := range nodes {
+		if j, _ := n.(map[string]any)["job_status"].(map[string]any); j["status"] != "successful" {
+			t.Errorf("a node's job: %v", n)
+		}
+	}
+	if len(nodes) != 2 {
+		t.Errorf("the workflow ran %d nodes", len(nodes))
+	}
+}
+
+func with(a, b map[string]any) map[string]any {
+	out := map[string]any{}
+	for _, m := range []map[string]any{a, b} {
+		for k, v := range m {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+// The linking tools take each kind of object, undo what they do, refuse what
+// the API refuses, and act with the user's rights.
+func TestMCPLinkTools(t *testing.T) {
+	f := newLaunchFixture(t)
+	a := f.a
+	setSystem(t, a, "MCP_ALLOW_WRITE_OPERATIONS", true)
+	s := mcpSession(t, "/api/mcp/job_management/", newToken(t, a, "write"))
+	jt := f.template(t, "site.yml", nil)
+	wf := must(t, a.post("workflow_job_templates/", map[string]any{"name": uniq("wf"), "organization": f.org}), 201).id()
+	job := map[string]any{"template_type": "job_template", "id": jt}
+	flow := map[string]any{"template_type": "workflow_job_template", "id": wf}
+
+	label := must(t, a.post("labels/", map[string]any{"name": uniq("label"), "organization": f.org}), 201).id()
+	group := must(t, a.post("instance_groups/", map[string]any{"name": uniq("ig")}), 201).id()
+	note := must(t, a.post("notification_templates/", map[string]any{"name": uniq("note"), "organization": f.org, "notification_type": "webhook",
+		"notification_configuration": map[string]any{"url": "https://example.com/hook", "http_method": "POST", "headers": map[string]any{}}}), 201).id()
+	for _, c := range []struct {
+		target map[string]any
+		args   map[string]any
+		list   string
+	}{
+		{job, map[string]any{"kind": "label", "object_id": label}, fmt.Sprintf("job_templates/%d/labels/", jt)},
+		{job, map[string]any{"kind": "instance_group", "object_id": group}, fmt.Sprintf("job_templates/%d/instance_groups/", jt)},
+		{job, map[string]any{"kind": "notification_template", "object_id": note, "event": "error"}, fmt.Sprintf("job_templates/%d/notification_templates_error/", jt)},
+		{flow, map[string]any{"kind": "label", "object_id": label}, fmt.Sprintf("workflow_job_templates/%d/labels/", wf)},
+		{flow, map[string]any{"kind": "notification_template", "object_id": note, "event": "approvals"}, fmt.Sprintf("workflow_job_templates/%d/notification_templates_approvals/", wf)},
+	} {
+		mcpJSON(t, s, "attach_to_template", with(c.target, c.args))
+		if n := must(t, a.get(c.list), 200).Body["count"]; n != float64(1) {
+			t.Errorf("%s after attaching: %v", c.list, n)
+		}
+		if got := mcpJSON(t, s, "detach_from_template", with(c.target, c.args)); got["count"] != float64(0) {
+			t.Errorf("%s after detaching: %v", c.list, got)
+		}
+	}
+	mcpFails(t, s, "attach_to_template", with(flow, map[string]any{"kind": "credential", "object_id": 1}), "A workflow has no credentials")
+	mcpFails(t, s, "attach_to_template", with(job, map[string]any{"kind": "notification_template", "object_id": note}), "event is one of")
+	mcpFails(t, s, "attach_to_template", with(job, map[string]any{"kind": "notification_template", "object_id": note, "event": "approvals"}), "approvals is for workflows")
+	mcpFails(t, s, "attach_to_template", with(job, map[string]any{"kind": "label", "object_id": 999999999}), "does not exist")
+
+	node := func(wf int64) int64 {
+		return must(t, a.post("workflow_job_template_nodes/", map[string]any{"workflow_job_template": wf, "unified_job_template": jt}), 201).id()
+	}
+	one, two := node(wf), node(wf)
+	link := map[string]any{"from_node": one, "to_node": two, "outcome": "failure"}
+	mcpJSON(t, s, "link_workflow_nodes", link)
+	mcpFails(t, s, "link_workflow_nodes", map[string]any{"from_node": two, "to_node": one, "outcome": "always"}, "Cycle detected")
+	mcpFails(t, s, "link_workflow_nodes", map[string]any{"from_node": one, "to_node": two, "outcome": "x"}, "outcome is one of")
+	if got := mcpJSON(t, s, "unlink_workflow_nodes", link); got["count"] != float64(0) {
+		t.Errorf("unlink_workflow_nodes: %v", got)
+	}
+
+	secret := map[string]any{"question_name": "Token", "variable": "token", "type": "password", "required": false, "default": "hunter2x"}
+	color := map[string]any{"question_name": "Color", "variable": "color", "type": "multiplechoice", "required": true, "choices": []any{"red", "blue"}}
+	mcpJSON(t, s, "set_survey", with(flow, map[string]any{"questions": []any{secret}, "enabled": false}))
+	survey := mcpJSON(t, s, "get_survey", flow)
+	questions := survey["questions"].([]any)
+	if survey["enabled"] != false || questions[0].(map[string]any)["default"] != "$encrypted$" {
+		t.Errorf("get_survey: %v", survey)
+	}
+	survey = mcpJSON(t, s, "set_survey", with(flow, map[string]any{"questions": append(questions, color)}))
+	if survey["enabled"] != true || len(survey["questions"].([]any)) != 2 {
+		t.Errorf("a question added: %v", survey)
+	}
+	mcpFails(t, s, "set_survey", with(flow, map[string]any{"questions": []any{map[string]any{"question_name": "x", "variable": "not a name", "type": "text", "required": true}}}), "not a valid variable name")
+	if survey = mcpJSON(t, s, "set_survey", with(flow, map[string]any{"questions": []any{}})); survey["enabled"] != false || len(survey["questions"].([]any)) != 0 {
+		t.Errorf("the survey removed: %v", survey)
+	}
+
+	user, _ := newUser(t, a)
+	us := mcpSession(t, "/api/mcp/job_management/", newToken(t, user, "write"))
+	mcpFails(t, us, "attach_to_template", with(job, map[string]any{"kind": "label", "object_id": label}), "The API answered 40")
+	mcpFails(t, us, "set_survey", with(job, map[string]any{"questions": []any{color}}), "The API answered 40")
+	mcpFails(t, us, "link_workflow_nodes", link, "The API answered 40")
 }
