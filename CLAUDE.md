@@ -65,9 +65,8 @@ CI and the browser:
 
 - **CI on push:**
   - `ci.yml` runs on every push that changes more than docs, `.gitignore` or `LICENSE`, and on
-    every PR: the short suite and the UI. Publishing the image and the chart is off until the
-    rename to Shevek is done (https://github.com/dhc-ch/shevek/issues/11). A push here deploys
-    nothing.
+    every PR: the short suite and the UI. On `main` it then publishes both images and the
+    chart's pre-release on ghcr.io.
   - `helm.yml` (the chart in kind) runs when the chart, the Dockerfile, the agent or the
     Ansible runner change;
     `compose.yml` (the image with Compose) when Compose, the Dockerfile or the job helper do.

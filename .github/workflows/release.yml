@@ -12,8 +12,6 @@ permissions:
 
 jobs:
   publish:
-    # Off until the rename is done (https://github.com/dhc-ch/shevek/issues/11).
-    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

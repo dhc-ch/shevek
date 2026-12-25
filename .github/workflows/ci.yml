@@ -88,18 +88,15 @@ jobs:
       - name: no old name
         run: make old-name
 
-  # On main, once the tests pass: the all-in-one image, tagged
+  # On main, once the tests pass: the server's image and the all-in-one, tagged
   # main-<commit time, UTC, YYYYMMDDHHMMSS>-<commit>, which sorts by date, and
   # main. Argo CD Image Updater follows the dated tags into the GitOps repo
   # (docs/operations.md, "With Argo CD or Flux"). Then the chart, as
   # oci://ghcr.io/<owner>/charts/shevek version <Chart.yaml's>-main.<commit
-  # time>, a pre-release of the next release, with that image as its default.
+  # time>, a pre-release of the next release, with those images as its default.
   image:
     needs: [go, ui]
-    # Off until the rename is done, or packages come out under the old name
-    # (https://github.com/dhc-ch/shevek/issues/11). Then:
-    # github.event_name == 'push' && github.ref == 'refs/heads/main'
-    if: false
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -119,7 +116,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - name: all-in-one image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           target: all-in-one
@@ -136,6 +134,22 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: server image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          build-args: |
+            VERSION=${{ steps.tag.outputs.tag }}
+            COMMIT=${{ github.sha }}
+            BUILT=${{ steps.tag.outputs.built }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/shevek:${{ steps.tag.outputs.tag }}
+            ghcr.io/${{ github.repository_owner }}/shevek:main
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - name: chart
         env:

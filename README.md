@@ -230,7 +230,7 @@ CI runs in tiers:
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | each push to `main` and each PR | gofmt, vet, the short suite, the UI's typecheck, unit tests and build, every action pinned to a commit; on `main`, then publishes the all-in-one image as `main-<commit time>-<commit>` |
+| `ci.yml` | each push to `main` and each PR | gofmt, vet, the short suite, the UI's typecheck, unit tests and build, every action pinned to a commit; on `main`, then publishes both images as `main-<commit time>-<commit>`, and the chart's pre-release |
 | `helm.yml` | pushes to `main` and PRs that change the chart, the Dockerfile, the agent or the Ansible runner | the Helm chart in kind: a job in a container group, upgrade, backup and restore |
 | `compose.yml` | pushes to `main` and PRs that change Compose, the Dockerfile or the job helper | the all-in-one image with Compose: jobs as job users |
 | `full.yml` | nightly, and by hand before a milestone closes (`gh workflow run full.yml`) | every Go test with the race detector, MinIO and Azurite; `helm.yml` and `compose.yml`; the compatibility suites (`compat.yml`), a job each |
