@@ -893,7 +893,7 @@
   "Port": "Port",
   "Timeout (seconds)": "Délai (secondes)",
   "For the whole exchange with the server.": "Pour tout l’échange avec le serveur.",
-  "AWX <awx@example.com>": "AWX <awx@example.com>",
+  "Shevek <shevek@example.com>": "Shevek <shevek@example.com>",
   "One address per line, or separated by commas.": "Une adresse par ligne, ou séparées par des virgules.",
   "Shevek logs in only when both are set.": "Shevek ne se connecte que si les deux sont définis.",
   "Stored encrypted; leave as is to keep it.": "Stocké chiffré ; laissez tel quel pour le garder.",

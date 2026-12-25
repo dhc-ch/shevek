@@ -1,5 +1,8 @@
 # Documentation
 
+To use the web UI, read the [user guide](guide/README.md). These pages are about running Shevek, and
+about each feature in detail.
+
 ## Run Shevek
 
 - [Install](install.md): Docker Compose, Kubernetes with Helm, or the binary

@@ -66,6 +66,7 @@ ingress, an external PostgreSQL and the master key, of which you should keep a c
 
 ## Learn more
 
+- [User guide](docs/guide/README.md): from the first job to workflows, the portal and events
 - [Documentation](docs/README.md): install, upgrade, back up, and each feature
 - [Configuration reference](docs/configuration.md)
 - [Architecture](docs/architecture.md) and [roadmap](docs/ROADMAP.md)

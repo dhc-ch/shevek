@@ -379,7 +379,7 @@ export function TemplateList() {
                   </Menu>
                 </>
               )}
-              <Menu label={tr('New')} className="btn primary" trigger={<>{tr('New template')} <Icon name="chevron" size={12} /></>}>
+              <Menu label={tr('New template')} className="btn primary" trigger={<>{tr('New template')} <Icon name="chevron" size={12} /></>}>
                 <Link to={`/templates/new/job${folder ? `?folder=${folder.folder.id}` : ''}`}>{tr('Job template')}</Link>
                 <Link to={`/templates/new/workflow${folder ? `?folder=${folder.folder.id}` : ''}`}>{tr('Workflow template')}</Link>
                 <hr />

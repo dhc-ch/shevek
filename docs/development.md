@@ -46,3 +46,10 @@ CI runs in tiers:
 | `secfix.yml` | off | secubot: Claude triages what security scanners find, and proposes fixes ([Security scanning](security-scanning.md)) |
 | `bench.yml` | by hand | the [benchmarks against AWX](benchmarks.md) |
 
+## The user guide
+
+[docs/guide](guide/README.md) has one page per task. Two checks keep it true:
+
+- `ui/src/guide.test.ts` fails when the guide names, in bold, a label that the UI doesn't have.
+- `ui/scripts/guide-walk.mjs` follows the guide's steps in a browser and takes its pictures again. Run
+  it when you change a page that the guide describes. The top of the file has the commands.
