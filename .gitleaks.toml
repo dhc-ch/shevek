@@ -15,3 +15,7 @@ regexes = ['''^Eby8vdM02xNOcqFlqUwJPLlm''']
 description = "The key fields' placeholders in the translations: the markers alone, no key"
 regexes = ['''^-----BEGIN OPENSSH PRIVATE KEY-----": "-----BEGIN OPENSSH PRIVATE KEY-----",''']
 regexTarget = "match"
+
+[[allowlists]]
+description = "The demo sign-in of README.md's quick start"
+regexes = ['''^admin:admin$''']
