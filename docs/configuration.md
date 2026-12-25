@@ -20,7 +20,7 @@ by a system administrator, as in AWX.
 | `SHEVEK_AUTO_DEPROVISION_INSTANCES` | `false` | true deletes control and hybrid nodes silent for 2 minutes, instead of marking them unavailable, once the reaper has failed their jobs; a node deleted that way registers again if it comes back. The Helm chart turns it on: each rollout's pods have new names. |
 | `SHEVEK_SERVICE_URL` | `SHEVEK_BASE_URL` | How container group job pods reach the control plane. |
 | `SHEVEK_UI_DIR` |  | Serve the web UI from this directory instead of the embedded build. |
-| `SHEVEK_METRICS_TOKEN` |  | Bearer token /metrics requires; open when empty. |
+| `SHEVEK_METRICS_TOKEN` |  | Bearer token `/metrics` requires; when empty, `/metrics` answers 403. |
 | `SHEVEK_LOG_FORMAT` | `text` | text or json. |
 | `SHEVEK_LOG_LEVEL` | `info` | debug, info, warn or error. |
 | `SHEVEK_DEV` |  | Development mode: an insecure default secret key, the database created when missing, websockets from UI dev servers on localhost. |
@@ -75,6 +75,7 @@ by a system administrator, as in AWX.
 | `SHEVEK_ADMIN_PASSWORD` |  | Images: the superuser is created before the server starts, its password reset to this on every start. |
 | `SHEVEK_ADMIN_USER` | `admin` | Images: that superuser's name. |
 | `SHEVEK_IMAGE_TAG` | `main` | Compose: the tag of the all-in-one image. |
+| `SHEVEK_PUBLISH_ADDRESS` | `127.0.0.1` | Compose: the address of the machine that port 8052 is published on; `0.0.0.0` for all. |
 | `SHEVEK_DB_PASSWORD` |  | Compose: the bundled PostgreSQL's password. |
 | `SHEVEK_DEMO_REPO` |  | Images: where seed-demo creates its playbook repository. |
 | `SHEVEK_BACKUP_PASSPHRASE` |  | `shevek backup` and `restore`: the key escrow's passphrase (or --passphrase-file). |

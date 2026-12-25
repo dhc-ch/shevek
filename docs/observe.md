@@ -1,7 +1,8 @@
 # Observe
 
-- **Metrics:** `/metrics` (Prometheus; `SHEVEK_METRICS_TOKEN` to protect it) and
-  `/api/v2/metrics/`, AWX's.
+- **Metrics:** `/metrics`, for Prometheus, and `/api/v2/metrics/`, AWX's, for superusers and
+  system auditors. `/metrics` answers 403 until you set `SHEVEK_METRICS_TOKEN`; Prometheus then
+  sends that value as its bearer token (`authorization.credentials`).
 - **Traces:** OpenTelemetry, with `OTEL_EXPORTER_OTLP_ENDPOINT`.
 - **Event streams and rules:** their metrics and traces are in
   [Metrics and traces](event-rules.md#metrics-and-traces).

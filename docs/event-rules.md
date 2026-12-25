@@ -729,7 +729,7 @@ freeze and their tests.
 
 ## Metrics and traces
 
-`/metrics` publishes these metrics for each node. Streams and rules are labelled by their ID,
+`/metrics`, which needs [a token](observe.md), publishes these metrics for each node. Streams and rules are labelled by their ID,
 never by key or event value:
 
 | Metric | What it counts |

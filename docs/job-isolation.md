@@ -33,4 +33,4 @@ job users, use `none` for one trusted team only: a job can read the files of oth
 jobs, change project checkouts, and use the service account token of its pod where one is
 mounted (the chart's `serviceAccount.mountToken`). Otherwise run jobs in containers
 (`podman`, `docker`), on remote execution nodes or in container groups. The server logs a
-warning at start when jobs run as its own user or with the Compose example secrets.
+warning at start when jobs run as its own user.

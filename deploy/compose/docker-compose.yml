@@ -3,9 +3,10 @@
 # docs/install.md, "Docker Compose": the .env file it reads, and how to start.
 # To build the image from a checkout, add docker-compose.build.yml.
 #
-# Set your own secret key and database password on the first start: jobs run
-# inside the Shevek container and can reach the database. The database
-# password only applies when its volume is created (letters and digits).
+# It needs a secret key and a database password. To make them, once:
+#   printf 'SHEVEK_SECRET_KEY=%s\nSHEVEK_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > .env
+# Keep .env. The database password only applies when its volume is created
+# (letters and digits).
 #
 # Demo content (organizations, templates, a workflow, some finished jobs):
 #   docker compose exec shevek seed-demo --jobs
@@ -19,7 +20,7 @@ services:
     environment:
       POSTGRES_DB: shevek
       POSTGRES_USER: shevek
-      POSTGRES_PASSWORD: ${SHEVEK_DB_PASSWORD:-shevek}
+      POSTGRES_PASSWORD: ${SHEVEK_DB_PASSWORD:?not set. The top of docker-compose.yml has the command that makes .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -33,16 +34,17 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      SHEVEK_DATABASE_URL: postgres://shevek:${SHEVEK_DB_PASSWORD:-shevek}@postgres:5432/shevek?sslmode=disable
-      # Change this! Losing it makes stored credentials unreadable (see 'shevek keys export').
-      SHEVEK_SECRET_KEY: ${SHEVEK_SECRET_KEY:-change-me}
+      SHEVEK_DATABASE_URL: postgres://shevek:${SHEVEK_DB_PASSWORD}@postgres:5432/shevek?sslmode=disable
+      # Losing it makes stored credentials unreadable (see 'shevek keys export').
+      SHEVEK_SECRET_KEY: ${SHEVEK_SECRET_KEY:?not set. The top of docker-compose.yml has the command that makes .env}
       SHEVEK_BASE_URL: ${SHEVEK_BASE_URL:-http://localhost:8052}
       # Creates (or resets) the admin user at each start when set.
       SHEVEK_ADMIN_PASSWORD: ${SHEVEK_ADMIN_PASSWORD:-}
     volumes:
       - shevekdata:/var/lib/shevek
     ports:
-      - "8052:8052"
+      # Only this machine reaches it, unless SHEVEK_PUBLISH_ADDRESS says otherwise.
+      - "${SHEVEK_PUBLISH_ADDRESS:-127.0.0.1}:8052:8052"
     # Lets jobs target the machine running Docker as host.docker.internal.
     extra_hosts:
       - "host.docker.internal:host-gateway"

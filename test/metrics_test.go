@@ -2,8 +2,6 @@ package test
 
 import (
 	"fmt"
-	"io"
-	"net/http"
 	"strconv"
 	"strings"
 	"testing"
@@ -21,13 +19,7 @@ func TestMetricsEndpoints(t *testing.T) {
 	user, _ := newUser(t, a)
 	must(t, user.get("metrics/"), 403)
 
-	res, err := http.Get(srv.URL + "/metrics")
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, _ := io.ReadAll(res.Body)
-	res.Body.Close()
-	out := string(b)
+	out := promText(t)
 	for _, want := range []string{
 		`shevek_http_requests_total{method="GET",route="/api/v2/organizations",code="200"}`,
 		"# TYPE shevek_http_request_duration_seconds histogram",
@@ -36,6 +28,22 @@ func TestMetricsEndpoints(t *testing.T) {
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("missing %q in /metrics:\n%.3000s", want, out)
+		}
+	}
+}
+
+func TestMetricsNeedTheirToken(t *testing.T) {
+	a := adminClient(t)
+	must(t, (&client{t: t}).get("/metrics"), 401)
+	must(t, (&client{t: t, token: "wrong"}).get("/metrics"), 401)
+	must(t, a.get("/metrics"), 401)
+
+	token := app.Cfg.MetricsToken
+	defer func() { app.Cfg.MetricsToken = token }()
+	app.Cfg.MetricsToken = ""
+	for _, tok := range []string{"", token} {
+		if r := must(t, (&client{t: t, token: tok}).get("/metrics"), 403); !strings.Contains(r.Raw, "SHEVEK_METRICS_TOKEN") {
+			t.Errorf("the refusal does not name the setting: %s", r.Raw)
 		}
 	}
 }

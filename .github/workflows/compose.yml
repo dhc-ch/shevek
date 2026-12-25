@@ -34,18 +34,33 @@ permissions:
 jobs:
   compose:
     runs-on: ubuntu-latest
+    env:
+      SHEVEK_SECRET_KEY: ci-compose-secret-key
+      SHEVEK_DB_PASSWORD: cicompose
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - name: no start without a secret key and a database password
+        working-directory: deploy/compose
+        run: |
+          for v in SHEVEK_SECRET_KEY SHEVEK_DB_PASSWORD; do
+            if out="$(env -u $v docker compose config 2>&1)"; then echo "Compose accepts no $v"; exit 1; fi
+            echo "$out" | grep "$v"
+          done
       - name: start
         working-directory: deploy/compose
         env:
-          SHEVEK_SECRET_KEY: ci-compose-secret-key
-          SHEVEK_DB_PASSWORD: cicompose
           SHEVEK_ADMIN_PASSWORD: ci-compose-admin
         run: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait
+      - name: license texts in the image
+        run: |
+          docker run --rm --entrypoint sh shevek-all-in-one:local -c '
+            set -e; cd /usr/share/doc/shevek
+            test -s LICENSE; test -s NOTICE; test -s ui.txt; test -s go/go-standard-library-LICENSE; test -d go/github.com
+            find / -path "*ansible_core*.dist-info*" -iname "COPYING*" 2>/dev/null | grep .
+            ! command -v uv'
       - name: jobs as job users
         run: |
           # The container can be healthy a moment before the server logs it.

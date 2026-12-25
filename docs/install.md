@@ -43,10 +43,16 @@ other than the latest of `main`. The image has ansible-core only: a project's `r
 installs the collections it needs. To build the image from a checkout instead, in `deploy/compose`:
 `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
 
-Then open `http://localhost:8052` and sign in as `admin`. Set `SHEVEK_BASE_URL` to the URL
-users reach it at (behind a TLS proxy: `https://shevek.example.com`). Keep `.env`, which
+Then open `http://localhost:8052` and sign in as `admin`. Only this machine reaches it. To open it to
+others, put a TLS proxy on the machine and set `SHEVEK_BASE_URL` to the proxy's URL
+(`https://shevek.example.com`). For a proxy on another machine, also set `SHEVEK_PUBLISH_ADDRESS` to
+the address that port 8052 listens on. Before that, read the
+[hardening checklist](security.md#hardening-checklist). Keep `.env`, which
 `docker compose` reads: its secret key decrypts the stored credentials, and its database password
 applies only when the database volume is first created.
+
+Without a secret key or a database password, Compose stops with "required variable ... is missing
+a value", for every command: make `.env` with the command above.
 
 If the log says "password authentication failed", the volume was created with another password, or a
 variable exported in your shell replaces `.env`'s (`unset SHEVEK_SECRET_KEY SHEVEK_DB_PASSWORD`). To

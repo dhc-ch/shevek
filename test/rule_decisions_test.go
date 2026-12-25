@@ -3,8 +3,6 @@ package test
 import (
 	"context"
 	"fmt"
-	"io"
-	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -20,13 +18,7 @@ const diskFull = `event.type == "alert.firing" && event.data.labels.alertname ==
 
 func promText(t *testing.T) string {
 	t.Helper()
-	res, err := http.Get(srv.URL + "/metrics")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer res.Body.Close()
-	b, _ := io.ReadAll(res.Body)
-	return string(b)
+	return must(t, (&client{t: t, token: app.Cfg.MetricsToken}).get("/metrics"), 200).Raw
 }
 
 func wantMetrics(t *testing.T, lines ...string) {

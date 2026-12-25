@@ -34,7 +34,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const devSecretKey = "shevek-insecure-development-key"
+const (
+	devSecretKey     = "shevek-insecure-development-key"
+	exampleSecretKey = "change-me"
+)
 
 // Setup connects to the database, applies migrations and bootstraps the app.
 func Setup(ctx context.Context, cfg *config.Config) (*api.App, error) {
@@ -44,6 +47,9 @@ func Setup(ctx context.Context, cfg *config.Config) (*api.App, error) {
 		}
 		slog.Warn("using insecure development secret key")
 		cfg.SecretKey = devSecretKey
+	}
+	if cfg.SecretKey == exampleSecretKey && !cfg.DevMode {
+		return nil, errors.New("SHEVEK_SECRET_KEY is change-me, an example anyone can guess: set a key of your own, such as the output of `openssl rand -hex 32`, and keep a copy")
 	}
 	if cfg.DevMode {
 		if err := db.EnsureDatabase(ctx, cfg.DatabaseURL); err != nil {
@@ -114,8 +120,13 @@ func ConfigureLogging(cfg *config.Config) {
 // Handler installs routes and returns the HTTP handler.
 func Handler(app *api.App) http.Handler {
 	registerProcessMetrics(app)
-	app.HandlePublic("GET", "/metrics", func(c *api.Ctx, w http.ResponseWriter, r *http.Request) {
-		if tok := app.Cfg.MetricsToken; tok != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+tok)) != 1 {
+	app.HandleAnonymous("GET", "/metrics", func(c *api.Ctx, w http.ResponseWriter, r *http.Request) {
+		tok := app.Cfg.MetricsToken
+		if tok == "" {
+			api.WriteError(w, api.Detail(403, "Metrics are off until SHEVEK_METRICS_TOKEN is set on the server."))
+			return
+		}
+		if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+tok)) != 1 {
 			api.WriteError(w, api.ErrUnauthorized)
 			return
 		}

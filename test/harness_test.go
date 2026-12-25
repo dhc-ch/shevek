@@ -64,6 +64,7 @@ func run(m *testing.M) int {
 	cfg := config.Load()
 	cfg.DatabaseURL = databaseURL(name)
 	cfg.SecretKey = "test-secret"
+	cfg.MetricsToken = "test-metrics"
 	cfg.NodeName = "test-node"
 	app, err = server.Setup(ctx, cfg)
 	if err != nil {

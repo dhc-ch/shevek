@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -25,6 +26,12 @@ func HashPassword(pw string) (string, error) {
 	}
 	return "bcrypt$" + string(b), nil
 }
+
+// noUserHash is a hash no password is known for.
+var noUserHash = sync.OnceValue(func() string {
+	h, _ := HashPassword(randomString(32))
+	return h
+})
 
 // CheckPassword verifies bcrypt hashes and Django pbkdf2_sha256 hashes (imported from AWX).
 func CheckPassword(hash, pw string) bool {

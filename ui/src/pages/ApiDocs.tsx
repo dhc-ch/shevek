@@ -15,6 +15,8 @@ export default function ApiDocs() {
   useEffect(() => {
     if (!node.current) return
     SwaggerUIBundle({
+      // Its default sends the document's address to validator.swagger.io.
+      validatorUrl: null,
       domNode: node.current,
       url: '/api/v2/openapi.json',
       deepLinking: true,

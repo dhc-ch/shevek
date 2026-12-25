@@ -39,7 +39,7 @@ type Config struct {
 	DevMode  bool
 	// InternalURL is how other control nodes, agents and job pods reach this node.
 	InternalURL string
-	// MetricsToken protects /metrics with a bearer token when set.
+	// MetricsToken is the bearer token of /metrics, which is closed without one.
 	MetricsToken string
 	// LogFormat is "text" or "json"; LogLevel is debug, info, warn or error.
 	LogFormat, LogLevel string

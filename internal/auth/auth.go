@@ -200,6 +200,7 @@ func (a *Auth) authenticate(r *http.Request, w http.ResponseWriter) (*rbac.Princ
 			}
 			uid, err := a.checkPassword(ctx, user, pass, true)
 			if err != nil {
+				logRefused(r, user)
 				return nil, err
 			}
 			return LoadPrincipal(ctx, a.app, uid)
@@ -265,6 +266,14 @@ type ldapHit struct {
 	exp time.Time
 }
 
+// logRefused leaves a trace of a refused password, for whoever watches for
+// guessing. Behind a proxy the peer is the proxy, and anyone can send the
+// forwarded address, so the log has both.
+func logRefused(r *http.Request, username string) {
+	short := func(s string) string { return s[:min(len(s), 150)] }
+	slog.Warn("sign-in refused", "user", short(username), "peer", r.RemoteAddr, "forwarded_for", short(r.Header.Get("X-Forwarded-For")))
+}
+
 func (a *Auth) checkPassword(ctx context.Context, username, password string, cached bool) (int64, error) {
 	// AWX tries its LDAP backends before local accounts.
 	lkey := hashToken("ldap|" + username + "|" + password)
@@ -285,6 +294,8 @@ func (a *Auth) checkPassword(ctx context.Context, username, password string, cac
 	var superuser bool
 	err := a.app.DB.QueryRow(ctx, "SELECT id, password, is_active, is_superuser FROM users WHERE username = $1", username).Scan(&uid, &hash, &active, &superuser)
 	if err != nil || !active || hash == "" {
+		// As slow as a wrong password, or the time would tell which names exist.
+		CheckPassword(noUserHash(), password)
 		return 0, api.Detail(401, "Invalid username/password.")
 	}
 	// Superusers keep local login for bootstrap and break-glass access.
@@ -389,6 +400,7 @@ func (a *Auth) login(c *api.Ctx, w http.ResponseWriter, r *http.Request) {
 	}
 	uid, err := a.checkPassword(c, username, password, false)
 	if err != nil {
+		logRefused(r, username)
 		api.WriteError(w, err)
 		return
 	}

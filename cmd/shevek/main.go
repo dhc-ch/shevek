@@ -168,12 +168,9 @@ func serve(ctx context.Context, cfg *config.Config) error {
 			}
 		}
 	}
-	if cfg.SecretKey == "change-me" {
-		slog.Warn("SHEVEK_SECRET_KEY is the example value of the Compose file; set your own before storing credentials")
-	}
 	if u, err := url.Parse(cfg.DatabaseURL); err == nil {
 		if pw, _ := u.User.Password(); pw == "shevek" {
-			slog.Warn("the database password is the example value of the Compose file; set SHEVEK_DB_PASSWORD when creating the database")
+			slog.Warn("the database password is \"shevek\", which anyone can guess, and jobs can reach the database: change it")
 		}
 	}
 	stopTracing, err := tracing.Setup(ctx, api.ProductVersion, cfg.NodeName)
