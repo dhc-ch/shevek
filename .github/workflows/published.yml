@@ -1,13 +1,16 @@
 name: Published chart
 
 # What a new user installs, without signing in to ghcr.io: README.md's quick
-# start in an empty directory, and the published chart in kind. By hand, after
-# main or a release publishes them.
+# start in an empty directory, the guide's first job, docs/backup.md's commands,
+# and the published chart in kind. By hand, after main or a release publishes them.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: The chart's version (the newest, pre-releases included, if empty)
+        description: The version, such as 0.1.0 (if empty, the image of main and the newest chart, pre-releases included)
+        default: ""
+      from:
+        description: Install this version of the chart first, then upgrade it (optional)
         default: ""
 
 permissions:
@@ -16,6 +19,8 @@ permissions:
 jobs:
   quick-start:
     runs-on: ubuntu-latest
+    env:
+      SHEVEK_IMAGE_TAG: ${{ inputs.version || 'main' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: README.md's quick start, in an empty directory
@@ -24,6 +29,11 @@ jobs:
           grep -q 'docker compose up' /tmp/quick-start.sh
           cat /tmp/quick-start.sh
           mkdir /tmp/empty && cd /tmp/empty && bash -e /tmp/quick-start.sh
+      - name: the version asked for is the one that runs
+        if: inputs.version != ''
+        run: |
+          cd /tmp/empty && docker compose exec -T shevek shevek version | tee /tmp/version
+          grep -qF "Shevek $SHEVEK_IMAGE_TAG " /tmp/version
       - name: signed in, a demo job has finished
         run: |
           curl -fsS -u admin:admin http://localhost:8052/api/v2/me/ | jq -e '.results[0].username == "admin"'
@@ -33,9 +43,25 @@ jobs:
             sleep 2
           done
           echo "$n successful jobs"; [ "$n" -gt 0 ]
+      - name: docs/guide/first-job.md, with a project from GitHub
+        run: test/published/first-job.sh create && test/published/first-job.sh launch
+      - name: docs/backup.md, restored on another machine with its own master key
+        run: |
+          awk '/^```sh/ {block = ""; inside = 1; next}
+            /^```/ {if (inside && block ~ /compose exec -T/) printf "%s", block; inside = 0}
+            inside {block = block $0 "\n"}' docs/backup.md > /tmp/backup-restore.sh
+          sed '/^$/,$d' /tmp/backup-restore.sh > /tmp/backup.sh && grep -q 'shevek backup' /tmp/backup.sh
+          sed '1,/^$/d' /tmp/backup-restore.sh > /tmp/restore.sh && grep -q 'shevek restore' /tmp/restore.sh
+          cd /tmp/empty && bash -ex /tmp/backup.sh && docker compose down --volumes
+          mkdir /tmp/other && cd /tmp/other && mv /tmp/empty/shevek.tar.gz .
+          grep -E '^curl|> \.env$' /tmp/quick-start.sh | bash -e
+          if cmp -s .env /tmp/empty/.env; then echo 'the same master key'; exit 1; fi
+          bash -ex /tmp/restore.sh && docker compose up -d --wait
+      - name: the same job, after the restore
+        run: test/published/first-job.sh launch
       - name: diagnostics
         if: failure()
-        run: cd /tmp/empty && docker compose logs --tail 200 || true
+        run: for d in /tmp/empty /tmp/other; do (cd $d && docker compose logs --tail 200) || true; done
 
   install:
     runs-on: ubuntu-latest
@@ -51,10 +77,17 @@ jobs:
       - name: install
         env:
           VERSION: ${{ inputs.version }}
+          FROM: ${{ inputs.from }}
         run: |
           if [ -n "$VERSION" ]; then set -- --version "$VERSION"; else set -- --devel; fi
-          helm install shevek oci://ghcr.io/dhc-ch/charts/shevek "$@" --namespace shevek --create-namespace --wait --timeout 10m
+          chart=oci://ghcr.io/dhc-ch/charts/shevek
           kubectl config set-context --current --namespace shevek
+          if [ -n "$FROM" ]; then
+            helm install shevek $chart --version "$FROM" --namespace shevek --create-namespace --wait --timeout 10m
+            helm upgrade shevek $chart "$@" --namespace shevek --reuse-values --wait --timeout 10m
+          else
+            helm install shevek $chart "$@" --namespace shevek --create-namespace --wait --timeout 10m
+          fi
           helm list
           kubectl get pods -o custom-columns='POD:.metadata.name,IMAGE:.spec.containers[*].image'
       - name: jobs in pods

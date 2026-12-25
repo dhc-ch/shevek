@@ -44,7 +44,7 @@ CI runs in tiers:
 | `docs.yml` | pushes to `main` and PRs that change a Markdown file | their links and anchors, and that [docs/README.md](README.md) reaches every page |
 | `site.yml` | pushes to `main` and PRs that change `site/` or `docs/` | the website: its build, links, accessibility and pictures; publishes it when it is turned on ([Website](#website)) |
 | `release.yml` | each version tag; by hand, a rehearsal | `full.yml`, then the images, the chart and the binaries, signed, and the GitHub release ([Release](#release)) |
-| `published.yml` | by hand, after `main` or a release publishes | what is published, without signing in to ghcr.io: the README's quick start, and the chart in kind |
+| `published.yml` | by hand, after `main` or a release publishes | what is published, without signing in to ghcr.io: the README's quick start, the guide's first job, a backup restored under another master key, and the chart in kind, with `-f from=<version>` to upgrade from an earlier one |
 | `secfix.yml` | off | secubot: Claude triages what security scanners find, and proposes fixes ([Security scanning](security-scanning.md)) |
 | `bench.yml` | by hand | the [benchmarks against AWX](benchmarks.md) |
 
