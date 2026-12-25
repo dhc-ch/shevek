@@ -238,7 +238,7 @@ CI runs in tiers:
 | `full.yml` | nightly, and by hand before a milestone closes (`gh workflow run full.yml`) | every Go test with the race detector, MinIO and Azurite; `helm.yml` and `compose.yml`; the compatibility suites (`compat.yml`), a job each |
 | `docs.yml` | pushes to `main` and PRs that change a Markdown file | their links and anchors, and that [docs/README.md](docs/README.md) reaches every page |
 | `published.yml` | by hand, after `main` or a release publishes | the published chart and images in kind, without signing in to ghcr.io: a job and a project with requirements, each in a pod |
-| `secfix.yml` | by hand (a daily schedule is commented out) | [secubot](https://github.com/damhau/secubot): Trivy, govulncheck, gosec and Semgrep, then Claude triages each finding and proposes a fix as a draft PR, or an issue ([Security scanning](docs/security-scanning.md)) |
+| `secfix.yml` | off | secubot: Claude triages what security scanners find, and proposes fixes ([Security scanning](docs/security-scanning.md)) |
 | `bench.yml` | by hand | the [benchmarks against AWX](docs/benchmarks.md) |
 
 Licensed under the Apache License 2.0.

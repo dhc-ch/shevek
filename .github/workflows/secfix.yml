@@ -6,8 +6,8 @@ name: secfix
 # model opens it as a draft PR on a secfix/<id> branch, or an issue for what
 # needs a human. Nothing is merged. .secfix.yml configures it.
 #
-# Live since 2026-11-02: it publishes. By hand for now (gh workflow run
-# secfix.yml); M9-05 (damhau/awxnext#108) schedules it daily and blocks egress.
+# Off: this repository does not have the secrets below, without which a run
+# fails. docs/security-scanning.md says how to turn it on.
 on:
   workflow_dispatch:
   # schedule: [{ cron: "23 3 * * *" }] 

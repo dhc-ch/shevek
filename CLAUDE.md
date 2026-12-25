@@ -33,11 +33,10 @@ Run the tests of what you changed, and nothing else: CI runs the rest on push.
 - **Workflows, Compose, docs:** check that the file parses; there is nothing to run locally.
   A workflow is tested by its first run. A new setting or environment variable is Go code:
   `make test` checks `docs/configuration.md` and `config.Vars`.
-- **Before a milestone closes:** `gh workflow run full.yml` and `gh workflow run secfix.yml`.
+- **Before a milestone closes:** `gh workflow run full.yml` and `make vuln` (needs Docker).
   full.yml also runs nightly: every Go test with the race detector, the chart and image tests,
-  the import from a real AWX, and the compat suites; `make test-full` is the local Go part of it. secfix.yml is secubot
-  (below): read its run summary. `make vuln` scans by hand, with Docker, and covers both images;
-  secubot builds only the all-in-one.
+  the import from a real AWX, and the compat suites; `make test-full` is the local Go part of it. `make vuln` scans the
+  code, the UI's packages and both images.
 
 Writing and running Go tests:
 
@@ -71,11 +70,8 @@ CI and the browser:
     Ansible runner change;
     `compose.yml` (the image with Compose) when Compose, the Dockerfile or the job helper do.
 - **Security scanning** (docs/security-scanning.md): nothing fails CI on a known
-  vulnerability. `secfix.yml` runs secubot: Trivy, govulncheck, gosec and Semgrep, then Claude
-  triages each finding and proposes a fix as a draft PR on a `secfix/<id>` branch, or an
-  issue. It runs by hand, live; its daily schedule is commented out in `secfix.yml`.
-  `.secfix.yml` configures it. It publishes as the owner's secubot GitHub App, so CI runs on
-  its PRs as on any other. Dependabot proposes the plain upgrades, and CodeQL analyzes each
+  vulnerability. `secfix.yml` runs secubot, which has Claude triage and fix what
+  scanners find; it is off, as the repository has none of its secrets. Dependabot proposes the plain upgrades, and CodeQL analyzes each
   push.
 - **Checking the UI in a browser:** use the compat stack at http://localhost:8053
   (`admin` / `compat`), started with the UI override:

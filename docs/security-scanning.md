@@ -1,6 +1,6 @@
 # Security scanning
 
-Four things look for vulnerabilities in Shevek. None merges anything: the maintainer
+Three things look for vulnerabilities in Shevek, and a fourth, secubot, is off. None merges anything: the maintainer
 reviews and merges every PR. A contributor needs none of them; `make vuln` runs without any
 account.
 
@@ -13,6 +13,10 @@ account.
 No scan fails CI: a vulnerability becomes an alert, an issue or a PR.
 
 ## secubot
+
+**secubot is off here:** the repository has none of its secrets, so a run of `secfix.yml` fails. To
+turn it on, add `ANTHROPIC_API_KEY`, and `SECUBOT_APP_ID` and `SECUBOT_APP_PRIVATE_KEY` of a GitHub
+App installed on the repository, then run it by hand.
 
 [secubot](https://github.com/damhau/secubot) is a reusable workflow of the maintainer's, optional here. Shevek calls it
 from [secfix.yml](../.github/workflows/secfix.yml), pinned to a release's commit, and
@@ -60,7 +64,7 @@ reasoning. It also lists the findings left alone, and why. Claude runs on the
 `ANTHROPIC_API_KEY` secret, within `.secfix.yml`'s budgets: $1.50 per triage (one session for
 each finding) and $5 per fix.
 
-**Today it runs by hand, and publishes** (since 2026-11-02): `gh workflow run secfix.yml`,
+**Once it is on, it runs by hand, and publishes:** `gh workflow run secfix.yml`,
 or Actions, secfix, Run workflow. Each fix's patch is also kept in the run's
 `secubot-fix-<id>` artifacts. To try it without publishing, put `dry-run: true` back under
 `with:` in `secfix.yml`: a dry run scans, triages and fixes, but opens nothing. A daily
