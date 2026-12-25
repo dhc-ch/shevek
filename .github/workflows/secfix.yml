@@ -1,6 +1,6 @@
 name: secfix
 
-# secubot (docs/operations.md, "Security scanning"): Trivy, govulncheck, gosec
+# secubot (docs/security-scanning.md): Trivy, govulncheck, gosec
 # and Semgrep scan Shevek; Claude triages each finding, read-only, and
 # proposes a fix verified by the build, the tests and a rescan; a step with no
 # model opens it as a draft PR on a secfix/<id> branch, or an issue for what

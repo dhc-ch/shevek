@@ -72,7 +72,7 @@ func TestCheckWithoutEvents(t *testing.T) {
 	if err := Check(am, `event.data.labels.severity > 1`, Bool); err == nil {
 		t.Error("alert labels are strings")
 	}
-	// The remediation rule of docs/operations.md.
+	// The remediation rule of docs/event-rules.md.
 	for expr, want := range map[string]Want{
 		`event.type == "alert.firing" && event.data.labels.alertname == "ServiceDown"`: Bool,
 		`event.data.labels.instance`:               String,

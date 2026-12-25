@@ -43,5 +43,5 @@ there:
 
 ```sh
 python3 -m http.server 8099
-# http://localhost:8099/docs/design/mockups/settings/signin.html
+# http://localhost:8099/docs/history/design/mockups/settings/signin.html
 ```

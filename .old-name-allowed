@@ -5,6 +5,8 @@
 ^\.old-name-allowed
 ^Makefile:
 ^docs/naming\.md:
+^docs/history/README\.md:
+^docs/history/roadmap\.md:
 
 # The archived repository, which holds the earlier history and issues.
 damhau/awxnext(#[0-9]+|@[0-9a-f]+|/(issues|pull|commit|actions))

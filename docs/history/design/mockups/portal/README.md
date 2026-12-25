@@ -1,7 +1,7 @@
 # Portal mockups (roadmap M15)
 
 Mockups of the self-service portal, made while M15 was designed (Decision 21
-in [ROADMAP.md](../../../ROADMAP.md)). Like the screens one level up, they are
+in [roadmap.md](../../../roadmap.md)). Like the screens one level up, they are
 design-tool sources: they don't render standalone, but the markup, the inline
 styles and the data logic at the bottom of each file are the spec for layout,
 spacing and copy. For behaviour, the issues are the spec; where a mockup and

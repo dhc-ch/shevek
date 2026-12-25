@@ -135,7 +135,7 @@ Only a `string` output can be secret. For a secret output:
 - the server removes its value from the `set_stats` task's events, and from the
   stats event, before they are stored, and masks it in every event after them,
   as it masks credentials
-  ([Secrets in job output](operations.md#secrets-in-job-output));
+  ([Secrets in job output](secrets.md#secrets-in-job-output));
 - the job's artifacts keep it encrypted and show it as `$encrypted$`;
 - the next nodes of a workflow get the value as a variable, as they get a
   survey password: decrypted for the job, `$encrypted$` in its variables, and

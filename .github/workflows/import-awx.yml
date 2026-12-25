@@ -2,7 +2,7 @@
 # Shevek from the Helm chart, in one kind cluster. test/awximport/awximport.py
 # fills AWX through its API; a job proves that what it wrote works there. Then
 # the dry run, which must write nothing and report what the import does; the
-# import, as docs/operations.md tells an operator to run it; a comparison of the
+# import, as docs/migrate-from-awx.md tells an operator to run it; a comparison of the
 # two through /api/v2; and a job on Shevek that needs the imported secrets.
 #
 # The checks after the import run even if an earlier one fails, so one run shows

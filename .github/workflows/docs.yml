@@ -1,0 +1,20 @@
+name: Docs
+
+# The Markdown files' links and anchors, offline, and that docs/README.md
+# reaches every page (make links). ci.yml skips the pushes that change only docs.
+on:
+  push:
+    branches: [main]
+    paths: ["**.md", scripts/check-links.py, .github/workflows/docs.yml]
+  pull_request:
+    paths: ["**.md", scripts/check-links.py, .github/workflows/docs.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: make links

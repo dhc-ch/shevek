@@ -17,8 +17,8 @@ provider) must keep working against it.
     `import-awx.yml`). What differs on purpose is in its `known-differences.yml`.
 - `ui/`: the web UI. Its logic lives in `ui/src/lib/*.ts`, with a Vitest test next to each file.
 - `compat/`: AWX's own client test suites, run against a throwaway stack (`compat/run.py`).
-- `deploy/`: Compose and the Helm chart. `docs/` holds the operator guide, the configuration
-  reference, the parity table and the roadmap.
+- `deploy/`: Compose and the Helm chart. `docs/README.md` is the index of the docs: one page per
+  subject. `make links` checks their links, and that the index reaches each page.
 
 ## Tests
 
@@ -70,7 +70,7 @@ CI and the browser:
   - `helm.yml` (the chart in kind) runs when the chart, the Dockerfile, the agent or the
     Ansible runner change;
     `compose.yml` (the image with Compose) when Compose, the Dockerfile or the job helper do.
-- **Security scanning** (docs/operations.md, "Security scanning"): nothing fails CI on a known
+- **Security scanning** (docs/security-scanning.md): nothing fails CI on a known
   vulnerability. `secfix.yml` runs secubot: Trivy, govulncheck, gosec and Semgrep, then Claude
   triages each finding and proposes a fix as a draft PR on a `secfix/<id>` branch, or an
   issue. It runs by hand, live; its daily schedule is commented out in `secfix.yml`.
@@ -98,7 +98,7 @@ CI and the browser:
   setting in `ui/src/lib/settingsLayout.ts`: the layout's test fails until it is placed.
 - A feature comes with tests, docs, and its row in `docs/parity.md`. When a compat target starts
   passing, remove it from `compat/known-failures.yml`.
-- The roadmap is `docs/ROADMAP.md`, tracked on GitHub as milestones and issues. Keep the two in
+- The roadmap is `docs/ROADMAP.md`, one page; GitHub has its milestones and issues. Keep the two in
   sync.
 - A resource declares its security, and `TestResourcesDecideTheirSecurity` fails until it does:
   `Sensitive` on a field that can hold a secret, `ChildPerm` on an associable sublist, and

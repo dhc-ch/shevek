@@ -88,7 +88,7 @@ jobs:
           export SHEVEK_TEST_KIND_URL=http://127.0.0.1:8052
           export SHEVEK_TEST_KIND_PASSWORD="$(kubectl get secret shevek-secrets -o jsonpath='{.data.admin-password}' | base64 -d)"
           go test -count=1 -v ./test/kind/
-      # docs/operations.md, Backup and restore: into a new release.
+      # docs/backup.md: into a new release.
       - name: backup and restore into a new release
         run: |
           kubectl exec deploy/shevek -- env SHEVEK_BACKUP_PASSPHRASE=ci-backup shevek backup -o - > /tmp/shevek.tar.gz

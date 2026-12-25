@@ -1,12 +1,13 @@
 # Shevek
 
 A re-implementation of [AWX](https://github.com/ansible/awx) with a Go control plane,
-an AWX-compatible `/api/v2`, and a new UI. See [docs/PLAN.md](docs/PLAN.md) for the
-design, scope and roadmap.
+an AWX-compatible `/api/v2`, and a new UI. The
+[documentation](docs/README.md) says how to run and use it, and how it is
+[built](docs/architecture.md).
 
-**Status:** early development. The API, job execution (local, remote agents,
+**Status:** young, before its first release. The API, job execution (local, remote agents,
 Kubernetes container groups), workflows, schedules, notifications, GitOps, the AWX
-importer and the web UI are in place; see [docs/PLAN.md](docs/PLAN.md) for what's next and
+importer and the web UI are in place; see the [roadmap](docs/ROADMAP.md) for what's next,
 [docs/parity.md](docs/parity.md) for a feature by feature comparison with AWX 24.6, and
 [docs/benchmarks.md](docs/benchmarks.md) for measures against it.
 
@@ -14,13 +15,14 @@ importer and the web UI are in place; see [docs/PLAN.md](docs/PLAN.md) for what'
 
 ```sh
 cd deploy/compose
-export SHEVEK_SECRET_KEY=$(openssl rand -hex 32) SHEVEK_DB_PASSWORD=$(openssl rand -hex 16)
+[ -f .env ] || printf 'SHEVEK_SECRET_KEY=%s\nSHEVEK_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > .env
 SHEVEK_ADMIN_PASSWORD=admin docker compose up -d --build
 docker compose exec shevek seed-demo --jobs    # optional demo content
 ```
 
-Keep the secret key: it decrypts the stored credentials. The database password only
-applies when the database volume is first created.
+Keep `.env`: its secret key decrypts the stored credentials, and its database password
+only applies when the database volume is first created. Without it, PostgreSQL answers
+"password authentication failed" ([start again](docs/install.md#docker-compose)).
 
 Open http://localhost:8052 and sign in as `admin`. The Compose install uses the
 `all-in-one` image, where jobs run inside the Shevek container with ansible-runner
@@ -74,7 +76,7 @@ on :8052. `uv run --no-project scripts/seed-demo.py --jobs` fills it with demo c
 
 Every environment variable and setting is in the [configuration reference](docs/configuration.md),
 generated from the code (`go run ./cmd/gendocs`). Installing, upgrading, high availability,
-migrating from AWX and the master key: the [operator guide](docs/operations.md).
+migrating from AWX and the master key: the [documentation](docs/README.md).
 The UI is in English and French; adding a language: [translations](docs/translations.md).
 
 Capacity follows AWX's formula: 4 forks per CPU and one fork per 100 MB of memory after 2 GiB
@@ -234,8 +236,9 @@ CI runs in tiers:
 | `helm.yml` | pushes to `main` and PRs that change the chart, the Dockerfile, the agent or the Ansible runner | the Helm chart in kind: a job in a container group, upgrade, backup and restore |
 | `compose.yml` | pushes to `main` and PRs that change Compose, the Dockerfile or the job helper | the all-in-one image with Compose: jobs as job users |
 | `full.yml` | nightly, and by hand before a milestone closes (`gh workflow run full.yml`) | every Go test with the race detector, MinIO and Azurite; `helm.yml` and `compose.yml`; the compatibility suites (`compat.yml`), a job each |
+| `docs.yml` | pushes to `main` and PRs that change a Markdown file | their links and anchors, and that [docs/README.md](docs/README.md) reaches every page |
 | `published.yml` | by hand, after `main` or a release publishes | the published chart and images in kind, without signing in to ghcr.io: a job and a project with requirements, each in a pod |
-| `secfix.yml` | by hand (a daily schedule is commented out) | [secubot](https://github.com/damhau/secubot): Trivy, govulncheck, gosec and Semgrep, then Claude triages each finding and proposes a fix as a draft PR, or an issue ([Security scanning](docs/operations.md#security-scanning)) |
+| `secfix.yml` | by hand (a daily schedule is commented out) | [secubot](https://github.com/damhau/secubot): Trivy, govulncheck, gosec and Semgrep, then Claude triages each finding and proposes a fix as a draft PR, or an issue ([Security scanning](docs/security-scanning.md)) |
 | `bench.yml` | by hand | the [benchmarks against AWX](docs/benchmarks.md) |
 
 Licensed under the Apache License 2.0.

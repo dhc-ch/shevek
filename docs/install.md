@@ -1,0 +1,156 @@
+# Install Shevek
+
+Shevek is one binary (`shevek serve`) and a PostgreSQL database: 16 is the version CI tests, 13
+or newer has what Shevek uses. Two
+images are built from the [Dockerfile](../Dockerfile):
+
+- **default** (`ghcr.io/dhc-ch/shevek`): the server, git, ssh and PostgreSQL 16's client tools,
+  without Python or Ansible. The Helm chart uses it: playbooks, inventory updates and the
+  install of a project's roles and collections run in pods.
+- **all-in-one** (`ghcr.io/dhc-ch/shevek-all-in-one`): the same, with ansible-core and
+  ansible-runner, so that jobs can run inside the server's container
+  (`SHEVEK_CONTAINER_RUNTIME=none`). Compose uses it, and so does the chart where Ansible runs
+  outside job pods: its agent, and the replicas with `containerGroups.rbac=false`. The
+  `shevek inventory-import` command needs it too.
+
+An execution environment's image can't start with `-` or hold spaces or control characters:
+podman and docker would read it as an option. One saved before this check, or
+`SHEVEK_DEFAULT_EE_IMAGE`, fails its jobs with that message.
+
+Whatever the install, choose the **master key** first (see [Master key](secrets.md#master-key)): with
+the default local provider it is `SHEVEK_SECRET_KEY`, and losing it makes every stored
+secret unreadable.
+
+A new install starts with one organization, `Default`, whose Galaxy credential is the public
+`Ansible Galaxy`, as in AWX. AWX's demo project, inventory, credential and job template aren't
+created. Each start creates `Default` again when no organization is left. An
+[import from AWX](migrate-from-awx.md) merges AWX's own `Default` into it.
+
+## Docker Compose
+
+For one machine: PostgreSQL and Shevek ([deploy/compose](../deploy/compose/docker-compose.yml)).
+
+```sh
+cd deploy/compose
+[ -f .env ] || printf 'SHEVEK_SECRET_KEY=%s\nSHEVEK_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > .env
+SHEVEK_ADMIN_PASSWORD='a strong password' docker compose up -d --build
+```
+
+Then open `http://localhost:8052` and sign in as `admin`. Set `SHEVEK_BASE_URL` to the URL
+users reach it at (behind a TLS proxy: `https://shevek.example.com`). Keep `.env`, which
+`docker compose` reads: its secret key decrypts the stored credentials, and its database password
+applies only when the database volume is first created.
+
+If the log says "password authentication failed", the volume was created with another password, or a
+variable exported in your shell replaces `.env`'s (`unset SHEVEK_SECRET_KEY SHEVEK_DB_PASSWORD`). To
+start again without the data, `docker compose down --volumes` **deletes the database** and the
+projects; then start as above.
+
+Jobs run inside the Shevek container
+(runtime `none`), each as a job user of its own; the log says "jobs run as job users" at
+start. See "Job isolation" in the [README](../README.md#job-isolation-and-the-none-runtime).
+
+## Kubernetes with Helm
+
+Each release (a `v*` tag) publishes the images and the chart, as `oci://ghcr.io/dhc-ch/charts/shevek`:
+
+```sh
+helm install shevek oci://ghcr.io/dhc-ch/charts/shevek --namespace shevek --create-namespace \
+  --set ingress.enabled=true --set ingress.host=shevek.example.com
+kubectl -n shevek get secret shevek-secrets -o jsonpath='{.data.admin-password}' | base64 -d
+```
+
+Each push to `main` that passes CI also publishes the chart, as a pre-release of the next
+release: version `<next release>-main.<commit time>` (UTC, `YYYYMMDDHHMMSS`), such as
+`0.1.0-main.20261119110604`, whose default image is that commit's
+`shevek:main-<commit time>-<commit>`. Helm skips pre-releases unless you pass
+`--devel` (the newest) or `--version`, so before the first release, add one of them to the
+command above.
+
+From a checkout, the chart installs the images of `main`. To try a change, build the
+image, push it where the cluster pulls from (or `kind load docker-image`), and install the chart
+from `deploy/helm/shevek`:
+
+```sh
+docker build -t registry.example.com/shevek:dev .
+docker push registry.example.com/shevek:dev
+helm install shevek deploy/helm/shevek --namespace shevek --create-namespace \
+  --set image.repository=registry.example.com/shevek --set image.tag=dev
+```
+
+The chart ([deploy/helm/shevek](../deploy/helm/shevek/values.yaml)) creates the master key,
+the admin password and, with the bundled PostgreSQL, its password, in the secret
+`shevek-secrets`, kept across upgrades and when the release is uninstalled. For production:
+
+- an external PostgreSQL: `--set postgresql.bundled=false --set postgresql.external.existingSecret=db`,
+  the secret holding the URL under `url` (or `postgresql.external.key`: `uri` for the
+  `<cluster>-app` secret of a CloudNativePG cluster);
+- your own master key: `--set secretKey.existingSecret=shevek-master-key` (key `secret-key`), or
+  a KMS (Vault Transit, Azure Key Vault) through `env`;
+- `replicaCount: 2` or more (see [High availability](high-availability.md));
+- jobs: nothing to set up. As in AWX, each playbook runs in a pod of its own, in the release's
+  namespace, created with the chart's service account: the `default` instance group is a
+  container group, and the replicas are control nodes, which run project updates and system
+  jobs only. An instance group of yours that holds only replicas runs nothing: its jobs wait.
+  Only superusers and an instance group's admins set its pod spec, which can mount any secret
+  of the namespace. With `--set containerGroups.rbac=false` the replicas run the playbooks and
+  have no Kubernetes token; container groups then need a Kubernetes credential, and the hub
+  reads no collection docs in pods;
+- a login to Vault with the pod's Kubernetes token: `--set serviceAccount.mountToken=true`,
+  which playbooks can read too when they run on the replicas.
+  Playbooks that run on the replicas (runtime `none`) run as the server's user there:
+  the chart's `emptyDir` is writable by others, so job users are refused (README, "Job
+  isolation").
+
+The pods run as their image's user, with no privileges, no capabilities, the `RuntimeDefault`
+seccomp profile and a read-only root file system, with `emptyDir` volumes where they write
+(`podSecurityContext` and `securityContext`, and the same under `postgresql` for the bundled
+PostgreSQL, which runs as its image's `postgres` user, uid 999). With the `podman` or `docker`
+runtime (`containerRuntime`, `agent.runtime`), give `securityContext` what the runtime needs.
+The replicas' limits (`resources`: 2 CPUs and 2 GiB by default) set their capacity: the chart
+passes them as `SYSTEM_TASK_ABS_CPU` and `SYSTEM_TASK_ABS_MEM`, so jobs that run on the
+replicas don't take more forks than the limits hold. To run more jobs on each replica, raise
+the limits.
+
+### With Argo CD or Flux
+
+They render the chart with `helm template`, where the lookup that keeps the generated secrets
+finds nothing, so each sync would generate a new master key. Give the chart its secrets
+instead (from External Secrets, Sealed Secrets...), with an external PostgreSQL, and turn off
+the migration Job: Argo CD runs Helm's pre-upgrade hook before every sync, the first one
+included, when the database does not exist yet. The replicas apply the migrations as they
+start.
+
+```yaml
+admin:
+  existingSecret: shevek-secrets     # key "password"
+secretKey:
+  existingSecret: shevek-secrets     # key "secret-key"
+postgresql:
+  bundled: false
+  external:
+    existingSecret: shevek-db-app    # a CloudNativePG cluster's secret
+    key: uri
+migrations:
+  enabled: false
+```
+
+The images of `main` are published as `ghcr.io/dhc-ch/shevek:main-<commit time>-<commit>`, and
+`shevek-all-in-one` with the same tag (UTC, `YYYYMMDDHHMMSS`), so they sort by date: Argo CD Image Updater can follow them with the
+`alphabetical` strategy and `allowTags: regexp:^main-[0-9]{14}-[0-9a-f]{7}$`. When it, or
+kustomize, changes the image, `SHEVEK_SHIM_IMAGE` keeps the chart's: copy the image into it
+with a kustomize replacement, so container group job pods get the server's own version.
+Pin the chart itself at one of `main`'s versions, as kustomize's `helmCharts` take it
+(`repo: oci://ghcr.io/dhc-ch/charts`, `version: 0.1.0-main.<commit time>`), and move it
+when the chart changes: the Image Updater moves only the image.
+
+## From the binary
+
+```sh
+export SHEVEK_DATABASE_URL=postgres://shevek:...@db:5432/shevek SHEVEK_SECRET_KEY=...
+shevek createsuperuser --username admin --password '...'
+shevek serve
+```
+
+`serve` applies the database migrations at start. It needs `git` for project syncs, and for
+`SHEVEK_CONTAINER_RUNTIME` either `podman`, `docker`, or `none` with ansible-runner on the PATH.

@@ -114,7 +114,7 @@ SHEVEKBENCH_PASSWORD=... ./shevekbench rules --url https://shevek.example.com --
 ## Secrets in job output
 
 AWX doesn't mask secrets in job output, so this measure is Shevek's alone
-([what Shevek masks](operations.md#secrets-in-job-output)). Each event goes through one
+([what Shevek masks](secrets.md#secrets-in-job-output)). Each event goes through one
 `strings.Replacer` that holds every form of every secret the run was handed. The replacer is a
 trie, so it reads each event once, however many secrets there are.
 
@@ -157,7 +157,7 @@ SHEVEKBENCH_PASSWORD=... ./shevekbench masking --url https://shevek.example.com 
 
 ## Reports
 
-The reports are Shevek's alone ([Reports](operations.md#reports)). `shevekbench reports` writes a
+The reports are Shevek's alone ([Reports](reports.md#reports)). `shevekbench reports` writes a
 large history straight into the report tables, since running a million jobs would measure the
 job runner instead: 1,000,000 runs of 500 templates over 400 days, in two organizations, and
 6,000,000 host days, 5,000 hosts that 3 templates each run every day. Then it requests each

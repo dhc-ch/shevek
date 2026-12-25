@@ -1,0 +1,30 @@
+# High availability
+
+Run two or more control nodes on one database:
+
+- each with a unique `SHEVEK_NODE_NAME`, and an `SHEVEK_INTERNAL_URL` the others reach (the
+  Helm chart sets both from the pod);
+- the same master key configuration, and the same `SHEVEK_BASE_URL`;
+- behind a load balancer: any node serves the API, the UI and websockets, with health checks
+  on `/api/v2/ping/`. No session affinity is needed; live job events reach viewers on every
+  node.
+
+One node at a time dispatches jobs, by a database lock; when it stops, another takes over. Each
+node runs jobs up to its capacity. Instance groups choose where jobs run: AWX's membership
+policies, `max_concurrent_jobs` and `max_forks`. `shevek list-instances` shows the nodes,
+their groups and heartbeats.
+
+A control node sends a heartbeat every 15 seconds. When one has been silent for 2 minutes, the
+dispatching node fails the jobs it was running and marks it lost, as AWX does: **unavailable**,
+with no capacity, so its groups' capacity drops. Its next heartbeat makes it ready again. With
+`SHEVEK_AUTO_DEPROVISION_INSTANCES=true` a lost node is deleted instead, once its jobs have
+failed, and the group policies apply again. A node deleted that way registers again if it
+comes back. The Helm chart turns this on (`autoDeprovisionInstances`), because each rollout's
+pods have new names. A node provisioned with `shevek provision-instance` that has not started
+yet is never lost.
+
+Remote execution nodes run `shevek agent`, which dials back to the control plane: no inbound
+port, any node can take its connection. Container groups run each job in a pod.
+
+The database is the one shared piece: use a PostgreSQL with failover, such as a managed
+service, Patroni or CloudNativePG. Nodes reconnect when it comes back.

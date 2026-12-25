@@ -212,7 +212,7 @@ At launch:
 
 A generated password is stored encrypted, shown as `$encrypted$` in the job's
 variables, and masked in its output, as a password answer is
-([Secrets in job output](operations.md#secrets-in-job-output)). A relaunch
+([Secrets in job output](secrets.md#secrets-in-job-output)). A relaunch
 reuses it. AWX clients ignore `value_from`, as they ignore `choices_from`: the
 launch form of the `awx` CLI and the collection doesn't ask computed questions,
 because they aren't in `variables_needed_to_start`.

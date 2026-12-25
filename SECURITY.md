@@ -41,5 +41,5 @@ Please give us the time to ship the fix before disclosing the flaw yourself.
   report them to their projects. A way through Shevek to reach them is in scope.
 - What a user can already do with the rights they were given: running a playbook on the hosts
   of an inventory they may use, or reading the output of a job they may see.
-- Known vulnerabilities in dependencies that Shevek's code does not reach: CI checks for them
-  daily (docs/operations.md, "Security scanning") and Dependabot proposes the upgrades.
+- Known vulnerabilities in dependencies that Shevek's code does not reach: Dependabot
+  watches for them and proposes the upgrades (docs/security-scanning.md).

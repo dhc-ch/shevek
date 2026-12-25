@@ -1,4 +1,4 @@
-# secubot's configuration (docs/operations.md, "Security scanning"), read by
+# secubot's configuration (docs/security-scanning.md), read by
 # .github/workflows/secfix.yml. The reference is secubot's
 # docs/configuration.md; check this file with `secubot config-check --repo .`.
 version: 1

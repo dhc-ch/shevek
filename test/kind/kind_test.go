@@ -152,8 +152,8 @@ func TestContainerGroupJob(t *testing.T) {
 	}
 }
 
-// A backup of the release restored into another (docs/operations.md, Backup
-// and restore): the templates of the backed up install launch, their
+// A backup of the release restored into another (docs/backup.md):
+// the templates of the backed up install launch, their
 // projects checked out again by the restore's project updates.
 func TestRestoredInstall(t *testing.T) {
 	a := connect(t, "SHEVEK_TEST_KIND_RESTORED_URL")

@@ -91,7 +91,7 @@ jobs:
   # On main, once the tests pass: the server's image and the all-in-one, tagged
   # main-<commit time, UTC, YYYYMMDDHHMMSS>-<commit>, which sorts by date, and
   # main. Argo CD Image Updater follows the dated tags into the GitOps repo
-  # (docs/operations.md, "With Argo CD or Flux"). Then the chart, as
+  # (docs/install.md, "With Argo CD or Flux"). Then the chart, as
   # oci://ghcr.io/<owner>/charts/shevek version <Chart.yaml's>-main.<commit
   # time>, a pre-release of the next release, with those images as its default.
   image:

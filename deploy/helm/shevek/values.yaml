@@ -166,7 +166,7 @@ env: []
 
 # The Shevek pods (replicas, migration Job, agent): the image's user, no
 # privileges, a read-only root file system (/tmp is an emptyDir). The chart's
-# volumes keep jobs from running as job users (docs/operations.md), so the job
+# volumes keep jobs from running as job users (README, "Job isolation"), so the job
 # helper's capabilities are not needed. The podman and docker runtimes
 # (containerRuntime, agent.runtime) need more: override securityContext.
 podSecurityContext:

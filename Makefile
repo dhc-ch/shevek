@@ -1,4 +1,4 @@
-.PHONY: build ui ui-dev test test-ui test-full vet fmt-check dev-db run images vuln vuln-go vuln-web vuln-images sbom pinned-actions old-name
+.PHONY: build ui ui-dev test test-ui test-full vet fmt-check dev-db run images vuln vuln-go vuln-web vuln-images sbom pinned-actions old-name links
 
 # Vulnerability scanners, each pinned (Trivy's image by digest).
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.9.0
@@ -54,7 +54,7 @@ dev-db:
 run: build
 	SHEVEK_DEV=1 ./bin/shevek serve
 
-# Known vulnerabilities, by hand (docs/operations.md, "Security scanning").
+# Known vulnerabilities, by hand (docs/security-scanning.md).
 # In CI, secubot scans (secfix.yml), but it builds only the all-in-one image:
 # vuln-images is the only scan of the Shevek image.
 vuln: vuln-go vuln-web vuln-images
@@ -106,6 +106,10 @@ pinned-actions:
 		echo "Pin these actions to a commit, with the version in a comment:"; \
 		echo "$$unpinned"; exit 1; \
 	fi
+
+# Links and anchors of the Markdown files, and docs/README.md's reach.
+links:
+	@python3 scripts/check-links.py
 
 # The project's first name only where .old-name-allowed says it belongs.
 old-name:
