@@ -18,4 +18,4 @@ regexTarget = "match"
 
 [[allowlists]]
 description = "The demo sign-in of README.md's quick start"
-regexes = ['''^admin:admin$''']
+regexes = ['''^admin:admin$''', '''^admin:\$\{SHEVEK_PASSWORD:-admin\}$''']
