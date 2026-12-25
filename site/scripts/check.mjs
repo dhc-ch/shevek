@@ -1,5 +1,6 @@
 // Checks the built site: every internal link and anchor exists, links to the repository name a file it has,
 // nothing loads from another host, and each page has a title, a description and the trademark notice.
+// The home page's install commands must be the README's, and its times those of docs/benchmarks.md.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,6 +41,16 @@ for (const [file, text] of html) {
     else if (hash && ids.has(target) && !ids.get(target).has(decode(hash.slice(1)))) fail(`${url}: no such heading`)
   }
 }
+
+const home = html.get('index.html')
+const readme = readFileSync(join(root, 'README.md'), 'utf8').split('\n')
+const text = (markup) => markup.replaceAll('&quot;', '"').replaceAll('&#34;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
+for (const [, commands] of home.matchAll(/<pre[^>]*>([^<]*)<\/pre>/g))
+  for (const line of text(commands).split('\n')) if (!readme.includes(line)) errors.push(`index.html: not in the README: ${line}`)
+const measured = readFileSync(join(root, 'docs/benchmarks.md'), 'utf8')
+const times = [...home.matchAll(/<em[^>]*>([\d,]+) ms<\/em>/g)].map((m) => m[1])
+for (let i = 0; i < times.length; i += 2) if (!new RegExp(`\\| ${times[i]} / [\\d,]+ ms \\| ${times[i + 1]} / `).test(measured)) errors.push(`index.html: ${times[i]} and ${times[i + 1]} ms are not in docs/benchmarks.md`)
+if (!times.length) errors.push('index.html: no measured times')
 for (const e of [...new Set(errors)]) console.error(e)
 console.log(`${files.length} pages checked, ${errors.length} problems`)
 process.exit(errors.length ? 1 : 0)
