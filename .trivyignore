@@ -1,3 +1,7 @@
 # Vulnerabilities Trivy accepts, in make vuln-images and in secubot's scans:
 # one ID per line, each with the reason it is accepted and when to look again
 # (Trivy's `exp:YYYY-MM-DD` after the ID ends the exception on that date).
+
+# pip carries setuptools' pkg_resources, and Trivy reports the whole of
+# setuptools. The flaw is in its PackageIndex, which the image doesn't have.
+CVE-2025-47273 exp:2027-06-30
