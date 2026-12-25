@@ -90,7 +90,7 @@ func TestActivityStreamLaunchesAndAssignments(t *testing.T) {
 		"permissions": []string{"awx.view_jobtemplate", "awx.execute_jobtemplate"}}), 201).id()
 	must(t, a.post("role_team_assignments/", map[string]any{"role_definition": rd, "team": must(t, a.post("teams/", map[string]any{"name": uniq("t"), "organization": f.org}), 201).id(), "object_id": jt}), 201)
 	found := false
-	for _, e := range entries(fmt.Sprintf("activity_stream/?object1=role_definition&operation=associate")) {
+	for _, e := range entries("activity_stream/?object1=role_definition&operation=associate") {
 		ch, _ := e["changes"].(map[string]any)
 		if e["object2"] == "team" && ch["object_id"] == float64(jt) && ch["content_type"] == "awx.jobtemplate" && actor(e) == "admin" {
 			found = true

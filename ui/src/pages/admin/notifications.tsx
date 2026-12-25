@@ -697,7 +697,7 @@ function NTForm({ nt }: { nt?: NT }) {
 type Use = { type: string; id: number; name: string; events: string[]; inventory?: number }
 
 /** Where a use of a notification is changed: the Notifications tab of its object. */
-function usePath(u: Use): string {
+function pathOfUse(u: Use): string {
   switch (u.type) {
     case 'job_template':
       return `/templates/job/${u.id}/notifications`
@@ -728,7 +728,7 @@ function UsedBy({ id }: { id: number | string | undefined }) {
         <ul className="stack" style={{ gap: 8, margin: 0, padding: 0, listStyle: 'none' }}>
           {rows.map((u) => (
             <li key={`${u.type}:${u.id}`}>
-              <Link to={usePath(u)}>{u.name}</Link>
+              <Link to={pathOfUse(u)}>{u.name}</Link>
               <div className="faint small">
                 {typeLabel(u.type)} {tr('· on')} {u.events.map(eventLabel).join(', ')}
               </div>

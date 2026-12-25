@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
@@ -348,21 +347,4 @@ func edaRulebookSources(c *Ctx, w http.ResponseWriter, r *http.Request) {
 	from := min((page-1)*size, len(list))
 	to := min(from+size, len(list))
 	writeEDAPage(w, r, int64(len(list)), page, size, list[from:to])
-}
-
-// edaFirstError is a validation error's first message, for the messages
-// EDA builds from it.
-func edaFirstError(err error) string {
-	var ae *api.Error
-	if errors.As(err, &ae) {
-		if body, ok := ae.Body.(Obj); ok {
-			for k, v := range body {
-				if l, ok := v.([]string); ok && len(l) > 0 {
-					return fmt.Sprintf("%s: %s", k, l[0])
-				}
-				return fmt.Sprintf("%s: %v", k, v)
-			}
-		}
-	}
-	return err.Error()
 }

@@ -16,7 +16,6 @@ import (
 // freshDB creates an empty, migrated database for tests that need isolation.
 func freshDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	setup(t)
 	ctx := context.Background()
 	name := fmt.Sprintf("shevek_kr_%d", time.Now().UnixNano())
 	admin, err := pgx.Connect(ctx, databaseURL("postgres"))

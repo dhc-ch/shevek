@@ -140,13 +140,6 @@ func udpReceiver(t *testing.T) (*receiver, int) {
 	return r, pc.LocalAddr().(*net.UDPAddr).Port
 }
 
-func portOf(t *testing.T, u string) int {
-	_, p, _ := net.SplitHostPort(strings.TrimPrefix(strings.TrimPrefix(u, "https://"), "http://"))
-	var n int
-	fmt.Sscan(p, &n)
-	return n
-}
-
 // AWX's external logging: its loggers, formatted as its LogstashFormatter,
 // sent over HTTPS/HTTP, TCP and UDP to receivers the test starts.
 func TestExternalLogging(t *testing.T) {

@@ -157,8 +157,6 @@ func validateSourceParameters(c *Ctx, v any, _ Obj) error {
 	return nil
 }
 
-var sourceHTTPFields = []string{"url", "parameters", "credential", "cache_seconds"}
-
 func saveChoiceSource(c *Ctx, old, data Obj) error {
 	merged := Obj{}
 	for k, v := range old {
@@ -370,7 +368,7 @@ func sourceOptions(c *Ctx, id int64, answered map[string]any) ([]choiceOption, e
 	}
 	out := make([]choiceOption, len(entries))
 	for i, e := range entries {
-		out[i] = choiceOption{Value: e.Value, Label: e.Label, Item: e.Item}
+		out[i] = choiceOption(e)
 	}
 	return out, nil
 }

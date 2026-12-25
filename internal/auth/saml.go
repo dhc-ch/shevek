@@ -466,7 +466,7 @@ func (s *SAML) serviceProvider(cfg *samlConfig, idp *samlIdP) *saml.ServiceProvi
 		if cmp == "" {
 			cmp = "exact"
 		}
-		sp.RequestedAuthnContext = &saml.RequestedAuthnContext{Comparison: cmp, AuthnContextClassRef: e.literals[0]}
+		sp.RequestedAuthnContext = &saml.RequestedAuthnContext{Comparison: cmp, AuthnContextClassRefs: e.literals[:1]}
 	}
 	return sp
 }

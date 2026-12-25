@@ -191,7 +191,6 @@ func djangoHash(pw string) string {
 }
 
 func TestImportAWX(t *testing.T) {
-	setup(t)
 	ctx := context.Background()
 	a := adminClient(t)
 	// The source AWX database lives next to the test database.

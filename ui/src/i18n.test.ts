@@ -118,12 +118,18 @@ function scan() {
           const one = lit(a1)
           const other = lit(a2)
           if (one === null || other === null) untranslated.push(`${at(n)} trn() of computed strings`)
-          else keys.set(other, at(n)), keys.set('#one ' + other, one)
+          else {
+            keys.set(other, at(n))
+            keys.set('#one ' + other, one)
+          }
         }
         if (name === 'plural' && a1) {
           const one = lit(a1)
           const many = a2 ? lit(a2) : one === null ? null : one + 's'
-          if (one !== null && many !== null) keys.set(`{n} ${many}`, at(n)), keys.set(`#one {n} ${many}`, `{n} ${one}`)
+          if (one !== null && many !== null) {
+            keys.set(`{n} ${many}`, at(n))
+            keys.set(`#one {n} ${many}`, `{n} ${one}`)
+          }
         }
       }
       // Nouns handed to the bulk bar, pluralised there: ['project', 'projects'].

@@ -299,16 +299,15 @@ type connectorWorker interface {
 }
 
 type connectorLaunch struct {
-	cfg       connectors.Config
-	spec      agent.WorkSpec
-	exe       string
-	pod       *agent.PodRequest
-	runtime   string
-	policy    string
-	delay     int
-	max       int
-	restarts  int
-	streamURL string
+	cfg      connectors.Config
+	spec     agent.WorkSpec
+	exe      string
+	pod      *agent.PodRequest
+	runtime  string
+	policy   string
+	delay    int
+	max      int
+	restarts int
 }
 
 // run is one run of a connector, from its token to its restart policy.

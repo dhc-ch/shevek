@@ -9,7 +9,6 @@ import (
 )
 
 func TestOpenAPI(t *testing.T) {
-	setup(t)
 	r := must(t, (&client{t: t}).get("/api/v2/openapi.json"), 200)
 	if r.Body["openapi"] != "3.0.3" {
 		t.Fatalf("not an OpenAPI document: %.200s", r.Raw)

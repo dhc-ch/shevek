@@ -34,7 +34,6 @@ var (
 	srv        *httptest.Server
 	app        *api.App
 	jobManager *jobs.Manager
-	dbSkip     string
 	// dbServer is the URL of the server the test databases are created on.
 	dbServer string
 )
@@ -55,8 +54,8 @@ func run(m *testing.M) int {
 	name := fmt.Sprintf("shevek_test_%d", time.Now().UnixNano())
 	admin, err := pgx.Connect(ctx, base)
 	if err != nil {
-		dbSkip = "postgres unavailable: " + err.Error()
-		return m.Run()
+		fmt.Fprintln(os.Stderr, "FAIL: the tests' PostgreSQL cannot be reached:", err)
+		return 1
 	}
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
 		panic(err)
@@ -131,15 +130,7 @@ type client struct {
 	token string
 }
 
-func setup(t *testing.T) {
-	t.Helper()
-	if dbSkip != "" {
-		t.Skip(dbSkip)
-	}
-}
-
 func adminClient(t *testing.T) *client {
-	setup(t)
 	return &client{t: t, user: "admin", pass: "admin"}
 }
 

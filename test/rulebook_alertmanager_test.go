@@ -103,10 +103,9 @@ func alertmanagerNotifications() [][]byte {
 }
 
 type amFixture struct {
-	f                  *jobFixture
-	orgName            string
-	templates          map[int64]string
-	restart, clean, pg string
+	f         *jobFixture
+	orgName   string
+	templates map[int64]string
 }
 
 func newAMFixture(t *testing.T, f *jobFixture) *amFixture {

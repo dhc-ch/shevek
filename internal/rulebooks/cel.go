@@ -308,8 +308,6 @@ func celLiteral(v any) (string, error) {
 type condCtx struct {
 	v    view
 	vars map[string]any
-	// notes are the differences of the translation, for the report.
-	notes *[]string
 }
 
 func and(a, b string) string {

@@ -40,7 +40,6 @@ func TestRootAndPing(t *testing.T) {
 }
 
 func TestProductHeaders(t *testing.T) {
-	setup(t)
 	res, err := http.Get(srv.URL + "/api/v2/ping/")
 	if err != nil {
 		t.Fatal(err)
@@ -333,7 +332,6 @@ func TestTokens(t *testing.T) {
 }
 
 func TestSessionLoginCSRF(t *testing.T) {
-	setup(t)
 	jar := &cookieJar{}
 	c := &http.Client{Jar: jar}
 	res, err := c.Post(srv.URL+"/api/login/", "application/json", strings.NewReader(`{"username":"admin","password":"admin"}`))
@@ -367,7 +365,6 @@ func TestSessionLoginCSRF(t *testing.T) {
 // The form login sends the browser to next only when it is a path on this
 // server: "/\host" and "/<tab>/host" are read as "//host" by browsers.
 func TestSessionLoginNext(t *testing.T) {
-	setup(t)
 	c := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	for next, want := range map[string]string{
 		"/#/templates":       "/#/templates",

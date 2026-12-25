@@ -236,7 +236,7 @@ function Attention({ job }: { job: Job }) {
     enabled: playbook && !!grid.data?.next,
     staleTime: Infinity,
   })
-  const events = complete ? grid.data!.results : (failed.data?.results ?? [])
+  const events = useMemo(() => (complete ? grid.data!.results : (failed.data?.results ?? [])), [complete, grid.data, failed.data])
   const g = useMemo(() => (complete ? toGrid(events) : null), [complete, events])
   const f = useMemo(() => firstFailure(events), [events])
   const taskNo = g && f ? g.tasks.findIndex((t) => t.name === f.task && t.play === f.play) + 1 : 0

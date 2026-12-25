@@ -129,11 +129,6 @@ type apiError struct {
 
 func (e *apiError) Error() string { return fmt.Sprintf("The API answered %d: %s", e.status, e.body) }
 
-func notFound(err error) bool {
-	var ae *apiError
-	return errors.As(err, &ae) && ae.status == http.StatusNotFound
-}
-
 // do serves a request to /api/v2/<path> through the API's own handlers.
 func (c *call) do(method, path string, q url.Values, body any) (any, error) {
 	var rd io.Reader = http.NoBody

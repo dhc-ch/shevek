@@ -1,0 +1,38 @@
+# Run by `make lint`.
+version: "2"
+linters:
+  default: none
+  enable: [errcheck, govet, ineffassign, staticcheck, unused]
+  settings:
+    staticcheck:
+      # ST1005: the API's error messages are sentences, as AWX's are.
+      # QF, ST1023: matters of taste.
+      checks: [all, -ST1000, -ST1003, -ST1005, -ST1016, -ST1020, -ST1021, -ST1022, -ST1023, "-QF*"]
+    errcheck:
+      # Output to a client that may be gone, and clean-up: nothing to do about
+      # an error there.
+      exclude-functions:
+        - (*encoding/json.Encoder).Encode
+        - (net/http.ResponseWriter).Write
+        - (net/http.ResponseController).Flush
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - os.Remove
+        - os.RemoveAll
+        - (github.com/jackc/pgx/v5.Tx).Rollback
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [errcheck]
+      - linters: [errcheck]
+        source: '\.Close\(\)$'
+      # Legacy PEM encryption is what the test is about.
+      - path: internal/credtypes/sshkey_test\.go
+        text: SA1019
+      # strings.Title: AWX's message is made the same way, from ASCII words.
+      - path: internal/resources/bulk\.go
+        text: "SA1019: strings.Title"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

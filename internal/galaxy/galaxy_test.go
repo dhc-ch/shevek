@@ -24,8 +24,7 @@ func TestClient(t *testing.T) {
 		w.Write(artifact)
 	}))
 	defer other.Close()
-	var srv *httptest.Server
-	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		auth[r.URL.Path] = r.Header.Get("Authorization")
 		mu.Unlock()

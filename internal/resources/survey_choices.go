@@ -105,12 +105,6 @@ func (sc SurveyContext) options(c *Ctx, q map[string]any, answered map[string]an
 	return out, nil
 }
 
-// choices lists a question's choices, narrowed by the context's filter.
-func (sc SurveyContext) choices(c *Ctx, q map[string]any, answered map[string]any) ([]string, error) {
-	opts, err := sc.options(c, q, answered)
-	return optionValues(opts), err
-}
-
 func optionValues(opts []choiceOption) []string {
 	out := make([]string, len(opts))
 	for i, o := range opts {

@@ -341,12 +341,8 @@ func registerProjects() {
 func projectFiles(c *Ctx, obj Obj) (projectscan.Files, error) {
 	if str(obj["scm_type"]) != "" {
 		var files projectscan.Files
-		for _, p := range asList(obj["playbook_files"]) {
-			files.Playbooks = append(files.Playbooks, p)
-		}
-		for _, p := range asList(obj["inventory_files"]) {
-			files.Inventories = append(files.Inventories, p)
-		}
+		files.Playbooks = append(files.Playbooks, asList(obj["playbook_files"])...)
+		files.Inventories = append(files.Inventories, asList(obj["inventory_files"])...)
 		if files.Playbooks == nil {
 			files.Playbooks = []string{}
 		}

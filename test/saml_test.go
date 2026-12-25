@@ -297,7 +297,7 @@ func TestSAMLLogin(t *testing.T) {
 	// Each login maps again: attributes gone, memberships and flags gone.
 	alice.CustomAttributes = []saml.Attribute{attr("audit", "yes")}
 	login(alice)
-	me = meWithCookie(t, ck)
+	meWithCookie(t, ck)
 	if role("Organization Member", orgA, "") || role("Organization Admin", orgB, "") || role("Team Member", orgA, "Blue Team") || !role("Organization Member", orgC, "") {
 		t.Error("memberships after the attributes changed")
 	}

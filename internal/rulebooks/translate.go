@@ -1028,9 +1028,7 @@ func (t *translation) rules(rc *rsCtx) {
 		rc.live = rc.matched
 		if err != nil {
 			fail("Its condition: " + clause(err))
-			for _, n := range rc.notes {
-				rr.Notes = append(rr.Notes, n)
-			}
+			rr.Notes = append(rr.Notes, rc.notes...)
 			if b, _ := rc.rs.Options["match_multiple_rules"].(bool); !b {
 				rc.notes = append(rc.notes, fmt.Sprintf("Rule %q comes before this one and isn't translated: the events it would take reach this rule.", r.Name))
 			}

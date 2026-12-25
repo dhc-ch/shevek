@@ -75,15 +75,6 @@ func (s *Schema) SecretFields() map[string]bool {
 	return out
 }
 
-func (s *Schema) isRequired(id string) bool {
-	for _, r := range s.Required {
-		if r == id {
-			return true
-		}
-	}
-	return false
-}
-
 var (
 	idRe     = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 	envRe    = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)

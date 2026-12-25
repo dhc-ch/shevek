@@ -1086,9 +1086,7 @@ func metadata(c *Ctx, res *Resource, isList, writable bool) Obj {
 		}
 	}
 	var search []string
-	for _, f := range res.SearchFields {
-		search = append(search, f)
-	}
+	search = append(search, res.SearchFields...)
 	if len(search) == 0 && !res.NoName {
 		search = []string{"name", "description"}
 	}

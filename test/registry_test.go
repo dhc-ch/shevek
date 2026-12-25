@@ -13,7 +13,6 @@ import (
 )
 
 func TestResourcesDecideTheirSecurity(t *testing.T) {
-	setup(t)
 	for _, res := range api.Resources() {
 		for _, p := range res.Problems() {
 			t.Error(p)

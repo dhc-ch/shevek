@@ -355,7 +355,7 @@ func ApplySurvey(c *Ctx, spec map[string]any, answers map[string]any, sc SurveyC
 		if !given || ans == nil || (ans == "" && typ != "text" && typ != "textarea" && typ != "password") {
 			def, hasDef := qm["default"]
 			if hasDef && def != "" && def != nil {
-				ans, given = def, true
+				ans = def
 				if typ == "password" {
 					out[v] = def // already encrypted
 					continue

@@ -79,7 +79,6 @@ func newFakeOAuth(t *testing.T) *fakeOAuth {
 // AWX's Google and Azure AD logins work with AWX's settings as the
 // importer brings them, without editing.
 func TestGoogleAndAzureADFromAWXSettings(t *testing.T) {
-	setup(t)
 	ctx := context.Background()
 	a := adminClient(t)
 	fake := newFakeOAuth(t)

@@ -1,4 +1,4 @@
-.PHONY: build ui ui-dev test test-ui test-full vet fmt-check dev-db run images vuln vuln-go vuln-web vuln-images sbom pinned-actions old-name links licenses
+.PHONY: build ui ui-dev test test-ui test-full vet fmt-check dev-db run images vuln vuln-go vuln-web vuln-images sbom pinned-actions old-name links licenses lint lint-ui
 
 # Vulnerability scanners, each pinned (Trivy's image by digest).
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.9.0
@@ -106,6 +106,19 @@ pinned-actions:
 		echo "Pin these actions to a commit, with the version in a comment:"; \
 		echo "$$unpinned"; exit 1; \
 	fi
+
+# The Go linters (.golangci.yml). Everything they find fails, except an error
+# left unchecked before LINT_BASE: those can only go down. It needs the
+# repository's history.
+GOLANGCI_LINT := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+LINT_BASE     := a73ad8c
+lint:
+	go run $(GOLANGCI_LINT) run --disable errcheck ./...
+	go run $(GOLANGCI_LINT) run --enable-only errcheck --new-from-rev=$(LINT_BASE) ./...
+
+# ESLint on the UI, after `npm ci` in ui/.
+lint-ui:
+	cd ui && npm run lint
 
 # Fails on a Go module whose license is not in the allowed list. `npm run build`
 # checks the UI's packages (ui/scripts/licenses.mjs).
