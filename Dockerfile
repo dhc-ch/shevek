@@ -35,7 +35,7 @@ FROM scratch AS binaries
 COPY --from=build /out/shevek /shevek
 COPY --from=build /out/doc /licenses
 
-FROM ghcr.io/astral-sh/uv:0.13.5 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 # All-in-one: the control plane runs jobs itself with ansible-runner (no
 # execution environment containers). Used by deploy/compose; good for small
