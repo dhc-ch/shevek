@@ -1,0 +1,49 @@
+Shevek
+Copyright 2026 The Shevek authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Content from other projects in this repository
+----------------------------------------------
+
+AWX (https://github.com/ansible/awx), Apache License 2.0, by Red Hat, Inc. and
+the AWX contributors. Shevek is written in Go and holds none of AWX's Python
+code, but it keeps AWX's API, so these follow AWX's own, some word for word:
+  - the built-in credential types: their fields, labels, help texts and
+    injectors (internal/credtypes/managed.go);
+  - the names, labels and help texts of AWX's settings (internal/settings);
+  - the API's field names, choices and error messages.
+
+ansible-rulebook 1.3.2 (https://github.com/ansible/ansible-rulebook), Apache
+License 2.0: example rulebooks, unchanged, used as test data
+(internal/rulebooks/testdata/examples/ansible-rulebook-1.3.2, with its LICENSE).
+
+ansible.eda 2.13.0 (https://github.com/ansible/event-driven-ansible), Apache
+License 2.0: example rulebooks, unchanged, used as test data
+(internal/rulebooks/testdata/examples/ansible.eda-2.13.0, with its LICENSE).
+
+What the images contain
+-----------------------
+
+Both images hold the license texts and notices of the Go modules and of the
+web UI's packages and fonts in /usr/share/doc/shevek. The UI serves its own at
+/third-party-licenses.txt. Debian's packages keep theirs in
+/usr/share/doc/<package>/copyright.
+
+The all-in-one image also installs programs that Shevek starts as separate
+processes, unmodified, from PyPI:
+  - ansible-core, GNU General Public License v3.0 or later. Its source is at
+    https://github.com/ansible/ansible, and at https://pypi.org/project/ansible-core/
+    for the exact version installed;
+  - ansible-runner, Apache License 2.0
+    (https://github.com/ansible/ansible-runner).
+Their license texts, and those of the Python packages they need, are in each
+package's .dist-info directory.
+
+Trademarks
+----------
+
+Ansible, AWX and Red Hat are trademarks of Red Hat, Inc., registered in the
+United States and other countries. Shevek is an independent project, not
+affiliated with Red Hat or endorsed by it. "AWX-compatible" describes what
+Shevek's API works with.

@@ -79,5 +79,6 @@ tests are what to judge it by: they run against AWX itself, its clients and Kube
 
 ## License
 
-[Apache License 2.0](LICENSE). Ansible, AWX and Red Hat are trademarks of Red Hat, Inc. Shevek is an
-independent project, not affiliated with Red Hat or endorsed by it.
+[Apache License 2.0](LICENSE); [NOTICE](NOTICE) lists what comes from other projects.
+Ansible, AWX and Red Hat are trademarks of Red Hat, Inc. Shevek is an independent project, not
+affiliated with Red Hat or endorsed by it.

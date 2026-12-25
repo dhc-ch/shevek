@@ -24,12 +24,16 @@ RUN pkg=github.com/dhc-ch/shevek/internal/version \
 	&& flags="-s -w -X $pkg.Version=$VERSION -X $pkg.Commit=$COMMIT -X $pkg.Built=$BUILT" \
 	&& CGO_ENABLED=0 go build -trimpath -ldflags="$flags" -o /out/shevek ./cmd/shevek \
 	&& CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/shevek-jobexec ./cmd/shevek-jobexec
+# The license texts of what the binaries hold: Go modules, and the UI's packages.
+RUN scripts/go-licenses.sh save /out/doc/go \
+	&& cp LICENSE NOTICE /out/doc/ && cp ui/dist/third-party-licenses.txt /out/doc/ui.txt
+
+FROM ghcr.io/astral-sh/uv:0.13.5 AS uv
 
 # All-in-one: the control plane runs jobs itself with ansible-runner (no
 # execution environment containers). Used by deploy/compose; good for small
 # installs and for trying Shevek out.
 FROM python:3.14-slim-bookworm AS all-in-one
-COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /usr/local/bin/uv
 # Debian's security fixes as soon as they are published, not when the base
 # image is next rebuilt (make vuln-images scans the image). PostgreSQL 16's
 # client tools (pg_dump, pg_restore) for shevek backup and restore, from the
@@ -47,7 +51,8 @@ RUN apt-get update \
 	&& apt-get install -y --no-install-recommends postgresql-client-16 gpg \
 	&& apt-get purge -y curl gnupg && apt-get autoremove -y \
 	&& rm -rf /var/lib/apt/lists/*
-RUN uv pip install --system --no-cache ansible-core==2.20.10 ansible-runner==2.4.3
+RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
+	uv pip install --system --no-cache ansible-core==2.20.10 ansible-runner==2.4.3
 # /runner as in AWX's execution environments, so the image runs container
 # group jobs too.
 RUN useradd --uid 1000 --home-dir /var/lib/shevek --create-home shevek \
@@ -68,6 +73,7 @@ RUN chown root:shevek /usr/local/libexec/shevek-jobexec \
 	&& chmod 0750 /usr/local/libexec/shevek-jobexec \
 	&& setcap cap_setuid,cap_setgid,cap_chown,cap_kill=ep /usr/local/libexec/shevek-jobexec
 COPY --from=build /out/shevek /usr/local/bin/shevek
+COPY --from=build /out/doc /usr/share/doc/shevek
 COPY deploy/docker-entrypoint.sh /usr/local/bin/shevek-entrypoint
 COPY scripts/seed-demo.py /usr/local/bin/seed-demo
 RUN chmod 755 /usr/local/bin/shevek-entrypoint /usr/local/bin/seed-demo
@@ -99,6 +105,7 @@ RUN useradd --uid 1000 --home-dir /var/lib/shevek --create-home shevek \
 	&& chown -R shevek /var/lib/shevek \
 	&& chmod 0711 /var/lib/shevek && chmod 0700 /var/lib/shevek/projects
 COPY --from=build /out/shevek /usr/local/bin/shevek
+COPY --from=build /out/doc /usr/share/doc/shevek
 COPY --chmod=755 deploy/docker-entrypoint.sh /usr/local/bin/shevek-entrypoint
 ENV HOME=/var/lib/shevek
 USER shevek

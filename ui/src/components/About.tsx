@@ -80,6 +80,11 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
               [tr('Go'), <span key="go" className="mono">{own?.go ?? '—'}</span>],
             ]}
           />
+          <p className="small" style={{ margin: 0 }}>
+            <a href="/third-party-licenses.txt" target="_blank" rel="noreferrer">
+              {tr('Licenses of the software it uses')}
+            </a>
+          </p>
         </div>
       )}
     </Dialog>

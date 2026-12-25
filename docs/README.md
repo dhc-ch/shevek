@@ -7,6 +7,7 @@
 - [Migrate from AWX](migrate-from-awx.md)
 - [High availability](high-availability.md)
 - [Backup, restore and archives](backup.md)
+- [Security](security.md): the trust model, and a hardening checklist
 - [Secrets](secrets.md): the master key, secret stores, and secrets in job output
 - [Settings](settings.md): the settings pages
 - [Configuration reference](configuration.md): every environment variable and setting
@@ -44,3 +45,9 @@
 - [Translations](translations.md)
 - [Security scanning](security-scanning.md)
 - [Names](naming.md) changed from the first project
+
+## Licenses and trademarks
+
+Shevek is under the [Apache License 2.0](../LICENSE). [NOTICE](../NOTICE) lists what comes from other
+projects, and where the images keep the license texts. Ansible, AWX and Red Hat are trademarks of Red
+Hat, Inc. Shevek is an independent project, not affiliated with Red Hat or endorsed by it.

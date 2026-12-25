@@ -3,9 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "scarfSettings": {
+    "enabled": false
+  },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node -e \"require('fs').writeFileSync('dist/.keep', '')\"",
+    "build": "tsc -b && vite build && node scripts/licenses.mjs && node -e \"require('fs').writeFileSync('dist/.keep', '')\"",
     "typecheck": "tsc -b",
     "test": "vitest run"
   },

@@ -57,6 +57,8 @@ jobs:
         run: go test -short -count=1 ./...
       - name: build
         run: go build -o bin/shevek ./cmd/shevek
+      - name: licenses of the Go modules
+        run: make licenses
 
   ui:
     runs-on: ubuntu-latest
