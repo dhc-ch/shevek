@@ -13,6 +13,7 @@ import {
   expiresOn,
   lifetimeChoices,
   lifetimeLabel,
+  anyNameText,
   namesText,
   prefill,
   requestBody,
@@ -43,7 +44,7 @@ interface RequestFormData {
 }
 
 function GateText({ g }: { g: GatePreview }) {
-  const names = namesText(g.approvers.map((p) => p.name))
+  const names = (g.required > 1 ? namesText : anyNameText)(g.approvers.map((p) => p.name))
   return (
     <div className="portal-sum-block waiting">
       <span className="portal-strong">{g.kind === 'quota' ? tr('Over quota: it needs approval') : tr('{rule}: it needs approval', { rule: g.rule })}</span>

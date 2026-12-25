@@ -4005,10 +4005,16 @@
   "Your organization hasn’t given you any catalog item. Ask its admins for the requester role.": "Votre organisation ne vous a donné accès à aucun élément du catalogue. Demandez le rôle de demandeur à ses administrateurs.",
   "Your request": "Votre demande",
   "{a} and {b}": "{a} et {b}",
+  "{a} or {b}": "{a} ou {b}",
   "{list} and {last}": "{list} et {last}",
+  "{list} or {last}": "{list} ou {last}",
   "{list} and {n} others": {
     "one": "{list} et {n} autre",
     "other": "{list} et {n} autres"
+  },
+  "{list} or {n} others": {
+    "one": "{list} ou {n} autre",
+    "other": "{list} ou {n} autres"
   },
   "{names} approve it: {n} of them must.": "{names} l’approuvent : il en faut {n}.",
   "{names} approves it.": "{names} l’approuve.",

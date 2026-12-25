@@ -10,7 +10,7 @@ import { useSession } from '../../app/context'
 import { Avatar } from '../../components/ui'
 import { ago, dateTimeText } from '../../lib/format'
 import { tr } from '../../lib/i18n'
-import { namesText } from '../../lib/portal'
+import { anyNameText, namesText } from '../../lib/portal'
 import { afterAnswer, answerText, approvalShort, approvalTitle, decision, firstName, ruleReads, timeoutNote, type PortalApproval } from '../../lib/portalApprovals'
 import { holderName, quotaSlots } from '../../lib/quotas'
 import { Cell } from './parts'
@@ -18,7 +18,7 @@ import { Cell } from './parts'
 type Queue = { count: number; results: PortalApproval[] }
 
 function Why({ a }: { a: PortalApproval }) {
-  const names = namesText(a.approvers.map((p) => p.name))
+  const names = (a.required > 1 ? namesText : anyNameText)(a.approvers.map((p) => p.name))
   return (
     <div className="portal-next-box waiting">
       <span className="portal-strong">
@@ -154,7 +154,7 @@ function Detail({ id, queue }: { id: number; queue: PortalApproval[] }) {
       {a.own && a.status === 'pending' && (
         <div className="portal-next-box denied">
           <span className="portal-strong">{tr('This is your own request')}</span>
-          <span>{tr('{names} answers it: nobody approves their own requests.', { names: namesText(a.approvers.map((p) => p.name)) })}</span>
+          <span>{tr('{names} answers it: nobody approves their own requests.', { names: anyNameText(a.approvers.map((p) => p.name)) })}</span>
           <Link to={`/portal/requests/${r.id}`}>{tr('Follow it under My requests')}</Link>
         </div>
       )}

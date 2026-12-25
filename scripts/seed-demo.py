@@ -9,8 +9,10 @@ or, with the Docker Compose install (the script is in the image):
 
 Creates an organization with folders, teams, users, a git project (a local
 repository of small playbooks that run with ansible_connection=local),
-inventories, job templates with surveys, a workflow with an approval and
-schedules. With --jobs it also launches a handful of jobs, some failing.
+inventories, job templates with surveys, a workflow with an approval,
+schedules, portal items and an event rule. With --jobs it also launches a
+handful of jobs, some failing, sends alerts, and requests two databases as
+priya (password: demo), who sees only the portal.
 Only uses the public API; safe to run twice (existing objects are reused).
 
 Signs in as SHEVEK_AUTH ("user:password"), or SHEVEK_ADMIN_USER and
@@ -21,6 +23,7 @@ be on the machine that runs Shevek, since the project clones it by path.
 import base64
 import json
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -30,13 +33,17 @@ import urllib.request
 
 URL = os.environ.get("SHEVEK_URL", "http://localhost:8052").rstrip("/")
 _creds = os.environ.get("SHEVEK_AUTH") or "%s:%s" % (os.environ.get("SHEVEK_ADMIN_USER") or "admin", os.environ.get("SHEVEK_ADMIN_PASSWORD") or "admin")
-AUTH = "Basic " + base64.b64encode(_creds.encode()).decode()
+def basic(creds):
+    return "Basic " + base64.b64encode(creds.encode()).decode()
 
 
-def call(method, path, body=None, ok=(200, 201, 202, 204)):
+AUTH = basic(_creds)
+
+
+def call(method, path, body=None, ok=(200, 201, 202, 204), auth=AUTH):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(URL + "/api/v2/" + path.lstrip("/"), data=data, method=method,
-                                 headers={"Authorization": AUTH, "Content-Type": "application/json"})
+                                 headers={"Authorization": auth, "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req) as r:
             raw = r.read()
@@ -63,7 +70,7 @@ def ensure(res, lookup, body):
 
 PLAYS = {
     "deploy/rolling.yml": """- name: Rolling deploy {{ app_name | default('app') }}
-  hosts: all
+  hosts: "{{ 'checkout-' ~ region ~ '-*' if region is defined else 'all' }}"
   gather_facts: false
   serial: "{{ serial | default(8) }}"
   max_fail_percentage: 25
@@ -129,6 +136,65 @@ PLAYS = {
       ansible.builtin.debug:
         msg: flushed
 """,
+    "ops/restart.yml": """- hosts: all
+  gather_facts: false
+  tasks:
+    - name: Restart the service
+      ansible.builtin.command: "sleep 0.3"
+""",
+    "portal/database.yml": """- name: Create the database
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Create {{ db_name }} and its owner
+      ansible.builtin.command: "sleep 0.5"
+- name: Schedule the backups
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Add {{ db_name }} to the nightly backup
+      ansible.builtin.command: "sleep 0.3"
+- name: Hand it over
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Publish how to connect
+      ansible.builtin.set_stats:
+        data:
+          host: "{{ db_name }}.{{ env }}.db.acme.example"
+          port: 5432
+          db_user: "{{ db_name }}_owner"
+          db_password: "{{ lookup('ansible.builtin.password', '/dev/null', length=20) }}"
+""",
+    "portal/vm.yml": """- name: Create the VM
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Create {{ vm_name }}
+      ansible.builtin.command: "sleep 0.5"
+- name: Hand it over
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Publish how to connect
+      ansible.builtin.set_stats:
+        data:
+          host: "{{ vm_name }}.vm.acme.example"
+""",
+    "portal/delete.yml": """- name: Delete it
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Delete {{ host }}
+      ansible.builtin.command: "sleep 0.3"
+""",
+    "portal/firewall_rule.yml": """- name: Open the port
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Allow {{ source }} to reach {{ destination }} on port {{ port }}
+      ansible.builtin.command: "sleep 0.3"
+""",
     "patching/patch.yml": """- hosts: all
   gather_facts: false
   tasks:
@@ -143,8 +209,6 @@ PLAYS = {
 
 def make_repo():
     base = os.environ.get("SHEVEK_DEMO_REPO") or os.path.join(tempfile.gettempdir(), "shevek-demo-repo")
-    if os.path.isdir(os.path.join(base, ".git")):
-        return base
     os.makedirs(base, exist_ok=True)
     for name, content in PLAYS.items():
         p = os.path.join(base, name)
@@ -154,7 +218,8 @@ def make_repo():
     git = ["git", "-c", "user.name=Demo", "-c", "user.email=demo@example.com", "-c", "init.defaultBranch=main"]
     subprocess.run(git + ["init", "-q"], cwd=base, check=True)
     subprocess.run(git + ["add", "-A"], cwd=base, check=True)
-    subprocess.run(git + ["commit", "-q", "-m", "Demo playbooks"], cwd=base, check=True)
+    if subprocess.run(git + ["diff", "--cached", "--quiet"], cwd=base).returncode:
+        subprocess.run(git + ["commit", "-q", "-m", "Demo playbooks"], cwd=base, check=True)
     return base
 
 
@@ -215,6 +280,10 @@ def main():
         ensure("labels", {"name": label, "organization": oid}, {"name": label, "organization": oid})
 
     repo = make_repo()
+    known = find("projects", name="acme-playbooks", organization=oid)
+    if known:
+        update = call("POST", f"projects/{known['id']}/update/")
+        wait(f"project_updates/{update['id']}/")
     proj = ensure("projects", {"name": "acme-playbooks", "organization": oid},
                   {"name": "acme-playbooks", "organization": oid, "scm_type": "git", "scm_url": "file://" + repo,
                    "description": "Deploy, ops and patching playbooks", "folder": folders["platform"]})
@@ -270,14 +339,21 @@ def main():
         call("POST", f"job_templates/{rolling}/labels/", {"id": find("labels", name=lab, organization=oid)["id"]}, ok=(204, 400))
 
     wf = ensure("workflow_job_templates", {"name": "checkout release train", "organization": oid},
-                {"name": "checkout release train", "organization": oid, "folder": folders["checkout"], "description": "Staging, smoke, approval, prod"})
+                {"name": "checkout release train", "organization": oid, "folder": folders["checkout"], "description": "Staging, smoke, approval, prod",
+                 "extra_vars": "extra_workers: 2\n"})
     if call("GET", f"workflow_job_templates/{wf['id']}/workflow_nodes/")["count"] == 0:
         n1 = call("POST", f"workflow_job_templates/{wf['id']}/workflow_nodes/", {"unified_job_template": jts["checkout-api · staging deploy"], "identifier": "staging"})
         n2 = call("POST", f"workflow_job_template_nodes/{n1['id']}/success_nodes/", {"unified_job_template": jts["checkout · smoke tests"], "identifier": "smoke"})
         appr = call("POST", f"workflow_job_template_nodes/{n2['id']}/success_nodes/", {"identifier": "approve"})
         call("POST", f"workflow_job_template_nodes/{appr['id']}/create_approval_template/", {"name": "Release manager sign-off", "timeout": 3600})
-        call("POST", f"workflow_job_template_nodes/{appr['id']}/success_nodes/", {"unified_job_template": rolling, "identifier": "prod"})
+        prod = call("POST", f"workflow_job_template_nodes/{appr['id']}/success_nodes/", {
+            "unified_job_template": rolling, "identifier": "prod", "loop": "['eu1', 'eu2']", "loop_var": "region", "loop_concurrency": 1})
+        call("POST", f"workflow_job_template_nodes/{prod['id']}/success_nodes/", {
+            "unified_job_template": jts["checkout-worker · scale out"], "identifier": "workers", "when": "extra_workers > 0"})
         call("POST", f"workflow_job_template_nodes/{n1['id']}/failure_nodes/", {"unified_job_template": jts["checkout-api · rollback"], "identifier": "rollback"})
+
+    seed_portal(oid, proj["id"], invs["staging-eu"], folders["platform"], teams)
+    seed_events(oid, proj["id"], invs["prod-eu-west"], folders["checkout"])
 
     for name, ujt, rrule in [
         ("Nightly smoke", jts["checkout · smoke tests"], "DTSTART:20250101T020000Z RRULE:FREQ=DAILY;INTERVAL=1"),
@@ -301,7 +377,97 @@ def main():
             wait(f"jobs/{job['id']}/")
         wj = call("POST", f"workflow_job_templates/{wf['id']}/launch/", {})
         print("launched workflow job", wj.get("id"))
+        request_databases()
     print("demo content ready in", org["name"])
+
+
+def seed_portal(oid, project, inventory, folder, teams):
+    def template(name, playbook, spec=None, outputs=()):
+        jt = ensure("job_templates", {"name": name, "organization": oid},
+                    {"name": name, "project": project, "playbook": playbook, "inventory": inventory, "folder": folder,
+                     "survey_enabled": bool(spec), "outputs": list(outputs), "ask_variables_on_launch": True})
+        if spec:
+            call("POST", f"job_templates/{jt['id']}/survey_spec/", {"name": name, "description": "", "spec": spec})
+        return jt["id"]
+
+    def text(name, variable, default=""):
+        return {"question_name": name, "variable": variable, "type": "text", "required": True, "default": default}
+
+    def choice(name, variable, choices):
+        return {"question_name": name, "variable": variable, "type": "multiplechoice", "required": True, "choices": choices, "default": choices[0]}
+
+    def output(name, kind="string", secret=False):
+        return {"name": name, "type": kind, "required": True, "secret": secret}
+
+    delete = template("portal · delete", "portal/delete.yml")
+    items = [
+        {"name": "PostgreSQL database", "category": "Data", "icon": "inventory", "kind": "deployment",
+         "description": "A database with nightly backups, and an owner account for your team.",
+         "unified_job_template": template("portal · create a database", "portal/database.yml",
+                                          [text("Database name", "db_name", "orders"), choice("Environment", "env", ["staging", "prod"]), choice("Size", "size", ["small", "large"])],
+                                          [output("host"), output("port", "integer"), output("db_user"), output("db_password", secret=True)]),
+         "deployment_name": "answers.db_name", "teardown_template": delete,
+         "default_lifetime_days": 30, "max_lifetime_days": 90, "extension_days": [7, 30], "max_extensions": 2, "max_deployments": 5,
+         "connection": [{"label": "Host", "value": "host"}, {"label": "Port", "value": "port"},
+                        {"label": "User", "value": "db_user"}, {"label": "Password", "value": "db_password"}],
+         "approval_rules": [{"name": "Production", "condition": 'env == "prod"', "approvers": "team", "team": teams["Release managers"]}]},
+        {"name": "Linux VM", "category": "Servers", "icon": "server", "kind": "deployment",
+         "description": "A virtual machine that is deleted when its time is up, unless you extend it.",
+         "unified_job_template": template("portal · create a VM", "portal/vm.yml",
+                                          [text("VM name", "vm_name", "test-01"), choice("Size", "size", ["small", "medium", "large"])], [output("host")]),
+         "deployment_name": "answers.vm_name", "teardown_template": delete,
+         "default_lifetime_days": 7, "max_lifetime_days": 30, "extension_days": [7], "max_deployments": 3,
+         "approval_rules": [{"name": "Large VMs", "condition": 'size == "large"', "approvers": "team", "team": teams["Release managers"]}]},
+        {"name": "Firewall rule", "category": "Network", "icon": "shield", "kind": "run_once",
+         "description": "Open a port between two systems. The network team approves each request.",
+         "unified_job_template": template("portal · open a port", "portal/firewall_rule.yml",
+                                          [text("From", "source"), text("To", "destination"), text("Port", "port", "443")]),
+         "approval_rules": [{"name": "Network team", "condition": "", "approvers": "team", "team": teams["Network team"]}]},
+    ]
+    for item in items:
+        ensure("catalog_items", {"name": item["name"], "organization": oid}, item)
+
+    role = find("role_definitions", name="Organization CatalogItem Requester")["id"]
+    grant = {"role_definition": role, "team": teams["Payments SRE"], "object_id": oid}
+    if not find("role_team_assignments", **grant):
+        call("POST", "role_team_assignments/", grant)
+
+
+def request_databases():
+    priya = basic("priya:demo")
+    item = find("catalog_items", name="PostgreSQL database")
+    if item and not find("catalog_requests", catalog_item=item["id"]):
+        for name, env, reason in [("orders", "staging", "Load test of the new checkout"), ("payments", "prod", "The payments service goes live in January")]:
+            call("POST", f"catalog_items/{item['id']}/request/", {"answers": {"db_name": name, "env": env, "size": "small"}, "reason": reason}, auth=priya)
+
+
+def seed_events(oid, project, inventory, folder):
+    restart = ensure("job_templates", {"name": "checkout-api · restart", "organization": oid},
+                     {"name": "checkout-api · restart", "project": project, "playbook": "ops/restart.yml", "inventory": inventory,
+                      "folder": folder, "ask_limit_on_launch": True})
+    if find("event_streams", name="Alertmanager", organization=oid):
+        return
+    token = secrets.token_hex(16)
+    kind = find("credential_types", name="Token Event Stream")["id"]
+    credential = call("POST", "credentials/", {"name": "Alertmanager token", "organization": oid, "credential_type": kind, "inputs": {"token": token}})
+    stream = call("POST", "event_streams/", {"name": "Alertmanager", "organization": oid, "stream_type": "alertmanager", "credential": credential["id"]})
+    call("POST", "event_rules/", {
+        "name": "Restart an API that stops answering", "organization": oid, "streams": [stream["id"]],
+        "description": "In shadow mode: it records what it would do, and restarts nothing.",
+        "filter": 'event.type == "alert.firing" && event.data.labels.alertname == "ApiDown"',
+        "key": "event.data.labels.instance", "throttle": "once_within", "throttle_window": 3600,
+        "unified_job_template": restart["id"], "limit": 'event.data.labels.instance.split(":")[0]', "max_group_share": 25})
+    if "--jobs" not in sys.argv:
+        return
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    alerts = [("ApiDown", f"checkout-eu2-{n}:8080", "critical") for n in ("03", "06", "07")] + [("DiskAlmostFull", "pg-eu-01:9100", "warning")]
+    call("POST", stream["receiver_url"].split("/api/v2/", 1)[1], {
+        "version": "4", "groupKey": "demo", "status": "firing", "receiver": "shevek", "groupLabels": {}, "commonLabels": {}, "commonAnnotations": {},
+        "externalURL": "https://alertmanager.acme.example", "truncatedAlerts": 0,
+        "alerts": [{"status": "firing", "labels": {"alertname": name, "instance": instance, "severity": severity},
+                    "annotations": {"summary": f"{name} on {instance}"}, "startsAt": now, "endsAt": "0001-01-01T00:00:00Z",
+                    "generatorURL": "", "fingerprint": f"demo{i}"} for i, (name, instance, severity) in enumerate(alerts)],
+    }, auth=f"Bearer {token}")
 
 
 def find_role(team_id, field):

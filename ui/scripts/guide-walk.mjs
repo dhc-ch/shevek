@@ -166,10 +166,11 @@ const steps = {
     await g.open('/approvals')
     await g.see('Release manager sign-off')
     await g.shot('approvals')
-    await g.press('Approve')
+    const step = g.page.locator('main').locator('tr, li, [role=row]').filter({ hasText: 'Release manager sign-off' }).first()
+    await step.getByRole('button', { name: 'Approve', exact: true }).click()
     await g.see('Comment')
     await g.press('Approve')
-    await g.see('Nothing waits for you')
+    await step.getByRole('button', { name: 'Approve', exact: true }).waitFor({ state: 'hidden' })
   },
   credential: async (g) => {
     await g.open('/credentials/new')

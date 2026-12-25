@@ -47,7 +47,8 @@ docker compose exec shevek seed-demo --jobs
 ```
 
 Open <http://localhost:8052> and sign in as `admin`, password `admin`. The last command adds demo
-content: an organization, templates, a workflow, and a few jobs, some of them failing on purpose.
+content: an organization, templates, a workflow, an event rule, and a few jobs, some of them failing
+on purpose. To see the self-service portal as a colleague does, sign in as `priya`, password `demo`.
 
 Keep `.env`: its key decrypts the stored credentials. If the log says "password authentication
 failed", see [Install](docs/install.md#docker-compose). To remove everything, data included:

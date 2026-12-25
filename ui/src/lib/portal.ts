@@ -190,6 +190,14 @@ export function namesText(names: string[], most = 2): string {
   return trn(names.length - most, '{list} and {n} other', '{list} and {n} others', { list: names.slice(0, most).join(', ') })
 }
 
+/** The same names where one of them is enough: "Priya Shah or Omar Haddad". */
+export function anyNameText(names: string[], most = 2): string {
+  if (names.length <= 1) return names[0] ?? ''
+  if (names.length === 2) return tr('{a} or {b}', { a: names[0], b: names[1] })
+  if (names.length <= most + 1) return tr('{list} or {last}', { list: names.slice(0, -1).join(', '), last: names[names.length - 1] })
+  return trn(names.length - most, '{list} or {n} other', '{list} or {n} others', { list: names.slice(0, most).join(', ') })
+}
+
 /** A request's state in requesters' words, and its tone. */
 export function requestState(status: string): { label: string; tone: 'waiting' | 'running' | 'ok' | 'denied' | 'fail' } {
   switch (status) {

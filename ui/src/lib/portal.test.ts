@@ -7,6 +7,7 @@ import {
   lifetimeChoices,
   lifetimeHint,
   matches,
+  anyNameText,
   namesText,
   prefill,
   requestBody,
@@ -73,6 +74,13 @@ describe('portal', () => {
     expect(namesText(['Priya', 'Omar', 'Lena'])).toBe('Priya, Omar and Lena')
     expect(namesText(['Priya', 'Omar', 'Lena', 'Dana'])).toBe('Priya, Omar and 2 others')
     expect(namesText(['Priya', 'Omar', 'Lena', 'Dana'], 3)).toBe('Priya, Omar, Lena and Dana')
+  })
+
+  it('names approvers of whom one is enough', () => {
+    expect(anyNameText(['Priya'])).toBe('Priya')
+    expect(anyNameText(['Priya', 'Omar'])).toBe('Priya or Omar')
+    expect(anyNameText(['Priya', 'Omar', 'Lena'])).toBe('Priya, Omar or Lena')
+    expect(anyNameText(['Priya', 'Omar', 'Lena', 'Dana'])).toBe('Priya, Omar or 2 others')
   })
 
   it('words a request’s state', () => {
