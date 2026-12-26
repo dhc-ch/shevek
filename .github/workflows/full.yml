@@ -65,11 +65,13 @@ jobs:
       - name: ansible for the job tests
         run: pip install ansible-core==2.19.14 ansible-runner==2.4.3
       # ansible.eda's sources for the event connector tests, with what its
-      # range, generic and kafka sources import.
+      # range, generic and kafka sources import. From its tag v2.13.0 on
+      # GitHub: when Galaxy is down, the other tests still run.
       - name: ansible.eda for the connector tests
         run: |
           pip install pyyaml==6.0.3 aiokafka==0.15.0 aiohttp==3.14.5 fastavro==1.13.1
-          ansible-galaxy collection install ansible.eda:==2.13.0 -p ~/.cache/shevek/collections
+          ansible-galaxy collection install -p ~/.cache/shevek/collections \
+            git+https://github.com/ansible/event-driven-ansible.git,e421de5c258dd5a0fa818410f249d874a8a001bb
       # ansible-rulebook runs its rules in Drools, on a JVM of Java 17 or later.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
