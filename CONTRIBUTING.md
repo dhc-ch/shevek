@@ -1,6 +1,7 @@
 # Contributing to Shevek
 
-Bug reports, ideas, documentation and code are welcome.
+Bug reports, ideas, documentation and code are welcome. Everyone who takes part follows the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 - **A question or an idea:** open a [discussion](https://github.com/dhc-ch/shevek/discussions).
 - **A bug:** open an [issue](https://github.com/dhc-ch/shevek/issues/new/choose).
