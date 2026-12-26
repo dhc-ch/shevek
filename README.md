@@ -37,7 +37,11 @@ rest with AWX 24.6, feature by feature.
 
 ## Try it
 
-With Docker, in an empty directory:
+To look around first, open the [live demo](https://demo.shevek.ch) and sign in as `demo`, password
+`demo`. Run a job, approve a workflow's step or request a VM: nothing real is behind it. Everyone
+shares the account, and its content is reset every night.
+
+On your machine, with Docker, in an empty directory:
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/dhc-ch/shevek/main/deploy/compose/docker-compose.yml

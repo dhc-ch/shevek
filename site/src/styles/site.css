@@ -22,6 +22,7 @@ nav a:hover{text-decoration:underline}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(28px,4vw,60px);align-items:end}
 .say{padding-block:clamp(28px,6vw,84px);align-self:center;display:grid;gap:22px}
 .say p{font-size:19px;max-width:44ch}
+.say p.note{font-size:16px;margin-top:-8px}
 .go{display:flex;flex-wrap:wrap;gap:12px}
 .b{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:7px;font:700 17px "Schibsted Grotesk",sans-serif;text-decoration:none;border:2px solid var(--btn);background:var(--btn);color:var(--btn-ink)!important;cursor:pointer}
 .b.alt{background:none;color:var(--field-ink)!important;border-color:currentColor}
