@@ -8,7 +8,8 @@ Secrets (credential inputs, secret settings) are encrypted with data keys, which
 the master key. The master key provider is `SHEVEK_KMS`:
 
 - `local` (default): derived from `SHEVEK_SECRET_KEY`. Generate it with
-  `openssl rand -hex 32` and store it like a password.
+  `openssl rand -hex 32` and store it like a password. Shevek warns at startup about a key of less
+  than 32 characters: someone with a copy of the database could guess it.
 - `vault-transit`: a Vault Transit key (`SHEVEK_KMS_VAULT_ADDR`, `_KEY`, and a token, AppRole or
   Kubernetes authentication). The key never leaves Vault.
 - `azure-keyvault`: an Azure Key Vault key (`SHEVEK_KMS_AZURE_VAULT_URL`, `_KEY`, and a service

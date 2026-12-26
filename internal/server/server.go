@@ -37,6 +37,7 @@ import (
 const (
 	devSecretKey     = "shevek-insecure-development-key"
 	exampleSecretKey = "change-me"
+	shortSecretKey   = 32
 )
 
 // Setup connects to the database, applies migrations and bootstraps the app.
@@ -50,6 +51,9 @@ func Setup(ctx context.Context, cfg *config.Config) (*api.App, error) {
 	}
 	if cfg.SecretKey == exampleSecretKey && !cfg.DevMode {
 		return nil, errors.New("SHEVEK_SECRET_KEY is change-me, an example anyone can guess: set a key of your own, such as the output of `openssl rand -hex 32`, and keep a copy")
+	}
+	if n := len(cfg.SecretKey); n > 0 && n < shortSecretKey && !cfg.DevMode {
+		slog.Warn("SHEVEK_SECRET_KEY is short: someone with a copy of the database could guess it, and read the stored secrets. See docs/secrets.md to change it", "characters", n, "recommended", shortSecretKey)
 	}
 	if cfg.DevMode {
 		if err := db.EnsureDatabase(ctx, cfg.DatabaseURL); err != nil {
