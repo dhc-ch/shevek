@@ -1,0 +1,8 @@
+- hosts: all
+  gather_facts: false
+  tasks:
+    - name: Apply updates
+      ansible.builtin.command: "sleep 0.1"
+    - name: Reboot if needed
+      ansible.builtin.debug:
+        msg: no reboot needed

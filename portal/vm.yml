@@ -1,0 +1,14 @@
+- name: Create the VM
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Create {{ vm_name }}
+      ansible.builtin.command: "sleep 0.5"
+- name: Hand it over
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Publish how to connect
+      ansible.builtin.set_stats:
+        data:
+          host: "{{ vm_name }}.vm.acme.example"

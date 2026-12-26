@@ -1,0 +1,6 @@
+- name: Open the port
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Allow {{ source }} to reach {{ destination }} on port {{ port }}
+      ansible.builtin.command: "sleep 0.3"

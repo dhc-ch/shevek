@@ -1,0 +1,23 @@
+- name: Create the database
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Create {{ db_name }} and its owner
+      ansible.builtin.command: "sleep 0.5"
+- name: Schedule the backups
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Add {{ db_name }} to the nightly backup
+      ansible.builtin.command: "sleep 0.3"
+- name: Hand it over
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Publish how to connect
+      ansible.builtin.set_stats:
+        data:
+          host: "{{ db_name }}.{{ env }}.db.acme.example"
+          port: 5432
+          db_user: "{{ db_name }}_owner"
+          db_password: "{{ lookup('ansible.builtin.password', '/dev/null', length=20) }}"

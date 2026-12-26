@@ -1,0 +1,9 @@
+- hosts: all
+  gather_facts: false
+  tasks:
+    - name: GET /healthz
+      ansible.builtin.debug:
+        msg: ok
+    - name: Checkout flow
+      ansible.builtin.command: "true"
+      changed_when: false

@@ -1,0 +1,5 @@
+- hosts: all
+  gather_facts: false
+  tasks:
+    - name: Restart the service
+      ansible.builtin.command: "sleep 0.3"

@@ -1,0 +1,6 @@
+- hosts: all
+  gather_facts: false
+  tasks:
+    - name: Scale workers
+      ansible.builtin.debug:
+        msg: "replicas={{ replicas | default(4) }}"

@@ -1,0 +1,6 @@
+- name: Delete it
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Delete {{ host }}
+      ansible.builtin.command: "sleep 0.3"

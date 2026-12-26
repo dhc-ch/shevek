@@ -1,0 +1,5 @@
+- hosts: all
+  gather_facts: false
+  tasks:
+    - name: Upgrade postgres packages
+      ansible.builtin.command: "sleep 0.2"
