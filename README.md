@@ -5,6 +5,8 @@ and what happened. It speaks [AWX](https://github.com/ansible/awx)'s API, so the
 `awx.awx` collection and the Terraform provider work with it, and it needs only one Go server and
 PostgreSQL.
 
+[Website](https://www.shevek.ch) | [Documentation](https://www.shevek.ch/docs/) | [Live demo](https://demo.shevek.ch)
+
 ![A failed job: a grid of hosts and tasks shows the three hosts that failed, with the error and what changed since the last success](docs/images/job.png)
 
 **Status: young.** Shevek is at version 0.x, with few installs so far, and has no release yet: what is
