@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import type { JobEvent } from '../../api/types'
 import { Icon } from '../../components/icons'
 import { parseAnsi } from '../../lib/ansi'
 import type { Line } from './events'
+import { hasResult } from './result'
 import { tr } from '../../lib/i18n'
 
 const ROW = 20
@@ -19,6 +21,7 @@ export function Output({
   onHost,
   hosts,
   focusLine,
+  onResult,
 }: {
   lines: Line[]
   running: boolean
@@ -28,6 +31,8 @@ export function Output({
   hosts: string[]
   /** Scroll to this output line number when it changes. */
   focusLine?: { n: number; at: number } | null
+  /** Opens a task's result on a host. */
+  onResult: (e: JobEvent) => void
 }) {
   const [q, setQ] = useState('')
   const [failedOnly, setFailedOnly] = useState(false)
@@ -103,6 +108,46 @@ export function Output({
       else n.add(idx)
       return n
     })
+
+  // The first line of each result is a button. Only one of them takes Tab: arrows move to the others.
+  const opens = (i: number) => hasResult(visible[i].event) && visible[i - 1]?.event !== visible[i].event
+  const [at, setAt] = useState(0)
+  const moving = useRef(false)
+  const stop = useMemo(() => {
+    const drawn = Array.from({ length: Math.max(0, end - start) }, (_, k) => start + k).filter(opens)
+    const inView = drawn.find((i) => i * ROW >= scroll.top)
+    return drawn.find((i) => visible[i].n === at) ?? inView ?? drawn[0]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, start, end, at, scroll.top])
+  useLayoutEffect(() => {
+    if (!moving.current) return
+    const el = box.current?.querySelector<HTMLElement>(`[data-n="${at}"]`)
+    if (!el) return
+    moving.current = false
+    el.focus({ preventScroll: true })
+  })
+  const onLineKey = (e: KeyboardEvent, i: number) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      onResult(visible[i].event)
+      return
+    }
+    const by = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+    const el = box.current
+    if (!by || !el) return
+    e.preventDefault()
+    let to = i + by
+    while (visible[to] && !opens(to)) to += by
+    if (!visible[to]) return
+    moving.current = true
+    setFollow(false)
+    setAt(visible[to].n)
+    if (to * ROW < el.scrollTop) el.scrollTop = to * ROW
+    else if ((to + 2) * ROW > el.scrollTop + el.clientHeight) el.scrollTop = (to + 2) * ROW - el.clientHeight
+  }
+  const openResult = (l: Line) => {
+    if (window.getSelection()?.type !== 'Range') onResult(l.event)
+  }
   const allTasks = useMemo(() => lines.flatMap((l, i) => (l.kind === 'task' ? [i] : [])), [lines])
 
   return (
@@ -187,12 +232,13 @@ export function Output({
               {visible.slice(start, end).map((l, k) => {
                 const i = start + k
                 const isTask = l.kind === 'task'
+                const result = hasResult(l.event)
                 const bad = l.taskState === 'failed' || l.taskState === 'unreachable'
-                const cls = ['term-line', l.kind === 'fatal' ? 'fatal' : '', l.diff ? `diff-${l.diff}` : '', hitSet.has(i) ? 'hit' : '', i === current ? 'current' : '', isTask ? 'task' : '', bad ? 'bad' : ''].join(' ')
+                const cls = ['term-line', l.kind === 'fatal' ? 'fatal' : '', l.diff ? `diff-${l.diff}` : '', hitSet.has(i) ? 'hit' : '', i === current ? 'current' : '', isTask ? 'task' : '', result ? 'result' : '', bad ? 'bad' : ''].join(' ')
                 return (
-                  <div key={l.n + ':' + i} className={cls} style={{ height: ROW }} onClick={isTask ? () => toggleTask(l.task) : undefined}>
+                  <div key={l.n + ':' + i} className={cls} style={{ height: ROW }} onClick={isTask ? () => toggleTask(l.task) : result ? () => openResult(l) : undefined}>
                     <span className="ln">{l.n}</span>
-                    <span className="tx">
+                    <span className="tx" {...(opens(i) && { role: 'button', tabIndex: i === stop ? 0 : -1, 'aria-haspopup': 'dialog' as const, 'data-n': l.n, onKeyDown: (e: KeyboardEvent) => onLineKey(e, i) })}>
                       {isTask && <span aria-hidden="true">{collapsed.has(l.task) ? '▸ ' : '▾ '}</span>}
                       {isTask && l.taskNo && (
                         <span className="tnum" data-state={l.taskState} title={tr('Task {taskNo} in the hosts × tasks grid', { taskNo: l.taskNo })}>

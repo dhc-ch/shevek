@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router'
 import { api } from '../../api/client'
 import { useList, useObject, useUiSettings } from '../../api/hooks'
 import { useLive } from '../../api/live'
-import type { HostSummary, Job } from '../../api/types'
+import type { HostSummary, Job, JobEvent } from '../../api/types'
 import { varsText } from '../../components/form'
 import { Icon } from '../../components/icons'
 import { Menu, useConfirm, useToast } from '../../components/overlay'
@@ -17,6 +17,7 @@ import { DEFAULT_MAX_EVENTS, firstFailure, toGrid, toLines, useJobEvents } from 
 import { ChangesSummary, ChangesTab, hasChanges, useChanges } from './Changes'
 import { Matrix } from './Matrix'
 import { Output } from './Output'
+import { ResultDialog } from './ResultDialog'
 import { number, tr } from '../../lib/i18n'
 import { checkOutcomeView } from '../../lib/eventRules'
 
@@ -248,15 +249,18 @@ function OutputTab({ type, job, summaries }: { type: string; job: Job; summaries
   const failure = useMemo(() => firstFailure(events), [events])
   const [host, setHost] = useState('')
   const [focus, setFocus] = useState<{ n: number; at: number } | null>(null)
+  const [result, setResult] = useState<JobEvent | null>(null)
+  const closeResult = useCallback(() => setResult(null), [])
   const showGrid = (type === 'job' || type === 'ad_hoc_command') && grid.tasks.length > 0 && grid.hosts.length > 0
   // Until the events are in, a failed job has no task to blame yet.
   const failedJob = ['failed', 'error'].includes(job.status) && !loading
   return (
     <>
+      {result && <ResultDialog event={result} onClose={closeResult} />}
       {(showGrid || failedJob) && (
         <div className="page-body" style={{ paddingBottom: 0 }}>
           {showGrid ? (
-            <Matrix grid={grid} job={job} failure={failure} onHost={setHost} onJump={(n) => setFocus({ n, at: Date.now() })} />
+            <Matrix grid={grid} job={job} failure={failure} onHost={setHost} onJump={(n) => setFocus({ n, at: Date.now() })} onResult={setResult} />
           ) : (
             <FailurePanel job={job} failure={failure} onJump={(n) => setFocus({ n, at: Date.now() })} />
           )}
@@ -293,6 +297,7 @@ function OutputTab({ type, job, summaries }: { type: string; job: Job; summaries
             onHost={setHost}
             hosts={grid.hosts.map((h) => h.name)}
             focusLine={focus}
+            onResult={setResult}
           />
         )}
       </div>

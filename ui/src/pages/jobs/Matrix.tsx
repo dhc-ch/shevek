@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
-import type { Job } from '../../api/types'
+import type { Job, JobEvent } from '../../api/types'
 import { Cell } from '../../components/ui'
 import { stripAnsi } from '../../lib/ansi'
 import { taskDiffs } from '../../lib/diff'
@@ -8,10 +8,10 @@ import { Diffs } from '../../components/Diffs'
 import type { CellSize } from '../../lib/cells'
 import { active, plural } from '../../lib/format'
 import { ChangesSummary } from './Changes'
-import { isBad, peers, projectPath, type firstFailure, type Grid, type TaskState } from './events'
+import { isBad, peers, projectPath, word, type firstFailure, type Grid, type TaskState } from './events'
+import { hasResult } from './result'
 import { tr } from '../../lib/i18n'
 
-const word: Record<TaskState, string> = { ok: tr('ok'), changed: tr('changed'), failed: tr('failed'), unreachable: tr('unreachable'), skipped: tr('skipped'), none: tr('not run') }
 const HOSTS = 24
 const TASK_LIST = 40
 
@@ -33,7 +33,7 @@ function firstPick(grid: Grid): Pick | null {
  * them. Selecting a cell (click, or arrows once one has focus) shows its
  * result beside the matrix.
  */
-export function Matrix({ grid, job, failure, onHost, onJump }: { grid: Grid; job: Job; failure: ReturnType<typeof firstFailure>; onHost: (h: string) => void; onJump: (line: number) => void }) {
+export function Matrix({ grid, job, failure, onHost, onJump, onResult }: { grid: Grid; job: Job; failure: ReturnType<typeof firstFailure>; onHost: (h: string) => void; onJump: (line: number) => void; onResult: (e: JobEvent) => void }) {
   const [allHosts, setAllHosts] = useState(false)
   const [allTasks, setAllTasks] = useState(false)
   const [picked, setPicked] = useState<Pick | null>(null)
@@ -134,7 +134,7 @@ export function Matrix({ grid, job, failure, onHost, onJump }: { grid: Grid; job
           )}
         </div>
         {cur && curRow >= 0 ? (
-          <CellDetail grid={grid} host={grid.hosts.findIndex((h) => h.name === cur.host)} task={cur.task} job={job} failure={failure} onHost={onHost} onJump={onJump} />
+          <CellDetail grid={grid} host={grid.hosts.findIndex((h) => h.name === cur.host)} task={cur.task} job={job} failure={failure} onHost={onHost} onJump={onJump} onResult={onResult} />
         ) : (
           <aside className="cell-detail empty-detail small muted">{tr('Select a cell to see what that task did on that host.')}</aside>
         )}
@@ -143,7 +143,7 @@ export function Matrix({ grid, job, failure, onHost, onJump }: { grid: Grid; job
   )
 }
 
-function CellDetail({ grid, host, task, job, failure, onHost, onJump }: { grid: Grid; host: number; task: number; job: Job; failure: ReturnType<typeof firstFailure>; onHost: (h: string) => void; onJump: (line: number) => void }) {
+function CellDetail({ grid, host, task, job, failure, onHost, onJump, onResult }: { grid: Grid; host: number; task: number; job: Job; failure: ReturnType<typeof firstFailure>; onHost: (h: string) => void; onJump: (line: number) => void; onResult: (e: JobEvent) => void }) {
   const h = grid.hosts[host]
   const s = h.cells[task]
   const e = h.events[task]
@@ -183,6 +183,11 @@ function CellDetail({ grid, host, task, job, failure, onHost, onJump }: { grid: 
         </div>
       )}
       <div className="cd-links small">
+        {e && hasResult(e) && (
+          <button className="link-btn" onClick={() => onResult(e)}>
+            {tr('Full result')}
+          </button>
+        )}
         {e && (
           <button className="link-btn" onClick={() => onJump(e.start_line + 1)}>
             {tr('Jump to line in output')}

@@ -306,6 +306,25 @@ const isTaskStart = (e: JobEvent) => e.event === 'playbook_on_task_start' || e.e
 const taskKey = (e: JobEvent) => `${e.play}\u0000${e.task}`
 export const isBad = (s: TaskState) => s === 'failed' || s === 'unreachable'
 
+/** A host's result in an event: a task's, or a loop item's. Undefined for any other event. */
+export function stateOf(e: JobEvent): TaskState | undefined {
+  switch (e.event) {
+    case 'runner_on_unreachable':
+      return 'unreachable'
+    case 'runner_on_failed':
+    case 'runner_item_on_failed':
+    case 'runner_retry':
+      return e.event_data?.ignore_errors ? 'ok' : 'failed'
+    case 'runner_on_skipped':
+    case 'runner_item_on_skipped':
+      return 'skipped'
+    case 'runner_on_ok':
+    case 'runner_item_on_ok':
+      return e.changed ? 'changed' : 'ok'
+  }
+  return undefined
+}
+
 /** Host × task matrix of results; tasks repeated per serial batch share a column. */
 export function toGrid(events: JobEvent[], hostOrder: string[] = []): Grid {
   const taskIndex = new Map<string, number>()
@@ -342,12 +361,8 @@ export function toGrid(events: JobEvent[], hostOrder: string[] = []): Grid {
     if (!e.event.startsWith('runner_on_') || !e.host_name) continue
     const idx = byUuid.get((e.event_data?.task_uuid as string) ?? e.parent_uuid)
     if (idx === undefined) continue
-    let s: TaskState
-    if (e.event === 'runner_on_unreachable') s = 'unreachable'
-    else if (e.event === 'runner_on_failed') s = e.event_data?.ignore_errors ? 'ok' : 'failed'
-    else if (e.event === 'runner_on_skipped') s = 'skipped'
-    else if (e.event === 'runner_on_ok') s = e.changed ? 'changed' : 'ok'
-    else continue
+    const s = stateOf(e)
+    if (!s) continue
     const row = ensure(e.host_name)
     if (e.host) ids.set(e.host_name, e.host)
     if (rank[s] > rank[row[idx]]) {
@@ -395,7 +410,7 @@ export function firstFailure(events: JobEvent[]): Failure | null {
   }
 }
 
-const word: Record<TaskState, string> = { ok: tr('ok'), changed: tr('changed'), failed: tr('failed'), unreachable: tr('unreachable'), skipped: tr('skipped'), none: tr('not run') }
+export const word: Record<TaskState, string> = { ok: tr('ok'), changed: tr('changed'), failed: tr('failed'), unreachable: tr('unreachable'), skipped: tr('skipped'), none: tr('not run') }
 
 /** How the other hosts did on the same task: "Only this host failed · others: 5 ok". */
 export function peers(grid: Grid, host: number, task: number): string {

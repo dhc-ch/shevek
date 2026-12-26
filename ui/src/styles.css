@@ -493,6 +493,11 @@ table.data th.cols-pick, table.data td.cols-pick { width: 36px; padding-left: 0;
 .dialog-head { padding: 14px 18px; border-bottom: 1px solid var(--line-soft); display: flex; align-items: center; gap: 10px; }
 .dialog-head h2 { font-size: 15px; }
 .dialog-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.result-head { flex-wrap: wrap; gap: 6px 10px; }
+.result-tools { margin-bottom: 8px; }
+.result-tools .input { flex: 0 1 320px; min-width: 0; }
+.result-text { max-height: 56vh; overflow: auto; }
+.result-diffs .cd-diffs { padding: 0; }
 .dialog-foot { padding: 12px 18px; border-top: 1px solid var(--line-soft); display: flex; gap: 8px; justify-content: flex-end; background: var(--surface-2); }
 
 /* ---------- toasts ---------- */
@@ -601,8 +606,9 @@ table.data tr.folder-row:hover td { background: var(--hover); }
 .term-line.hit { background: var(--term-hit); }
 /* The current hit is marked, not brightened, so its text keeps its contrast. */
 .term-line.hit.current { background: var(--term-hit); box-shadow: inset 3px 0 0 var(--lime); }
-.term-line.task { cursor: pointer; }
-.term-line.task:hover { background: var(--term-hover); }
+.term-line.task, .term-line.result { cursor: pointer; }
+.term-line.task:hover, .term-line.result:hover { background: var(--term-hover); }
+.term-line .tx:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
 .term-line .meta { color: #9ea3aa; margin-left: 12px; white-space: nowrap; }
 .term-empty { padding: 16px; color: var(--term-faint); }
 .ansi-bold { font-weight: 600; }

@@ -4759,5 +4759,17 @@
   "Predict the changes without making them.": "Prévoir les changements sans les faire.",
   "Undo changes made to the checkout before each sync.": "Annuler les modifications de la copie locale avant chaque synchronisation.",
   "It launches once no running job targets the same hosts.": "Le lancement part quand aucune tâche en cours ne vise les mêmes hôtes.",
-  "Comma separated; tasks with these tags don’t run.": "Séparés par des virgules ; les tâches qui portent ces étiquettes ne s’exécutent pas."
+  "Comma separated; tasks with these tags don’t run.": "Séparés par des virgules ; les tâches qui portent ces étiquettes ne s’exécutent pas.",
+  "Full result": "Résultat complet",
+  "Error output": "Sortie d’erreur",
+  "Result of {task} on {host}": "Résultat de {task} sur {host}",
+  "item {item}": "élément {item}",
+  "This task has no_log, so Ansible keeps its result hidden.": "Cette tâche a no_log : Ansible garde donc son résultat caché.",
+  "failed, retrying": "en échec, nouvel essai",
+  "failed, ignored": "en échec, ignoré",
+  "Nothing matches.": "Aucun résultat.",
+  "Search names and values": "Rechercher un nom ou une valeur",
+  "Only the first {n} characters are shown. Copy takes all of it.": "Seuls les {n} premiers caractères sont affichés. Copier prend tout.",
+  "Task file": "Fichier de la tâche",
+  "{n} s": "{n} s"
 }

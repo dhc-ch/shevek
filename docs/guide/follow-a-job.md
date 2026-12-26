@@ -9,6 +9,10 @@ open a job, select its name.
   result on that host.
 - **Output** follows the job while it runs. **Failed only** and **Changed** filter it, and
   **↓ First failure** jumps to the first error.
+- **Full result** shows everything that a task returned on a host, even what Ansible didn't print:
+  all the facts of a Gathering Facts task, the answer of a web service, or the output of a command.
+  To open it, select the host's line in the output, such as `ok: [web1]`, or the link under the grid.
+  With the keyboard, press Tab to reach the lines, the arrows to move and Enter to open one.
 - **Hosts** has the result of each host.
 - **Variables** has the values the job got.
 - **Changes** compares the job with the last successful one.
