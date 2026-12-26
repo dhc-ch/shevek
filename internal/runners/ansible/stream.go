@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -142,12 +143,33 @@ type StreamMessage struct {
 	Event map[string]any
 }
 
+// A job writes this stream, and can write anything in it: these keep it from
+// filling the server's memory or disk.
+var (
+	maxStreamLine int   = 256 << 20
+	maxArtifacts  int64 = 4 << 30
+)
+
+func readLine(br *bufio.Reader) ([]byte, error) {
+	var line []byte
+	for {
+		part, err := br.ReadSlice('\n')
+		if len(line)+len(part) > maxStreamLine {
+			return nil, fmt.Errorf("the job's output has a line of more than %d bytes", maxStreamLine)
+		}
+		line = append(line, part...)
+		if !errors.Is(err, bufio.ErrBufferFull) {
+			return line, err
+		}
+	}
+}
+
 // Process reads ansible-runner worker output, calling onMsg for statuses and
 // events, and unpacks the returned artifacts zip into artifactsDir.
 func Process(r io.Reader, artifactsDir string, onMsg func(StreamMessage)) error {
 	br := bufio.NewReaderSize(r, 1<<20)
 	for {
-		line, err := br.ReadBytes('\n')
+		line, err := readLine(br)
 		if len(bytes.TrimSpace(line)) > 0 {
 			var data map[string]any
 			if jerr := json.Unmarshal(line, &data); jerr != nil {
@@ -182,19 +204,31 @@ func Process(r io.Reader, artifactsDir string, onMsg func(StreamMessage)) error 
 }
 
 func unzipStream(r io.Reader, size int64, dest string) error {
+	if size < 0 || size > maxArtifacts {
+		return fmt.Errorf("a zip of %d bytes, when at most %d are accepted", size, maxArtifacts)
+	}
 	// size is the decoded zip length; base64 text is 4 bytes per 3 decoded (padded).
 	encLen := ((size + 2) / 3) * 4
-	raw, err := io.ReadAll(base64.NewDecoder(base64.StdEncoding, io.LimitReader(r, encLen)))
-	if err != nil {
-		return err
-	}
+	content := base64.NewDecoder(base64.StdEncoding, io.LimitReader(r, encLen))
 	if dest == "" {
-		return nil
+		_, err := io.Copy(io.Discard, content)
+		return err
 	}
-	zr, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
+	spool, err := os.CreateTemp(filepath.Dir(dest), "artifacts-*.zip")
 	if err != nil {
 		return err
 	}
+	defer os.Remove(spool.Name())
+	defer spool.Close()
+	n, err := io.Copy(spool, content)
+	if err != nil {
+		return err
+	}
+	zr, err := zip.NewReader(spool, n)
+	if err != nil {
+		return err
+	}
+	left := maxArtifacts
 	for _, f := range zr.File {
 		name := filepath.Clean(f.Name)
 		if strings.HasPrefix(name, "..") || filepath.IsAbs(name) {
@@ -218,11 +252,14 @@ func unzipStream(r io.Reader, size int64, dest string) error {
 			rc.Close()
 			return err
 		}
-		_, err = io.Copy(out, rc)
+		n, err := io.Copy(out, io.LimitReader(rc, left+1))
 		rc.Close()
 		out.Close()
 		if err != nil {
 			return err
+		}
+		if left -= n; left < 0 {
+			return fmt.Errorf("more than %d bytes of files", maxArtifacts)
 		}
 	}
 	return nil

@@ -3,7 +3,10 @@ package ansible
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/base64"
+	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -107,6 +110,73 @@ func TestProcessDropsKeepalives(t *testing.T) {
 	}
 	if len(got) != 1 || got[0].Event["counter"] != float64(1) {
 		t.Fatalf("messages: %+v", got)
+	}
+}
+
+// A job writes its output, so what it announces or holds can be hostile.
+func TestProcessLimitsWhatAJobSends(t *testing.T) {
+	line, size := maxStreamLine, maxArtifacts
+	t.Cleanup(func() { maxStreamLine, maxArtifacts = line, size })
+	maxStreamLine, maxArtifacts = 2<<20, 4096
+
+	stream := func(files map[string]string, link string) string {
+		var b bytes.Buffer
+		zw := zip.NewWriter(&b)
+		for name, content := range files {
+			w, _ := zw.Create(name)
+			io.WriteString(w, content)
+		}
+		if link != "" {
+			h := &zip.FileHeader{Name: link}
+			h.SetMode(fs.ModeSymlink | 0o777)
+			w, _ := zw.CreateHeader(h)
+			io.WriteString(w, "/etc")
+		}
+		zw.Close()
+		return fmt.Sprintf("{\"zipfile\": %d}\n%s\n{\"eof\": true}\n", b.Len(), base64.StdEncoding.EncodeToString(b.Bytes()))
+	}
+	unpack := func(in string) (string, error) {
+		base := t.TempDir()
+		dest := filepath.Join(base, "artifacts")
+		os.Mkdir(dest, 0o700)
+		err := Process(strings.NewReader(in), dest, func(StreamMessage) {})
+		left, _ := os.ReadDir(base)
+		if len(left) != 1 {
+			t.Errorf("left next to the artifacts: %v", left)
+		}
+		return dest, err
+	}
+
+	dest, err := unpack(stream(map[string]string{"rc": "0", "fact_cache/web1": "{}", "../out": "x", "a/../../out": "x", "/out": "x"}, "etc"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	filepath.WalkDir(dest, func(p string, d fs.DirEntry, _ error) error {
+		if !d.IsDir() {
+			rel, _ := filepath.Rel(dest, p)
+			got = append(got, rel)
+		}
+		return nil
+	})
+	if fmt.Sprint(got) != "[fact_cache/web1 rc]" {
+		t.Errorf("unpacked %v", got)
+	}
+
+	for name, in := range map[string]string{
+		"announces a huge zip":     "{\"zipfile\": 1e15}\n",
+		"announces a negative zip": "{\"zipfile\": -5}\n",
+		"sends a zip bomb":         stream(map[string]string{"a": strings.Repeat("0", 3000), "b": strings.Repeat("0", 3000)}, ""),
+		"never ends its line":      strings.Repeat("x", 3<<20),
+	} {
+		if _, err := unpack(in); err == nil {
+			t.Errorf("a job that %s is accepted", name)
+		}
+	}
+	long := `{"event": "verbose", "stdout": "` + strings.Repeat("x", 3<<19) + `"}` + "\n"
+	events := 0
+	if err := Process(strings.NewReader(long+long), t.TempDir(), func(StreamMessage) { events++ }); err != nil || events != 2 {
+		t.Errorf("two long lines within the limit: %d events, %v", events, err)
 	}
 }
 
