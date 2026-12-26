@@ -11,10 +11,22 @@ COPY ui/ ./
 COPY docs/guide /docs/guide
 RUN npm run build
 
-FROM golang:1.26 AS build
+FROM golang:1.26 AS modules
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
+
+FROM modules AS imports
+COPY . .
+RUN go list -e -deps -f '{{with .Module}}{{if not .Main}}{{$.ImportPath}}{{end}}{{end}}' \
+	./cmd/shevek ./cmd/shevek-jobexec | sort -u > /imports
+
+# The libraries are most of the compile, and few commits change them: their
+# layer comes before the source, and stays cached while the list of them does.
+FROM modules AS build
+COPY --from=imports /imports /imports
+COPY scripts/go-licenses.sh scripts/
+RUN CGO_ENABLED=0 go build -trimpath $(cat /imports) && scripts/go-licenses.sh tool
 COPY . .
 COPY --from=ui /ui/dist ./ui/dist
 # Shevek's version and build, shown in the UI's About dialog (release.yml
