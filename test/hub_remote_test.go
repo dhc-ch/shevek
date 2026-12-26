@@ -21,6 +21,7 @@ import (
 
 	"github.com/dhc-ch/shevek/internal/hubsign"
 	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/dhc-ch/shevek/test/galaxytest"
 )
 
 // fakeGalaxy serves collections on Galaxy's v3 API as galaxy_ng does: the
@@ -773,6 +774,7 @@ func TestHubRemoteGalaxyAnsibleCom(t *testing.T) {
 	if os.Getenv("SHEVEK_TEST_GALAXY_REMOTE") == "" {
 		t.Skip("set SHEVEK_TEST_GALAXY_REMOTE=1 to mirror from galaxy.ansible.com")
 	}
+	galaxytest.SkipIfDown(t)
 	a := adminClient(t)
 	org := newOrg(t, a)
 	// A proxy on this host, as in a sandbox, is a local address.

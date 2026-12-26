@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/dhc-ch/shevek/test/galaxytest"
 )
 
 // The server's image has no Ansible: the inventory update and the install of
@@ -16,6 +18,7 @@ func TestProjectWithRequirements(t *testing.T) {
 	if repo == "" {
 		t.Skip("SHEVEK_TEST_KIND_PROJECT is not set (CI's helm job): a checkout of test/kind/project on the server")
 	}
+	galaxytest.SkipIfDown(t)
 	a := connect(t, "SHEVEK_TEST_KIND_DEFAULT_URL")
 	if status, _, raw := a.call("PATCH", "settings/jobs/", map[string]any{"PROJECT_ALLOW_FILE_URLS": true}); status != 200 {
 		t.Fatalf("settings: %d %s", status, raw)
