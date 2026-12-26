@@ -18,7 +18,7 @@ Where AWX has an endpoint, a field or an error message, Shevek has the same one.
 
 ## Set up
 
-You need Go (the version in `go.mod`), Node 22, git and make.
+You need Go (the version in `go.mod`), Node 22, git and make. `make links` also needs Python 3.
 
 ```sh
 git clone https://github.com/dhc-ch/shevek.git
