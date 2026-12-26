@@ -38,8 +38,8 @@ SHEVEK_ADMIN_PASSWORD='a strong password' docker compose up -d --wait
 ```
 
 `SHEVEK_ADMIN_PASSWORD` creates the `admin` user, and resets its password at each start while it is
-set. `SHEVEK_IMAGE_TAG` picks a [build](https://github.com/dhc-ch/shevek/pkgs/container/shevek-all-in-one)
-other than the latest of `main`. The image has ansible-core only: a project's `requirements.yml`
+set. `SHEVEK_IMAGE_TAG` picks an [image](https://github.com/dhc-ch/shevek/pkgs/container/shevek-all-in-one)
+other than the latest release: a version, such as `0.1.0`, or `main`, the newest build. The image has ansible-core only: a project's `requirements.yml`
 installs the collections it needs. To build the image from a checkout instead, in `deploy/compose`:
 `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
 
@@ -65,6 +65,9 @@ start. See [Job isolation](job-isolation.md).
 
 ## Kubernetes with Helm
 
+The chart installs a complete setup: Shevek, a PostgreSQL 16 with a volume of its own, and the
+passwords and keys they need. The cluster only needs a default storage class.
+
 Each release (a `v*` tag) publishes the images and the chart, as `oci://ghcr.io/dhc-ch/charts/shevek`.
 They are signed: see [Verify a release](verify.md).
 
@@ -78,8 +81,7 @@ Each push to `main` that passes CI also publishes the chart, as a pre-release of
 release: version `<next release>-main.<commit time>` (UTC, `YYYYMMDDHHMMSS`), such as
 `0.1.0-main.20261119110604`, whose default image is that commit's
 `shevek:main-<commit time>-<commit>`. Helm skips pre-releases unless you pass
-`--devel` (the newest) or `--version`, so before the first release, add one of them to the
-command above.
+`--devel` (the newest) or `--version`.
 
 From a checkout, the chart installs the images of `main`. To try a change, build the
 image, push it where the cluster pulls from (or `kind load docker-image`), and install the chart
@@ -96,7 +98,8 @@ The chart ([deploy/helm/shevek](../deploy/helm/shevek/values.yaml)) creates the 
 the admin password and, with the bundled PostgreSQL, its password, in the secret
 `shevek-secrets`, kept across upgrades and when the release is uninstalled. For production:
 
-- an external PostgreSQL: `--set postgresql.bundled=false --set postgresql.external.existingSecret=db`,
+- a PostgreSQL of yours instead of the bundled one, which has a single replica:
+  `--set postgresql.bundled=false --set postgresql.external.existingSecret=db`,
   the secret holding the URL under `url` (or `postgresql.external.key`: `uri` for the
   `<cluster>-app` secret of a CloudNativePG cluster);
 - your own master key: `--set secretKey.existingSecret=shevek-master-key` (key `secret-key`), or

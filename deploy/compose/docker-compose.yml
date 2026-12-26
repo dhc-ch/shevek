@@ -29,7 +29,7 @@ services:
       retries: 10
 
   shevek:
-    image: ghcr.io/dhc-ch/shevek-all-in-one:${SHEVEK_IMAGE_TAG:-main}
+    image: ghcr.io/dhc-ch/shevek-all-in-one:${SHEVEK_IMAGE_TAG:-latest}
     depends_on:
       postgres:
         condition: service_healthy

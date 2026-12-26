@@ -14,7 +14,7 @@ const docker = `curl -fsSLO https://raw.githubusercontent.com/dhc-ch/shevek/main
 [ -f .env ] || printf 'SHEVEK_SECRET_KEY=%s\\nSHEVEK_DB_PASSWORD=%s\\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" > .env
 SHEVEK_ADMIN_PASSWORD=admin docker compose up -d --wait
 docker compose exec shevek seed-demo --jobs`
-const kubernetes = `helm install shevek oci://ghcr.io/dhc-ch/charts/shevek --devel --namespace shevek --create-namespace
+const kubernetes = `helm install shevek oci://ghcr.io/dhc-ch/charts/shevek --namespace shevek --create-namespace
 kubectl -n shevek get secret shevek-secrets -o jsonpath='{.data.admin-password}' | base64 -d
 kubectl -n shevek port-forward svc/shevek 8052:8052`
 ---
@@ -45,7 +45,7 @@ kubectl -n shevek port-forward svc/shevek 8052:8052`
           Run it in an empty directory, then open <code>localhost:8052</code> and sign in as <code>admin</code>, password <code>admin</code>. The demo has templates, a workflow and jobs that fail on purpose. To see the portal as a colleague does, sign in as <code>priya</code>, password <code>demo</code>.
         </Command>
         <Command name="Kubernetes" code={kubernetes}>
-          Each playbook runs in a pod of its own. <a href={to('docs/install/')}>Install</a> covers the ingress, your own PostgreSQL and the master key.
+          A complete setup, PostgreSQL included. Each playbook runs in a pod of its own. For production, <a href={to('docs/install/')}>Install</a> shows how to add an ingress or use a PostgreSQL you already have.
         </Command>
       </div>
     </div>

@@ -74,7 +74,7 @@ by a system administrator, as in AWX.
 |---|---|---|
 | `SHEVEK_ADMIN_PASSWORD` |  | Images: the superuser is created before the server starts, its password reset to this on every start. |
 | `SHEVEK_ADMIN_USER` | `admin` | Images: that superuser's name. |
-| `SHEVEK_IMAGE_TAG` | `main` | Compose: the tag of the all-in-one image. |
+| `SHEVEK_IMAGE_TAG` | `latest` | Compose: the tag of the all-in-one image. |
 | `SHEVEK_PUBLISH_ADDRESS` | `127.0.0.1` | Compose: the address of the machine that port 8052 is published on; `0.0.0.0` for all. |
 | `SHEVEK_DB_PASSWORD` |  | Compose: the bundled PostgreSQL's password. |
 | `SHEVEK_DEMO_REPO` |  | Images: where seed-demo creates its playbook repository. |

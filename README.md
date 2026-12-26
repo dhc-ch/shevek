@@ -9,8 +9,9 @@ PostgreSQL.
 
 ![A failed job: a grid of hosts and tasks shows the three hosts that failed, with the error and what changed since the last success](docs/images/job.png)
 
-**Status: young.** Shevek is at version 0.x, with few installs so far, and has no release yet: what is
-below installs the latest build of `main`. Database upgrades only go forward, so back up before each.
+**Status: young.** Shevek is at version 0.x, with few installs so far. What is below installs the
+[latest release](https://github.com/dhc-ch/shevek/releases/latest). Database upgrades only go forward,
+so back up before each.
 
 ## Why Shevek
 
@@ -63,13 +64,15 @@ failed", see [Install](docs/install.md#docker-compose). To remove everything, da
 ## Install it on Kubernetes
 
 ```sh
-helm install shevek oci://ghcr.io/dhc-ch/charts/shevek --devel --namespace shevek --create-namespace
+helm install shevek oci://ghcr.io/dhc-ch/charts/shevek --namespace shevek --create-namespace
 kubectl -n shevek get secret shevek-secrets -o jsonpath='{.data.admin-password}' | base64 -d
 kubectl -n shevek port-forward svc/shevek 8052:8052
 ```
 
-Each playbook runs in a pod of its own. [Install](docs/install.md#kubernetes-with-helm) covers the
-ingress, an external PostgreSQL and the master key, of which you should keep a copy.
+That is a complete setup, PostgreSQL included, and each playbook runs in a pod of its own. Keep a copy
+of the master key, which is in the same secret. For production,
+[Install](docs/install.md#kubernetes-with-helm) shows how to add an ingress or use a PostgreSQL you
+already have.
 
 ## Learn more
 
