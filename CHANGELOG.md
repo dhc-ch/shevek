@@ -3,6 +3,10 @@
 What changes for the people who install, use or call Shevek. [Versions](docs/upgrade.md#versions)
 says what a version number promises.
 
+## 0.2.0 - unreleased
+
+Nothing yet.
+
 ## 0.1.0 - 2026-12-26
 
 The first release. Shevek does what AWX 24.6 does, apart from the gaps that
