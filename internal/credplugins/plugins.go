@@ -32,6 +32,14 @@ var (
 func Lookup(ctx context.Context, p Policy, namespace string, inputs, metadata map[string]any) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
+	v, err := lookup(ctx, p, namespace, inputs, metadata)
+	if err != nil {
+		return "", hideSecrets(err, namespace, inputs)
+	}
+	return v, nil
+}
+
+func lookup(ctx context.Context, p Policy, namespace string, inputs, metadata map[string]any) (string, error) {
 	switch namespace {
 	case "hashivault_kv":
 		return vaultKV(ctx, p, inputs, metadata)
