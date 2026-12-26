@@ -308,6 +308,9 @@ func registerCredentials() {
 				if c.User.Anonymous() {
 					return api.ErrForbidden
 				}
+				if _, team := api.ID(data["team"]); !team && !c.User.Superuser && sharedAccount(c, c.User.Username) {
+					return api.Detail(403, "Several people share this account: it can't have personal credentials.")
+				}
 				return nil // personal credential
 			}
 			ok, err := api.CanAddIn(c, api.Lookup("credentials"), data)

@@ -78,6 +78,8 @@ by a system administrator, as in AWX.
 | `SHEVEK_PUBLISH_ADDRESS` | `127.0.0.1` | Compose: the address of the machine that port 8052 is published on; `0.0.0.0` for all. |
 | `SHEVEK_DB_PASSWORD` |  | Compose: the bundled PostgreSQL's password. |
 | `SHEVEK_DEMO_REPO` |  | Images: where seed-demo creates its playbook repository. |
+| `SHEVEK_DEMO_REPO_URL` |  | `seed-demo`: a git URL to clone the playbooks from, instead of the repository it creates. |
+| `SHEVEK_DEMO_REPO_BRANCH` |  | `seed-demo`: the branch of `SHEVEK_DEMO_REPO_URL` (default: the repository's). |
 | `SHEVEK_BACKUP_PASSPHRASE` |  | `shevek backup` and `restore`: the key escrow's passphrase (or --passphrase-file). |
 | `SHEVEK_PG_DUMP` | pg_dump on the PATH | `shevek backup`: pg_dump, of the server's major version: an older one refuses the server, and a newer one's backup can be unreadable to the server's pg_restore. |
 | `SHEVEK_PG_RESTORE` | pg_restore on the PATH | `shevek restore`: pg_restore, of the server's major version: a newer one can fail on an older server, as 17's `SET transaction_timeout` does on 16. |
@@ -198,6 +200,7 @@ clients and imports keep working.
 | `SESSION_COOKIE_AGE` | integer | `1800` | Seconds without activity after which a session ends (at least 60). |
 | `SESSIONS_PER_USER` | integer | `-1` | Logging in beyond this number ends the user's oldest session. -1: no limit. |
 | `DISABLE_LOCAL_AUTH` | boolean | `false` | Disable password login for non-superusers. Superusers keep local login for break-glass access. |
+| `SHARED_ACCOUNTS` | list | `[]` | Usernames that several people sign in with, such as a demo's or a wall screen's. They can't change their own password or profile, which would lock the others out, nor add personal credentials, which the others could use. Those who manage users can still change them. Superusers are not restricted. |
 | `AUTH_BASIC_ENABLED` | boolean | `true` | Accept a username and password in the Authorization header of API calls. The awx.awx collection uses it unless it is given a token. |
 | `OAUTH2_PROVIDER` | nested object | `{"ACCESS_TOKEN_EXPIRE_SECONDS":31536000000,"AUTHORIZATION...` | *No effect.* OAuth2 applications are not supported; use personal tokens or OIDC. |
 | `LOCAL_PASSWORD_MIN_LENGTH` | integer | `0` | Minimum number of characters required in a local password. 0 means no minimum (readable by every user) |
@@ -417,6 +420,7 @@ clients and imports keep working.
 | `SESSION_COOKIE_AGE` | integer | `1800` | Seconds without activity after which a session ends (at least 60). |
 | `SESSIONS_PER_USER` | integer | `-1` | Logging in beyond this number ends the user's oldest session. -1: no limit. |
 | `DISABLE_LOCAL_AUTH` | boolean | `false` | Disable password login for non-superusers. Superusers keep local login for break-glass access. |
+| `SHARED_ACCOUNTS` | list | `[]` | Usernames that several people sign in with, such as a demo's or a wall screen's. They can't change their own password or profile, which would lock the others out, nor add personal credentials, which the others could use. Those who manage users can still change them. Superusers are not restricted. |
 | `AUTH_BASIC_ENABLED` | boolean | `true` | Accept a username and password in the Authorization header of API calls. The awx.awx collection uses it unless it is given a token. |
 | `OAUTH2_PROVIDER` | nested object | `{"ACCESS_TOKEN_EXPIRE_SECONDS":31536000000,"AUTHORIZATION...` | *No effect.* OAuth2 applications are not supported; use personal tokens or OIDC. |
 | `LOCAL_PASSWORD_MIN_LENGTH` | integer | `0` | Minimum number of characters required in a local password. 0 means no minimum (readable by every user) |

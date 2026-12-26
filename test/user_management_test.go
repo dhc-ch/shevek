@@ -131,3 +131,28 @@ func TestPasswordChangeEndsOtherSessions(t *testing.T) {
 		t.Fatal("a session outlived the password's reset by an admin")
 	}
 }
+
+func TestSharedAccountCannotChangeItself(t *testing.T) {
+	a := adminClient(t)
+	shared, id := newUser(t, a)
+	own, ownID := newUser(t, a)
+	must(t, a.patch("settings/authentication/", map[string]any{"SHARED_ACCOUNTS": []string{shared.user}}), 200)
+	t.Cleanup(func() { a.patch("settings/authentication/", map[string]any{"SHARED_ACCOUNTS": []string{}}) })
+
+	path := fmt.Sprintf("users/%d/", id)
+	for field, value := range map[string]any{"password": "mine-now", "first_name": "Mallory", "username": uniq("other"), "email": "m@example.com"} {
+		must(t, shared.patch(path, map[string]any{field: value}), 403)
+	}
+	must(t, shared.get("me/"), 200)
+	machine := a.get("credential_types/?namespace=ssh").Body["results"].([]any)[0].(map[string]any)["id"]
+	personal := func(uid int64) map[string]any {
+		return map[string]any{"name": uniq("mine"), "credential_type": machine, "user": uid}
+	}
+	must(t, shared.post("credentials/", personal(id)), 403)
+	must(t, own.post("credentials/", personal(ownID)), 201)
+	must(t, own.patch(fmt.Sprintf("users/%d/", ownID), map[string]any{"first_name": "Mine"}), 200)
+
+	must(t, a.patch(path, map[string]any{"password": "new-pw"}), 200)
+	shared.pass = "new-pw"
+	must(t, shared.get("me/"), 200)
+}

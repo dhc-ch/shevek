@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fill a development Shevek with demo content for UI work.
 
-    SHEVEK_URL=http://localhost:8052 uv run --no-project scripts/seed-demo.py [--jobs]
+    SHEVEK_URL=http://localhost:8052 uv run --no-project scripts/seed-demo.py [--jobs] [--public] [--reset]
 
 or, with the Docker Compose install (the script is in the image):
 
@@ -15,17 +15,24 @@ handful of jobs, some failing, sends alerts, and requests two databases as
 priya (password: demo), who sees only the portal.
 Only uses the public API; safe to run twice (existing objects are reused).
 
+With --public, for an instance on the Internet: visitors sign in as demo
+(password: demo), who sees the organization and runs only what can't be given
+variables; the other people get random passwords. --reset first deletes what a
+previous run created, and what visitors made of it. See docs/public-demo.md.
+
 Signs in as SHEVEK_AUTH ("user:password"), or SHEVEK_ADMIN_USER and
 SHEVEK_ADMIN_PASSWORD, or admin:admin. The playbook repository is created
 in SHEVEK_DEMO_REPO (default: a directory in the system temp dir); it must
 be on the machine that runs Shevek, since the project clones it by path.
+Where it can't be, push it somewhere (--write-repo creates it and stops), and
+set SHEVEK_DEMO_REPO_URL, and SHEVEK_DEMO_REPO_BRANCH for its branch.
 """
+import argparse
 import base64
 import json
 import os
 import secrets
 import subprocess
-import sys
 import tempfile
 import time
 import urllib.error
@@ -38,6 +45,16 @@ def basic(creds):
 
 
 AUTH = basic(_creds)
+
+ORGANIZATIONS = {"Acme Infrastructure": "Platform, apps and network automation", "Acme Retail": "Store systems"}
+PEOPLE = {"priya": ("Priya", "Raman"), "mokafor": ("Mehmet", "Okafor"), "lena": ("Lena", "Brandt"),
+          "jonas": ("Jonas", "Weber"), "tomas": ("Tomás", "Ferreira")}
+VISITOR = "demo"
+WELCOME = ("This is a public demo: sign in as demo, with the password demo. Everyone shares this account, "
+           "so enter nothing private. Its content is reset every night.")
+PUBLIC_TEMPLATES = ["checkout-api · rolling deploy", "checkout-api · staging deploy", "checkout-api · rollback",
+                    "checkout · smoke tests", "checkout-worker · scale out"]
+PUBLIC_JOBS_AT_ONCE = 4
 
 
 def call(method, path, body=None, ok=(200, 201, 202, 204), auth=AUTH):
@@ -69,6 +86,12 @@ def ensure(res, lookup, body):
 
 
 PLAYS = {
+    "README.md": """# Shevek's demo playbooks
+
+The playbooks of [Shevek](https://github.com/dhc-ch/shevek)'s demo content. They change nothing:
+they wait and print. `seed-demo --write-repo` creates this branch from `scripts/seed-demo.py`:
+change them there.
+""",
     "deploy/rolling.yml": """- name: Rolling deploy {{ app_name | default('app') }}
   hosts: "{{ 'checkout-' ~ region ~ '-*' if region is defined else 'all' }}"
   gather_facts: false
@@ -246,11 +269,63 @@ def wait_for_server(timeout=90):
             time.sleep(2)
 
 
+def every(path):
+    while path:
+        page = call("GET", path)
+        yield from page["results"]
+        path = (page["next"] or "").removeprefix("/api/v2/")
+
+
+def reset():
+    """Deletes the demo's users, then its jobs, then its organizations with all they hold."""
+    for username in [VISITOR, *PEOPLE]:
+        user = find("users", username=username)
+        if user:
+            call("DELETE", f"users/{user['id']}/")
+    for name in ORGANIZATIONS:
+        org = find("organizations", name=name)
+        if not org:
+            continue
+        for schedule in list(every(f"schedules/?enabled=true&unified_job_template__organization={org['id']}&page_size=200")):
+            call("PATCH", f"schedules/{schedule['id']}/", {"enabled": False})
+        jobs = f"unified_jobs/?organization={org['id']}&page_size=200"
+        active = f"{jobs}&status__in=new,pending,waiting,running"
+        end = time.time() + 300
+        while running := list(every(active)):
+            if time.time() > end:
+                raise SystemExit(f"{len(running)} jobs of {name} are still running")
+            for job in running:
+                call("POST", job["url"].removeprefix("/api/v2/") + "cancel/", ok=(202, 404, 405))
+            time.sleep(1)
+        for job in list(every(jobs)):
+            call("DELETE", job["url"].removeprefix("/api/v2/"), ok=(204, 404))
+        call("DELETE", f"organizations/{org['id']}/")
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Fill Shevek with demo content.")
+    parser.add_argument("--jobs", action="store_true", help="launch jobs, send alerts and request databases")
+    parser.add_argument("--public", action="store_true", help="for an instance on the Internet: visitors share the account demo")
+    parser.add_argument("--reset", action="store_true", help="first delete the demo content, and its jobs")
+    parser.add_argument("--write-repo", action="store_true", help="only create the playbook repository, and print its path")
+    args = parser.parse_args()
+    if args.write_repo:
+        print(make_repo())
+        return
+
     wait_for_server()
-    call("PATCH", "settings/jobs/", {"PROJECT_ALLOW_FILE_URLS": True})
-    org = ensure("organizations", {"name": "Acme Infrastructure"}, {"name": "Acme Infrastructure", "description": "Platform, apps and network automation"})
-    ensure("organizations", {"name": "Acme Retail"}, {"name": "Acme Retail", "description": "Store systems"})
+    if args.reset:
+        reset()
+    if args.public:
+        # Before the account exists: nobody signs in to it unprotected.
+        call("PATCH", "settings/authentication/", {"SHARED_ACCOUNTS": [VISITOR]})
+        call("PATCH", "settings/ui/", {"CUSTOM_LOGIN_INFO": WELCOME})
+        group = find("instance_groups", name="default")
+        if group:
+            call("PATCH", f"instance_groups/{group['id']}/", {"max_concurrent_jobs": PUBLIC_JOBS_AT_ONCE})
+    for name, description in ORGANIZATIONS.items():
+        ensure("organizations", {"name": name}, {"name": name, "description": description})
+    org = find("organizations", name="Acme Infrastructure")
     oid = org["id"]
 
     folders = {}
@@ -265,11 +340,13 @@ def main():
             look["parent"] = folders[parent]
         folders[name] = ensure("folders", look, body)["id"]
 
-    users = {}
-    for username, first, last in [("priya", "Priya", "Raman"), ("mokafor", "Mehmet", "Okafor"), ("lena", "Lena", "Brandt"),
-                                  ("jonas", "Jonas", "Weber"), ("tomas", "Tomás", "Ferreira")]:
+    users, passwords = {}, {}
+    for username, (first, last) in PEOPLE.items():
+        passwords[username] = secrets.token_urlsafe(24) if args.public else "demo"
         users[username] = ensure("users", {"username": username}, {"username": username, "first_name": first, "last_name": last,
-                                                                    "email": f"{username}@acme.example", "password": "demo"})["id"]
+                                                                    "email": f"{username}@acme.example", "password": passwords[username]})["id"]
+        if args.public:
+            call("PATCH", f"users/{users[username]}/", {"password": passwords[username]})
     teams = {}
     for name, members in [("Payments SRE", ["priya", "mokafor"]), ("Network team", ["jonas"]), ("Release managers", ["lena", "tomas"])]:
         teams[name] = ensure("teams", {"name": name, "organization": oid}, {"name": name, "organization": oid})["id"]
@@ -279,19 +356,22 @@ def main():
     for label in ["prod-critical", "eu", "web", "db", "network"]:
         ensure("labels", {"name": label, "organization": oid}, {"name": label, "organization": oid})
 
-    repo = make_repo()
+    source = {"scm_url": os.environ.get("SHEVEK_DEMO_REPO_URL"), "scm_branch": os.environ.get("SHEVEK_DEMO_REPO_BRANCH") or ""}
+    if not source["scm_url"]:
+        call("PATCH", "settings/jobs/", {"PROJECT_ALLOW_FILE_URLS": True})
+        source = {"scm_url": "file://" + make_repo()}
     known = find("projects", name="acme-playbooks", organization=oid)
     if known:
         update = call("POST", f"projects/{known['id']}/update/")
         wait(f"project_updates/{update['id']}/")
     proj = ensure("projects", {"name": "acme-playbooks", "organization": oid},
-                  {"name": "acme-playbooks", "organization": oid, "scm_type": "git", "scm_url": "file://" + repo,
+                  {"name": "acme-playbooks", "organization": oid, "scm_type": "git", **source,
                    "description": "Deploy, ops and patching playbooks", "folder": folders["platform"]})
     synced = wait(f"projects/{proj['id']}/", done=("successful", "failed", "error"))
     if synced["status"] != "successful":
         update = synced.get("summary_fields", {}).get("last_job", {}).get("id")
         raise SystemExit(f"project sync {synced['status']}; see /jobs/project_update/{update} in the UI. "
-                         "Is git installed where Shevek runs, and can it read " + repo + "?")
+                         "Is git installed where Shevek runs, and can it read " + source["scm_url"] + "?")
 
     local = "ansible_connection: local\nansible_python_interpreter: '{{ ansible_playbook_python }}'\n"
     invs = {}
@@ -316,7 +396,7 @@ def main():
     ]}
     jts = {}
     for name, play, inv, folder, extra in [
-        ("checkout-api · rolling deploy", "deploy/rolling.yml", "prod-eu-west", "checkout", {"survey_enabled": True, "extra_vars": "app_name: checkout-api\nbatch_size: 8\n", "ask_limit_on_launch": True, "ask_variables_on_launch": True}),
+        ("checkout-api · rolling deploy", "deploy/rolling.yml", "prod-eu-west", "checkout", {"survey_enabled": True, "extra_vars": "app_name: checkout-api\nbatch_size: 8\n", "ask_limit_on_launch": True, "ask_variables_on_launch": not args.public}),
         ("checkout-api · rollback", "deploy/rollback.yml", "prod-eu-west", "checkout", {}),
         ("checkout-worker · scale out", "ops/scale_workers.yml", "prod-eu-west", "checkout", {}),
         ("checkout-db · minor version upgrade", "db/pg_minor_upgrade.yml", "prod-eu-db", "checkout", {}),
@@ -353,7 +433,7 @@ def main():
         call("POST", f"workflow_job_template_nodes/{n1['id']}/failure_nodes/", {"unified_job_template": jts["checkout-api · rollback"], "identifier": "rollback"})
 
     seed_portal(oid, proj["id"], invs["staging-eu"], folders["platform"], teams)
-    seed_events(oid, proj["id"], invs["prod-eu-west"], folders["checkout"])
+    seed_events(oid, proj["id"], invs["prod-eu-west"], folders["checkout"], args.jobs)
 
     for name, ujt, rrule in [
         ("Nightly smoke", jts["checkout · smoke tests"], "DTSTART:20250101T020000Z RRULE:FREQ=DAILY;INTERVAL=1"),
@@ -364,21 +444,41 @@ def main():
             path = "workflow_job_templates" if ujt == wf["id"] else "job_templates"
             call("POST", f"{path}/{ujt}/schedules/", {"name": name, "rrule": rrule})
 
-    if "--jobs" in sys.argv:
-        runs = [(jts["checkout · smoke tests"], {})] * 3 + [
-            (rolling, {"extra_vars": {"app_version": "v2.14.2"}}),
-            (jts["checkout-worker · scale out"], {}),
-            (jts["checkout-db · minor version upgrade"], {}),
-            (rolling, {"extra_vars": {"app_version": "v2.14.3", "fail_hosts": ["checkout-eu2-03", "checkout-eu2-06", "checkout-eu2-07"]}}),
-            (jts["checkout-api · staging deploy"], {}),
-        ]
-        for jt, body in runs:
-            job = call("POST", f"job_templates/{jt}/launch/", body)
-            wait(f"jobs/{job['id']}/")
+    if args.jobs:
+        def run(jt, **variables):
+            job = call("POST", f"job_templates/{jt}/launch/", {"extra_vars": variables} if variables else {})
+            wait(f"jobs/{job['id']}/", timeout=600)
+
+        for _ in range(3):
+            run(jts["checkout · smoke tests"])
+        run(rolling, app_version="v2.14.2")
+        run(jts["checkout-worker · scale out"])
+        run(jts["checkout-db · minor version upgrade"])
+        # The hosts that fail are the template's variable for this run: in
+        # public, the template takes none at launch.
+        saved = call("GET", f"job_templates/{rolling}/")["extra_vars"]
+        call("PATCH", f"job_templates/{rolling}/", {"extra_vars": saved + "fail_hosts: [checkout-eu2-03, checkout-eu2-06, checkout-eu2-07]\n"})
+        run(rolling, app_version="v2.14.3")
+        call("PATCH", f"job_templates/{rolling}/", {"extra_vars": saved})
+        run(jts["checkout-api · staging deploy"])
         wj = call("POST", f"workflow_job_templates/{wf['id']}/launch/", {})
         print("launched workflow job", wj.get("id"))
-        request_databases()
+        request_databases(basic("priya:" + passwords["priya"]))
+    if args.public:
+        welcome_visitors(oid, jts, wf["id"])
     print("demo content ready in", org["name"])
+
+
+def welcome_visitors(oid, jts, workflow):
+    """Creates the account visitors share. It comes last: they find the demo ready."""
+    visitor = ensure("users", {"username": VISITOR}, {"username": VISITOR, "first_name": "Demo", "last_name": "Visitor", "password": VISITOR})["id"]
+    grants = [("Organization Audit", oid), ("Organization CatalogItem Requester", oid),
+              ("WorkflowJobTemplate Execute", workflow), ("WorkflowJobTemplate Approve", workflow)]
+    grants += [("JobTemplate Execute", jts[name]) for name in PUBLIC_TEMPLATES]
+    for role, target in grants:
+        grant = {"role_definition": find("role_definitions", name=role)["id"], "user": visitor, "object_id": target}
+        if not find("role_user_assignments", **grant):
+            call("POST", "role_user_assignments/", grant)
 
 
 def seed_portal(oid, project, inventory, folder, teams):
@@ -433,15 +533,14 @@ def seed_portal(oid, project, inventory, folder, teams):
         call("POST", "role_team_assignments/", grant)
 
 
-def request_databases():
-    priya = basic("priya:demo")
+def request_databases(priya):
     item = find("catalog_items", name="PostgreSQL database")
     if item and not find("catalog_requests", catalog_item=item["id"]):
         for name, env, reason in [("orders", "staging", "Load test of the new checkout"), ("payments", "prod", "The payments service goes live in January")]:
             call("POST", f"catalog_items/{item['id']}/request/", {"answers": {"db_name": name, "env": env, "size": "small"}, "reason": reason}, auth=priya)
 
 
-def seed_events(oid, project, inventory, folder):
+def seed_events(oid, project, inventory, folder, send_alerts):
     restart = ensure("job_templates", {"name": "checkout-api · restart", "organization": oid},
                      {"name": "checkout-api · restart", "project": project, "playbook": "ops/restart.yml", "inventory": inventory,
                       "folder": folder, "ask_limit_on_launch": True})
@@ -457,7 +556,7 @@ def seed_events(oid, project, inventory, folder):
         "filter": 'event.type == "alert.firing" && event.data.labels.alertname == "ApiDown"',
         "key": "event.data.labels.instance", "throttle": "once_within", "throttle_window": 3600,
         "unified_job_template": restart["id"], "limit": 'event.data.labels.instance.split(":")[0]', "max_group_share": 25})
-    if "--jobs" not in sys.argv:
+    if not send_alerts:
         return
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     alerts = [("ApiDown", f"checkout-eu2-{n}:8080", "critical") for n in ("03", "06", "07")] + [("DiskAlmostFull", "pg-eu-01:9100", "warning")]

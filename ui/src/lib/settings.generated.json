@@ -212,6 +212,7 @@
     "SCHEDULE_MAX_JOBS": {"category": "jobs"},
     "SESSIONS_PER_USER": {"category": "authentication"},
     "SESSION_COOKIE_AGE": {"category": "authentication"},
+    "SHARED_ACCOUNTS": {"category": "authentication"},
     "SOCIAL_AUTH_AZUREAD_OAUTH2_CALLBACK_URL": {"category": "azuread-oauth2"},
     "SOCIAL_AUTH_AZUREAD_OAUTH2_KEY": {"category": "azuread-oauth2"},
     "SOCIAL_AUTH_AZUREAD_OAUTH2_ORGANIZATION_MAP": {"category": "azuread-oauth2"},

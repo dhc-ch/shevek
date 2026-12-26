@@ -58,7 +58,7 @@ func TestConfigurationVarsComplete(t *testing.T) {
 			return nil
 		}
 		goFile := strings.HasSuffix(p, ".go")
-		if !goFile && !strings.HasPrefix(p, filepath.Join("..", "deploy")) && filepath.Base(p) != "Dockerfile" {
+		if !goFile && !strings.HasPrefix(p, filepath.Join("..", "deploy")) && filepath.Base(p) != "Dockerfile" && filepath.Base(p) != "seed-demo.py" {
 			return nil
 		}
 		b, err := os.ReadFile(p)

@@ -369,6 +369,7 @@ export const settingsPages: SettingsPage[] = [
             help: tr('Off: only superusers sign in with a password, to get in when single sign-on is down. Everyone else uses a login method.'),
             invert: true,
           }),
+          row('SHARED_ACCOUNTS', { label: tr('Shared accounts'), help: tr('Usernames that several people sign in with, such as a demo\'s. They can\'t change their own password or profile, nor add personal credentials.') }),
           {
             keys: ['LOCAL_PASSWORD_MIN_LENGTH', 'LOCAL_PASSWORD_MIN_DIGITS', 'LOCAL_PASSWORD_MIN_UPPER', 'LOCAL_PASSWORD_MIN_SPECIAL'],
             label: tr('Passwords must have at least'),

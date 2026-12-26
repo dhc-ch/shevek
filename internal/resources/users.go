@@ -2,6 +2,7 @@ package resources
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/dhc-ch/shevek/internal/api"
@@ -122,6 +123,9 @@ func registerUsers() {
 			}
 			id, _ := api.ID(old["id"])
 			if id == c.User.UserID {
+				if !c.User.Superuser && sharedAccount(c, str(old["username"])) {
+					return api.Detail(403, "Several people share this account: ask an administrator to change it.")
+				}
 				return nil
 			}
 			if err := manageOrgAuth(c); err != nil {
@@ -278,4 +282,12 @@ func ldapManaged(c *Ctx, old, data Obj) error {
 		}
 	}
 	return nil
+}
+
+func sharedAccount(c *Ctx, username string) bool {
+	var names []string
+	if err := c.App.Settings.Decode(c, "SHARED_ACCOUNTS", &names); err != nil {
+		return true
+	}
+	return slices.Contains(names, username)
 }

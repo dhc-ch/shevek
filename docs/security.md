@@ -10,7 +10,7 @@ vulnerability, see the [security policy](../SECURITY.md).
 | A superuser | Everything: each secret is usable in a job, and a pod spec of theirs can mount any secret of the Kubernetes namespace. |
 | An instance group's admin | Set the pod spec of its jobs, so the same access to the namespace's secrets. |
 | Someone who may change a project's repository | Run code wherever its templates run, with their credentials. Protect the repository as you protect the credentials. |
-| Someone who may run a template | Use its credentials through its playbook, without reading them. The playbook decides what that allows. |
+| Someone who may run a template | Use its credentials through its playbook, without reading them. The playbook decides what that allows. Sharing the template takes the right to change it. |
 | A remote execution node | Run the jobs it is given, with their credentials. |
 | Someone with write access to the database | Change users and roles. The stored secrets stay encrypted: the master key isn't in the database. |
 
@@ -91,5 +91,8 @@ It connects elsewhere only for what you configure or start:
 8. **Set `SHEVEK_METRICS_TOKEN`** only if you collect the metrics.
 9. **Pin the image** to a version, and follow the [upgrades](upgrade.md).
 10. **Back up,** and try a restore. See [Backup](backup.md).
-11. **Limit what runs** with [launch policies](launch-policies.md), and check which
+11. **List the accounts that several people use** in `SHARED_ACCOUNTS`, such as a wall screen's: they
+    can't change their own password. See [Run a public demo](public-demo.md) for one that strangers
+    use.
+12. **Limit what runs** with [launch policies](launch-policies.md), and check which
     [secrets are hidden](secrets.md#secrets-in-job-output) in job output.

@@ -2411,6 +2411,8 @@
   "Local accounts": "Comptes locaux",
   "Password login for everyone": "Connexion par mot de passe pour tous",
   "Off: only superusers sign in with a password, to get in when single sign-on is down. Everyone else uses a login method.": "Désactivé : seuls les superutilisateurs se connectent avec un mot de passe, pour entrer quand l’authentification unique est en panne. Tous les autres utilisent une méthode de connexion.",
+  "Shared accounts": "Comptes partagés",
+  "Usernames that several people sign in with, such as a demo's. They can't change their own password or profile, nor add personal credentials.": "Noms d'utilisateur avec lesquels plusieurs personnes se connectent, comme celui d'une démo. Ils ne peuvent ni changer leur propre mot de passe ou profil, ni ajouter d'identifiants personnels.",
   "Passwords must have at least": "Les mots de passe doivent avoir au moins",
   "Checked when a password is set or changed. Existing passwords are not affected. 0: no minimum.": "Vérifié quand un mot de passe est défini ou changé. Les mots de passe existants ne sont pas concernés. 0 : aucun minimum.",
   "Characters": "Caractères",

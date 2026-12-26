@@ -18,6 +18,7 @@ about each feature in detail.
 - [Job isolation](job-isolation.md): what separates the jobs of one container
 - [Instances and capacity](instances.md)
 - [Observe](observe.md): metrics, traces and logs
+- [Run a public demo](public-demo.md): an instance that strangers try, with an account they share
 
 ## Use its features
 

@@ -63,6 +63,8 @@ var Vars = []Var{
 	{"SHEVEK_PUBLISH_ADDRESS", "127.0.0.1", "Compose: the address of the machine that port 8052 is published on; `0.0.0.0` for all.", "Images and commands"},
 	{"SHEVEK_DB_PASSWORD", "", "Compose: the bundled PostgreSQL's password.", "Images and commands"},
 	{"SHEVEK_DEMO_REPO", "", "Images: where seed-demo creates its playbook repository.", "Images and commands"},
+	{"SHEVEK_DEMO_REPO_URL", "", "`seed-demo`: a git URL to clone the playbooks from, instead of the repository it creates.", "Images and commands"},
+	{"SHEVEK_DEMO_REPO_BRANCH", "", "`seed-demo`: the branch of `SHEVEK_DEMO_REPO_URL` (default: the repository's).", "Images and commands"},
 	{"SHEVEK_BACKUP_PASSPHRASE", "", "`shevek backup` and `restore`: the key escrow's passphrase (or --passphrase-file).", "Images and commands"},
 	{"SHEVEK_PG_DUMP", "pg_dump on the PATH", "`shevek backup`: pg_dump, of the server's major version: an older one refuses the server, and a newer one's backup can be unreadable to the server's pg_restore.", "Images and commands"},
 	{"SHEVEK_PG_RESTORE", "pg_restore on the PATH", "`shevek restore`: pg_restore, of the server's major version: a newer one can fail on an older server, as 17's `SET transaction_timeout` does on 16.", "Images and commands"},
