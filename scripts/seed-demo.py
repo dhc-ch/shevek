@@ -72,7 +72,7 @@ PLAYS = {
     "deploy/rolling.yml": """- name: Rolling deploy {{ app_name | default('app') }}
   hosts: "{{ 'checkout-' ~ region ~ '-*' if region is defined else 'all' }}"
   gather_facts: false
-  serial: "{{ serial | default(8) }}"
+  serial: "{{ batch_size | default(8) }}"
   max_fail_percentage: 25
   tasks:
     - name: Pull image
@@ -316,7 +316,7 @@ def main():
     ]}
     jts = {}
     for name, play, inv, folder, extra in [
-        ("checkout-api · rolling deploy", "deploy/rolling.yml", "prod-eu-west", "checkout", {"survey_enabled": True, "extra_vars": "app_name: checkout-api\nserial: 8\n", "ask_limit_on_launch": True, "ask_variables_on_launch": True}),
+        ("checkout-api · rolling deploy", "deploy/rolling.yml", "prod-eu-west", "checkout", {"survey_enabled": True, "extra_vars": "app_name: checkout-api\nbatch_size: 8\n", "ask_limit_on_launch": True, "ask_variables_on_launch": True}),
         ("checkout-api · rollback", "deploy/rollback.yml", "prod-eu-west", "checkout", {}),
         ("checkout-worker · scale out", "ops/scale_workers.yml", "prod-eu-west", "checkout", {}),
         ("checkout-db · minor version upgrade", "db/pg_minor_upgrade.yml", "prod-eu-db", "checkout", {}),
