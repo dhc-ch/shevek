@@ -34,7 +34,10 @@ func objectScope(c *Ctx, ct string, objectID int64) (org, folder *int64, err err
 	return org, folder, nil
 }
 
-// canGrant: the requester must hold every permission of the role definition on the object.
+// canGrant says whether the requester may give or remove a role on an object. As
+// in AWX, they must be able to change the object: using it isn't enough to share
+// it. They must also hold every permission of the role, so nobody gives more than
+// they have.
 func canGrant(c *Ctx, rdID int64, ct string, objectID int64) error {
 	if c.User.Superuser {
 		return nil
@@ -53,7 +56,7 @@ func canGrant(c *Ctx, rdID int64, ct string, objectID int64) error {
 	if err != nil {
 		return err
 	}
-	for _, p := range perms {
+	for _, p := range append(perms, "change_"+ct) {
 		ok, err := c.User.Has(c, c.App.DB, ct, p, objectID, org, folder)
 		if err != nil {
 			return err
