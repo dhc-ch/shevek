@@ -51,10 +51,10 @@ type wfNode struct {
 	// A loop node has expanded once its items are evaluated; its jobs are its iterations.
 	expanded bool
 	items    []any
-	iters    []wfIter
+	iters    map[int]wfIter // by the item's position
 }
 
-// wfIter is the job of one loop item. Iterations start in item order.
+// wfIter is the job of one loop item.
 type wfIter struct {
 	job    int64
 	status string
@@ -120,7 +120,7 @@ func loadDAG(c *Ctx, wfID int64) (*dag, error) {
 		return nil, err
 	}
 	for rows.Next() {
-		n := &wfNode{children: map[string][]int64{}}
+		n := &wfNode{children: map[string][]int64{}, iters: map[int]wfIter{}}
 		var items []byte
 		if err := rows.Scan(&n.id, &n.ujt, &n.ujtType, &n.job, &n.jobStatus, &n.dnr, &n.converge, &n.artifacts, &n.identifier,
 			&n.when, &n.loop, &n.loopVar, &n.loopConcurrency, &items); err != nil {
@@ -136,7 +136,7 @@ func loadDAG(c *Ctx, wfID int64) (*dag, error) {
 		d.order = append(d.order, n.id)
 	}
 	rows.Close()
-	rows, err = c.DB().Query(c, `SELECT i.node_id, coalesce(i.job_id, 0), coalesce(j.status, '') FROM workflow_job_node_iterations i
+	rows, err = c.DB().Query(c, `SELECT i.node_id, i.idx, coalesce(i.job_id, 0), coalesce(j.status, '') FROM workflow_job_node_iterations i
 		JOIN workflow_job_nodes n ON n.id = i.node_id LEFT JOIN unified_jobs j ON j.id = i.job_id
 		WHERE n.workflow_job_id = $1 ORDER BY i.node_id, i.idx`, wfID)
 	if err != nil {
@@ -144,13 +144,14 @@ func loadDAG(c *Ctx, wfID int64) (*dag, error) {
 	}
 	for rows.Next() {
 		var nid int64
+		var idx int
 		var it wfIter
-		if err := rows.Scan(&nid, &it.job, &it.status); err != nil {
+		if err := rows.Scan(&nid, &idx, &it.job, &it.status); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		if n := d.nodes[nid]; n != nil {
-			n.iters = append(n.iters, it)
+			n.iters[idx] = it
 		}
 	}
 	rows.Close()
@@ -358,7 +359,7 @@ func (d *dag) failed() (bool, string) {
 	for _, id := range d.order {
 		n := d.nodes[id]
 		switch {
-		case !n.dnr && n.ujt == 0 && !n.converge:
+		case !n.dnr && n.ujt == 0 && n.job == 0 && !n.converge:
 			res = true
 			missing = append(missing, fmt.Sprint(n.id))
 		case !n.dnr && n.job != 0 && failedStatus(n.jobStatus):
@@ -502,8 +503,8 @@ func (d *dag) unfinishedJobs() []int64 {
 		if n.job > 0 && !finishedStatus(n.jobStatus) {
 			ids = append(ids, n.job)
 		}
-		for _, it := range n.iters {
-			if it.job != 0 && !finishedStatus(it.status) {
+		for idx := range n.items {
+			if it := n.iters[idx]; it.job != 0 && !finishedStatus(it.status) {
 				ids = append(ids, it.job)
 			}
 		}
@@ -522,8 +523,8 @@ func (d *dag) ownArtifacts(c *Ctx, n *wfNode) map[string]any {
 	case n.job > 0:
 		jobIDs = []int64{n.job}
 	case n.job == loopJob:
-		for _, it := range n.iters {
-			if it.job != 0 {
+		for idx := range n.items {
+			if it := n.iters[idx]; it.job != 0 {
 				jobIDs = append(jobIDs, it.job)
 			}
 		}
@@ -701,7 +702,7 @@ func startNode(c *Ctx, m *jobs.Manager, wf jobs.Row, d *dag, n *wfNode) (bool, e
 		}
 		return continueLoop(c, m, wf, d, n)
 	}
-	jobID, launchErr, err := launchNodeJob(c, wf, n, node, extra)
+	jobID, launchErr, err := launchNodeJob(c, wf, n, node, 0, extra)
 	if err != nil {
 		return false, err
 	}
@@ -735,18 +736,20 @@ func continueLoop(c *Ctx, m *jobs.Manager, wf jobs.Row, d *dag, n *wfNode) (bool
 		loopVar = "item"
 	}
 	started := false
-	for idx := len(n.iters); idx < len(n.items); idx++ {
+	for idx, item := range n.items {
+		if _, ok := n.iters[idx]; ok {
+			continue
+		}
 		if n.loopConcurrency > 0 && running >= n.loopConcurrency {
 			break
 		}
-		item := n.items[idx]
 		vars := map[string]any{}
 		for k, v := range extra {
 			vars[k] = v
 		}
 		vars[loopVar] = item
 		vars["loop_index"] = idx
-		jobID, _, err := launchNodeJob(c, wf, n, node, vars)
+		jobID, _, err := launchNodeJob(c, wf, n, node, idx, vars)
 		if err != nil {
 			return started, err
 		}
@@ -756,7 +759,7 @@ func continueLoop(c *Ctx, m *jobs.Manager, wf jobs.Row, d *dag, n *wfNode) (bool
 		if _, err := c.DB().Exec(c, "UPDATE unified_jobs SET name = left(name || ' (' || $2 || ')', 512) WHERE id = $1", jobID, itemLabel(item, idx)); err != nil {
 			return started, err
 		}
-		n.iters = append(n.iters, wfIter{job: jobID, status: "pending"})
+		n.iters[idx] = wfIter{job: jobID, status: "pending"}
 		running++
 		started = true
 	}
@@ -775,13 +778,14 @@ func itemLabel(item any, idx int) string {
 	return fmt.Sprintf("#%d", idx+1)
 }
 
-// launchNodeJob launches a node's template with vars. When the launch is
+// launchNodeJob launches a node's template with vars, for its loop's item
+// idx if it has a loop. When the launch is
 // refused, a failed job records why (launchErr), so the node fails visibly
 // and error handling paths can run.
-func launchNodeJob(c *Ctx, wf jobs.Row, n *wfNode, node Obj, vars map[string]any) (jobID int64, launchErr, err error) {
+func launchNodeJob(c *Ctx, wf jobs.Row, n *wfNode, node Obj, idx int, vars map[string]any) (jobID int64, launchErr, err error) {
 	launchedBy, _ := json.Marshal(Obj{"id": wf.ID(), "name": wf.Str("name"), "type": "workflow_job", "url": api.Lookup("workflow_jobs").URL(wf.ID())})
 	err = c.WithTx(func(c *Ctx) error {
-		jobID, launchErr = launchNode(c, wf, n, node, vars)
+		jobID, launchErr = launchNode(c, wf, n, node, idx, vars)
 		if launchErr != nil {
 			var err error
 			if jobID, err = createFailedJob(c, n, launchFailure(launchErr)); err != nil {
@@ -841,7 +845,7 @@ func launchFailure(err error) string {
 }
 
 // launchNode starts the job of a workflow node.
-func launchNode(c *Ctx, wf jobs.Row, n *wfNode, node Obj, extra map[string]any) (int64, error) {
+func launchNode(c *Ctx, wf jobs.Row, n *wfNode, node Obj, idx int, extra map[string]any) (int64, error) {
 	tplRes := api.LookupType(n.ujtType)
 	if tplRes == nil {
 		return 0, fmt.Errorf("unsupported node type %q", n.ujtType)
@@ -903,6 +907,13 @@ func launchNode(c *Ctx, wf jobs.Row, n *wfNode, node Obj, extra map[string]any) 
 		trusted := Obj{}
 		if err := nodeLabelsAndGroups(c, trusted, wf.ID(), n.id, tpl); err != nil {
 			return 0, err
+		}
+		earlier, plan, err := resumedWorkflow(c, n.id, idx)
+		if err != nil {
+			return 0, err
+		}
+		if plan != nil {
+			return relaunchWorkflowJob(c, earlier, plan, "workflow")
 		}
 		id, _, err := LaunchWorkflowJobTemplate(c, tpl, Obj{"extra_vars": extra}, "workflow",
 			&LaunchOverrides{Trusted: trusted, UserID: wf.Int("created_by_id"), RequestID: wf.Int("catalog_request_id"), Workflow: wf.ID()})

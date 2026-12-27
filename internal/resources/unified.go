@@ -263,6 +263,11 @@ func registerJobResource(js jobSpec) *Resource {
 			if !finalStatus[str(obj["status"])] {
 				return api.Detail(403, "Cannot delete running job resource.")
 			}
+			if used, err := usedByRunningWorkflow(c, obj["id"]); err != nil {
+				return err
+			} else if used {
+				return api.Detail(403, "Cannot delete job resource when associated workflow job is running.")
+			}
 			if c.User.Superuser {
 				return nil
 			}

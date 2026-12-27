@@ -692,7 +692,7 @@ func jobOutputs(c *Ctx, job int64, workflow bool) map[string]any {
 	q := `SELECT j.id, j.artifacts, coalesce(t.outputs, '[]'::jsonb) FROM unified_jobs j
 		LEFT JOIN unified_job_templates t ON t.id = j.unified_job_template_id WHERE j.id = $1`
 	if workflow {
-		q = `SELECT j.id, j.artifacts, coalesce(t.outputs, '[]'::jsonb) FROM workflow_node_jobs n JOIN unified_jobs j ON j.id = n.job_id
+		q = `SELECT j.id, j.artifacts, coalesce(t.outputs, '[]'::jsonb) FROM workflow_result_jobs n JOIN unified_jobs j ON j.id = n.job_id
 			LEFT JOIN unified_job_templates t ON t.id = j.unified_job_template_id
 			WHERE n.workflow_job_id = $1 AND j.status = 'successful' ORDER BY j.finished, j.id`
 	}
@@ -724,7 +724,7 @@ func jobOutputs(c *Ctx, job int64, workflow bool) map[string]any {
 func leftBehind(c *Ctx, job int64, workflow bool) any {
 	q := "SELECT artifacts FROM unified_jobs WHERE id = $1"
 	if workflow {
-		q = `SELECT j.artifacts FROM workflow_node_jobs n JOIN unified_jobs j ON j.id = n.job_id
+		q = `SELECT j.artifacts FROM workflow_result_jobs n JOIN unified_jobs j ON j.id = n.job_id
 			WHERE n.workflow_job_id = $1 AND j.artifacts ? 'left_behind' ORDER BY j.finished DESC NULLS LAST, j.id DESC LIMIT 1`
 	}
 	var raw []byte

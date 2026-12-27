@@ -1468,6 +1468,8 @@
   "Workflow run": "Exécution du flux de travail",
   "#{id} {nodeName}: {label}": "n° {id} {nodeName} : {label}",
   "{nodeName}: {skip_reason}": "{nodeName} : {skip_reason}",
+  " · kept": " · conservé",
+  ", kept from an earlier run": ", conservé d’une exécution précédente",
   " · waiting on approvers": " · en attente des approbateurs",
   "Cancel #{id}?": "Annuler le n° {id} ?",
   "The playbook is stopped; hosts may be left part-way through a task.": "Le playbook est arrêté ; des hôtes peuvent rester au milieu d’une tâche.",
@@ -1477,6 +1479,8 @@
   "#{id}": "n° {id}",
   "Failed on {count} of {count2}": "En échec sur {count} sur {count2}",
   "Relaunch on": "Relancer sur",
+  "Relaunch from where it stopped": "Reprendre là où il s’est arrêté",
+  "The steps that succeeded are not run again": "Les étapes réussies ne sont pas relancées",
   "{n} failed hosts": {
     "one": "{n} hôte en échec",
     "other": "{n} hôtes en échec"

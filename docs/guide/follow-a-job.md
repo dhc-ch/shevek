@@ -38,6 +38,8 @@ has an **Explanation**. See [Troubleshooting](troubleshooting.md).
 
 - **Relaunch** starts the job again with the same values.
 - **Relaunch on N failed hosts** starts it on those hosts only.
+- **Relaunch from where it stopped**, on a workflow, starts the step that failed and those after it.
+  See [Go on after a failure](workflows.md#go-on-after-a-failure).
 
 If the job used a password that Shevek doesn't store, it asks for it again.
 

@@ -102,8 +102,10 @@ func (t *task) action() string {
 func (t *task) cleanupJobs(ctx context.Context) error {
 	cutoff := t.cutoff()
 	t.out.Line(fmt.Sprintf("Cleaning up jobs older than %d days (before %s)%s", t.days, cutoff.UTC().Format(time.RFC3339), dry(t.dryRun)))
-	rows, err := t.db.Query(ctx, `SELECT type, count(*) FROM unified_jobs WHERE created < $1 AND id <> $2
-		AND status IN ('successful', 'failed', 'error', 'canceled') GROUP BY type ORDER BY type`, cutoff, t.self)
+	rows, err := t.db.Query(ctx, `SELECT type, count(*) FROM unified_jobs u WHERE created < $1 AND id <> $2
+		AND status IN ('successful', 'failed', 'error', 'canceled')
+		AND NOT EXISTS (SELECT 1 FROM workflow_result_jobs r JOIN unified_jobs w ON w.id = r.workflow_job_id
+			WHERE r.job_id = u.id AND w.status NOT IN ('successful', 'failed', 'error', 'canceled')) GROUP BY type ORDER BY type`, cutoff, t.self)
 	if err != nil {
 		return err
 	}
@@ -127,8 +129,11 @@ func (t *task) cleanupJobs(ctx context.Context) error {
 	for {
 		// Delete in batches to keep transactions short.
 		var ids []int64
-		rows, err := t.db.Query(ctx, `SELECT id FROM unified_jobs WHERE created < $1 AND id <> $2
-			AND status IN ('successful', 'failed', 'error', 'canceled') ORDER BY id LIMIT 500`, cutoff, t.self)
+		rows, err := t.db.Query(ctx, `SELECT id FROM unified_jobs u WHERE created < $1 AND id <> $2
+			AND status IN ('successful', 'failed', 'error', 'canceled')
+			AND NOT EXISTS (SELECT 1 FROM workflow_result_jobs r JOIN unified_jobs w ON w.id = r.workflow_job_id
+				WHERE r.job_id = u.id AND w.status NOT IN ('successful', 'failed', 'error', 'canceled'))
+			ORDER BY id LIMIT 500`, cutoff, t.self)
 		if err != nil {
 			return err
 		}

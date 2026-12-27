@@ -28,6 +28,11 @@ export async function relaunchJob(j: Pick<Job, 'id' | 'type' | 'unified_job_temp
   return { id: r.id, type: r.type ?? j.type }
 }
 
+/** Whether a job is a workflow run that can go on from the step that stopped it. */
+export function canResume(j: Pick<Job, 'type' | 'status'> & { is_sliced_job?: boolean }): boolean {
+  return j.type === 'workflow_job' && !j.is_sliced_job && ['failed', 'error', 'canceled'].includes(j.status)
+}
+
 const passwordLabels: Record<string, string> = {
   ssh_password: 'SSH password',
   ssh_key_unlock: 'SSH key passphrase',

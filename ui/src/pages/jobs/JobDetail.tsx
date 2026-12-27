@@ -12,6 +12,7 @@ import { Cell, Crumbs, Elapsed, Empty, ErrorNote, KV, Loading, Maybe, Panel, Sta
 import { absolute, active, jobApi, jobPath, plural, shortSha, templatePath, typeLabel, userName } from '../../lib/format'
 import { JobPolicyDecisions } from '../../components/LaunchPolicies'
 import { useRelaunch } from '../../components/RelaunchDialog'
+import { canResume } from '../../lib/jobs'
 import { WorkflowJobGraph } from '../automation/workflow'
 import { DEFAULT_MAX_EVENTS, firstFailure, toGrid, toLines, useJobEvents } from './events'
 import { ChangesSummary, ChangesTab, hasChanges, useChanges } from './Changes'
@@ -106,6 +107,11 @@ function JobView({ type, job }: { type: string; job: Job }) {
             {!running && type === 'job' && failedHosts.length > 0 && (
               <button className="btn primary" onClick={() => relaunch({ hosts: 'failed' })}>
                 {tr('Relaunch on')} {plural(failedHosts.length, 'failed host')}
+              </button>
+            )}
+            {canResume({ ...job, type }) && (
+              <button className="btn primary" onClick={() => relaunch({ nodes: 'failed' })} title={tr('The steps that succeeded are not run again')}>
+                {tr('Relaunch from where it stopped')}
               </button>
             )}
             <Menu label={tr('More actions')}>

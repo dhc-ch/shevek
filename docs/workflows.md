@@ -55,6 +55,35 @@ and its position, from 0, in `loop_index`.
 
 Conditions are checked before the loop starts, so a node can have both.
 
+## Relaunching from where it stopped
+
+**Relaunch** runs every step of a workflow again. On a workflow that failed or was canceled,
+**Relaunch from where it stopped** runs only what is left:
+
+- **The step that stopped it runs again**, and so does every step after it, even one that had run
+  through another link.
+- **The other steps are kept.** They show the job that ran them the first time, marked **kept**, and
+  what they published with `set_stats` is there for the next steps, secret outputs included. A step
+  that its condition skipped stays skipped.
+- **A failure that was handled is kept too.** When a step failed and its failure or always link took
+  over, the workflow went on from there, and so does the relaunch.
+- **A loop** runs only the items that didn't succeed. Its list isn't computed again.
+- **A nested workflow** goes on from its own failed step in the same way.
+
+It uses the steps, the links and the variables the workflow had when it was launched. For what has
+changed in its template since, launch it again.
+
+**Approvals** already given are kept, so only someone who can approve them can relaunch from after
+one: what follows may have changed since it was approved. Anyone else relaunches the whole workflow,
+which asks again. An approval that was denied, timed out or was still waiting is asked for again.
+
+In the API, it is `{"nodes": "failed"}` on `workflow_jobs/N/relaunch/`; `all`, the default, runs
+everything. The steps that didn't run again have `kept` on their workflow job node, and so do a loop's
+`iterations`. A sliced job has no steps, and relaunches whole.
+
+While a workflow job runs, the jobs of its steps, kept ones included, can't be deleted, and the
+cleanup of old jobs leaves them.
+
 ## Typed outputs
 
 A playbook passes values to the steps after it with `set_stats`: they become

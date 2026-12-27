@@ -217,14 +217,14 @@ func copyTemplateNodes(c *Ctx, wfjt, wfJob int64) error {
 	if err != nil {
 		return err
 	}
-	return moveNodeSecrets(c, "workflow_job_template_nodes", `SELECT s.id, n.id FROM workflow_job_template_nodes s
+	return moveNodeSecrets(c, "workflow_job_template_nodes", "extra_data", `SELECT s.id, n.id FROM workflow_job_template_nodes s
 		JOIN workflow_job_nodes n ON n.identifier = s.identifier
 		WHERE s.workflow_job_template_id = $1 AND n.workflow_job_id = $2 AND strpos(n.extra_data::text, '$encrypted$') > 0`, wfjt, wfJob)
 }
 
-// moveNodeSecrets seals again the secret variables of the nodes a workflow
+// moveNodeSecrets seals again the secrets in a column of the nodes a workflow
 // job copied from the rows of table; pairs selects their ids, old and new.
-func moveNodeSecrets(c *Ctx, table, pairs string, args ...any) error {
+func moveNodeSecrets(c *Ctx, table, column, pairs string, args ...any) error {
 	rows, err := c.DB().Query(c, pairs, args...)
 	if err != nil {
 		return err
@@ -235,46 +235,11 @@ func moveNodeSecrets(c *Ctx, table, pairs string, args ...any) error {
 		return err
 	}
 	for _, p := range ids {
-		if err := api.MoveSecrets(c, crypto.At(table, "extra_data", p.From), crypto.At("workflow_job_nodes", "extra_data", p.To)); err != nil {
+		if err := api.MoveSecrets(c, crypto.At(table, column, p.From), crypto.At("workflow_job_nodes", column, p.To)); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-// copyJobNodes snapshots the DAG of a previous workflow job (relaunch).
-func copyJobNodes(c *Ctx, oldJob, newJob int64) error {
-	// Identifiers are not unique on job nodes: tag them with the source id to map rows.
-	_, err := c.DB().Exec(c, `
-		WITH src AS (SELECT * FROM workflow_job_nodes WHERE workflow_job_id = $1),
-		ins AS (
-			INSERT INTO workflow_job_nodes (workflow_job_id, unified_job_template_id, identifier, all_parents_must_converge, extra_data,
-				inventory_id, execution_environment_id, scm_branch, job_type, job_tags, skip_tags, "limit", diff_mode, verbosity, forks,
-				job_slice_count, timeout, when_expr, loop_expr, loop_var, loop_concurrency)
-			SELECT $2, unified_job_template_id, identifier || chr(31) || id, all_parents_must_converge, extra_data, inventory_id,
-				execution_environment_id, scm_branch, job_type, job_tags, skip_tags, "limit", diff_mode, verbosity, forks, job_slice_count, timeout,
-				when_expr, loop_expr, loop_var, loop_concurrency
-			FROM src RETURNING id, identifier),
-		m AS (SELECT src.id AS old_id, ins.id AS new_id FROM src JOIN ins ON ins.identifier = src.identifier || chr(31) || src.id),
-		e AS (INSERT INTO workflow_job_node_edges (from_node_id, to_node_id, kind)
-			SELECT mf.new_id, mt.new_id, x.kind FROM workflow_job_node_edges x
-			JOIN m mf ON mf.old_id = x.from_node_id JOIN m mt ON mt.old_id = x.to_node_id),
-		cr AS (INSERT INTO workflow_job_node_credentials (node_id, credential_id)
-			SELECT m.new_id, x.credential_id FROM workflow_job_node_credentials x JOIN m ON m.old_id = x.node_id),
-		lb AS (INSERT INTO workflow_job_node_labels (node_id, label_id)
-			SELECT m.new_id, x.label_id FROM workflow_job_node_labels x JOIN m ON m.old_id = x.node_id)
-		INSERT INTO workflow_job_node_instance_groups (node_id, instance_group_id, position)
-			SELECT m.new_id, x.instance_group_id, x.position FROM workflow_job_node_instance_groups x JOIN m ON m.old_id = x.node_id`, oldJob, newJob)
-	if err != nil {
-		return err
-	}
-	if err := moveNodeSecrets(c, "workflow_job_nodes", `SELECT s.id, n.id FROM workflow_job_nodes s
-		JOIN workflow_job_nodes n ON n.identifier = s.identifier || chr(31) || s.id
-		WHERE s.workflow_job_id = $1 AND n.workflow_job_id = $2 AND strpos(n.extra_data::text, '$encrypted$') > 0`, oldJob, newJob); err != nil {
-		return err
-	}
-	_, err = c.DB().Exec(c, "UPDATE workflow_job_nodes SET identifier = split_part(identifier, chr(31), 1) WHERE workflow_job_id = $1", newJob)
-	return err
 }
 
 func workflowLaunchInfo(c *Ctx, wf Obj) Obj {
@@ -400,7 +365,22 @@ func handleWorkflowRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job 
 			return
 		}
 	}
-	if hasTemplate && boolv(job["is_sliced_job"]) {
+	body, err := api.ReadBody(r)
+	if err != nil {
+		api.WriteError(w, err)
+		return
+	}
+	body = normalizeObj(body)
+	failedOnly := false
+	switch v := body["nodes"]; v {
+	case nil, "", "all":
+	case "failed":
+		failedOnly = true
+	default:
+		api.WriteError(w, api.FieldError("nodes", fmt.Sprintf("\"%v\" is not a valid choice: all or failed.", v)))
+		return
+	}
+	if hasTemplate && boolv(job["is_sliced_job"]) && !failedOnly {
 		jt, err := api.Get(c, api.Lookup("job_templates"), ujt)
 		if err != nil {
 			api.WriteError(w, api.BadRequest("Job template for this sliced job has been deleted."))
@@ -424,12 +404,7 @@ func handleWorkflowRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job 
 			jtNoSurvey[k] = v
 		}
 		jtNoSurvey["survey_enabled"], jtNoSurvey["extra_vars"] = false, ""
-		body, err := api.ReadBody(r)
-		if err != nil {
-			api.WriteError(w, err)
-			return
-		}
-		launchBody := passwordFields(normalizeObj(body))
+		launchBody := passwordFields(body)
 		launchBody["extra_vars"] = ev
 		newID, _, err := LaunchJobTemplate(withJobSecrets(c, first), jtNoSurvey, launchBody, "relaunch", &LaunchOverrides{Trusted: trusted, Credentials: jobCredentialIDs(c, first)})
 		if err != nil {
@@ -439,36 +414,18 @@ func handleWorkflowRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job 
 		writeLaunched(c, w, newID, nil)
 		return
 	}
-	values := map[string]any{}
-	for _, k := range []string{"name", "description", "extra_vars", "limit", "scm_branch", "job_tags", "skip_tags", "allow_simultaneous", "webhook_service"} {
-		values[k] = job[k]
-	}
-	values["type"], values["unified_job_template_id"], values["organization_id"] = "workflow_job", nullID(ujt), job["organization"]
-	values["inventory_id"], values["launch_type"], values["is_bulk_job"] = job["inventory"], "relaunch", boolv(job["is_bulk_job"])
-	if !c.User.Anonymous() {
-		values["created_by_id"], values["modified_by_id"] = c.User.UserID, c.User.UserID
-	}
-	var newID int64
-	err := c.WithTx(func(c *Ctx) error {
+	var plan *resumePlan
+	if failedOnly {
 		var err error
-		if newID, err = jobs.Create(c, c.App, c.DB(), values); err != nil {
-			return err
+		if plan, err = planResume(c, job); err == nil {
+			err = plan.checkApprovals(c)
 		}
-		if _, err := c.DB().Exec(c, "UPDATE unified_jobs SET survey_passwords = (SELECT survey_passwords FROM unified_jobs WHERE id = $2) WHERE id = $1", newID, jid); err != nil {
-			return err
+		if err != nil {
+			api.WriteError(w, err)
+			return
 		}
-		if err := copyJobNodes(c, jid, newID); err != nil {
-			return err
-		}
-		if _, err := c.DB().Exec(c, "INSERT INTO unified_job_labels (unified_job_id, label_id) SELECT $1, label_id FROM unified_job_labels WHERE unified_job_id = $2", newID, jid); err != nil {
-			return err
-		}
-		if err := jobLaunched(c, "workflow_jobs", newID); err != nil {
-			return err
-		}
-		jobs.Wake(c, c.DB())
-		return nil
-	})
+	}
+	newID, err := relaunchWorkflowJob(c, job, plan, "relaunch")
 	if err != nil {
 		api.WriteError(w, err)
 		return

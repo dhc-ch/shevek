@@ -727,6 +727,7 @@ func TestMCPJobTools(t *testing.T) {
 	}
 	mcpJSON(t, s, "get_job_changes", map[string]any{"id": job.id()})
 
+	mcpFails(t, s, "relaunch_job", map[string]any{"id": job.id(), "nodes": "failed"}, "Only a workflow job")
 	again := mcpJSON(t, s, "relaunch_job", map[string]any{"id": job.id(), "hosts": "failed"})
 	if rj := waitJob(t, a, fmt.Sprintf("jobs/%v/", again["id"])); rj.Body["limit"] != "h2" {
 		t.Errorf("relaunch on the failed hosts: limit %v", rj.Body["limit"])

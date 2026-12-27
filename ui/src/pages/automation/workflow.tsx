@@ -56,6 +56,7 @@ interface WfNode {
   loop_var?: string
   loop_concurrency?: number
   skip_reason?: string
+  kept?: boolean
   loop_items?: unknown[] | null
   iterations?: Iteration[]
   summary_fields: Any
@@ -1023,7 +1024,8 @@ function LoopItems({ node, onClose }: { node: WfNode; onClose: () => void }) {
       </p>
       <ul className="wf-links">
         {items.map((item, i) => {
-          const job = byIndex.get(i)?.job
+          const iteration = byIndex.get(i)
+          const job = iteration?.job
           return (
             <li key={i}>
               <StatusDot status={job?.status ?? 'waiting'} />
@@ -1038,6 +1040,7 @@ function LoopItems({ node, onClose }: { node: WfNode; onClose: () => void }) {
                     </Link>{' '}
                     {statusLabel(job.status)}
                     {job.elapsed ? tr(' · {duration}', { duration: duration(job.elapsed) }) : ''}
+                    {iteration?.kept ? tr(' · kept') : ''}
                   </>
                 ) : (
                   <span className="muted">{tr('waiting')}</span>
@@ -1174,7 +1177,7 @@ export function WorkflowJobGraph({ jobId }: { jobId: number }) {
               style={{ left: b.x, top: b.y, width: b.w, height: b.h, cursor: clickable ? 'pointer' : 'default' }}
               onClick={(e) => !(e.target as HTMLElement).closest('button') && open()}
               onKeyDown={(e) => e.key === 'Enter' && open()}
-              title={job ? tr('#{id} {nodeName}: {label}', { id: job.id, nodeName: nodeName(n), label }) : n.skip_reason ? tr('{nodeName}: {skip_reason}', { nodeName: nodeName(n), skip_reason: n.skip_reason }) : nodeName(n)}
+              title={job ? tr('#{id} {nodeName}: {label}', { id: job.id, nodeName: nodeName(n), label }) + (n.kept ? tr(', kept from an earlier run') : '') : n.skip_reason ? tr('{nodeName}: {skip_reason}', { nodeName: nodeName(n), skip_reason: n.skip_reason }) : nodeName(n)}
             >
               <span className="k">
                 <StatusDot status={status} />
@@ -1196,6 +1199,7 @@ export function WorkflowJobGraph({ jobId }: { jobId: number }) {
                 <span className="m">
                   {label}
                   {job && job.elapsed ? tr(' · {duration}', { duration: duration(job.elapsed) }) : ''}
+                  {n.kept ? tr(' · kept') : ''}
                   {approvalPending && !decidable ? tr(' · waiting on approvers') : ''}
                 </span>
               )}

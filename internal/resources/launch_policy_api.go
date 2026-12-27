@@ -395,7 +395,7 @@ func pastLaunch(c *Ctx, row jobs.Row) *launchFacts {
 	if b := row.Str("scm_branch"); b != tplBranch {
 		f.branch = b
 	}
-	c.DB().QueryRow(c, `SELECT n.workflow_job_id FROM workflow_job_nodes n JOIN unified_jobs w ON w.id = n.workflow_job_id
+	c.DB().QueryRow(c, `SELECT n.workflow_job_id FROM workflow_node_jobs n JOIN unified_jobs w ON w.id = n.workflow_job_id
 		WHERE n.job_id = $1 AND NOT w.is_sliced_job`, id).Scan(&f.workflow)
 	f.user = row.Int("created_by_id")
 	if f.user == 0 && f.workflow != 0 {

@@ -563,6 +563,7 @@ func registerWorkflows() {
 			{Name: "identifier", Type: api.TString, ReadOnly: true},
 			{Name: "all_parents_must_converge", Type: api.TBool, ReadOnly: true},
 			{Name: "skip_reason", Type: api.TString, ReadOnly: true, Help: "Why the node did not run, when its condition decided it."},
+			{Name: "kept", Type: api.TBool, ReadOnly: true, Help: "The node did not run again when the workflow was relaunched from its failed steps: its job is the one of the earlier run."},
 			{Name: "loop_items", Type: api.TJSON, Sensitive: true, ReadOnly: true, Nullable: true, Help: "The items of a loop node, once its loop has started."},
 			{Name: "iterations", Type: api.TJSON, ReadOnly: true, Virtual: true, Help: "The job of each loop item."},
 		}, append(nodePromptFields(), nodeFlowFields()...)...),
@@ -582,7 +583,7 @@ func registerWorkflows() {
 				o["iterations"] = []Obj{}
 				if o["loop_items"] != nil {
 					id, _ := api.ID(o["id"])
-					rows, err := c.DB().Query(c, `SELECT i.idx, j.id, j.type, j.name, j.status, j.failed, j.elapsed FROM workflow_job_node_iterations i
+					rows, err := c.DB().Query(c, `SELECT i.idx, i.kept, j.id, j.type, j.name, j.status, j.failed, j.elapsed FROM workflow_job_node_iterations i
 						JOIN unified_jobs j ON j.id = i.job_id WHERE i.node_id = $1 ORDER BY i.idx`, id)
 					if err != nil {
 						return err
@@ -592,10 +593,13 @@ func registerWorkflows() {
 						var idx int
 						var jid int64
 						var typ, name, status string
-						var failed bool
+						var kept, failed bool
 						var elapsed float64
-						rows.Scan(&idx, &jid, &typ, &name, &status, &failed, &elapsed)
-						iters = append(iters, Obj{"index": idx, "job": Obj{"id": jid, "type": typ, "name": name, "status": status, "failed": failed, "elapsed": elapsed}})
+						if err := rows.Scan(&idx, &kept, &jid, &typ, &name, &status, &failed, &elapsed); err != nil {
+							rows.Close()
+							return err
+						}
+						iters = append(iters, Obj{"index": idx, "kept": kept, "job": Obj{"id": jid, "type": typ, "name": name, "status": status, "failed": failed, "elapsed": elapsed}})
 					}
 					rows.Close()
 					if iters != nil {
@@ -767,7 +771,9 @@ func approvalTemplateAdmin(c *Ctx, obj Obj) error {
 // approvalWorkflowJob returns the workflow job an approval belongs to.
 func approvalWorkflowJob(c *Ctx, job Obj) int64 {
 	var wf int64
-	c.DB().QueryRow(c, "SELECT workflow_job_id FROM workflow_job_nodes WHERE job_id = $1", job["id"]).Scan(&wf)
+	if err := c.DB().QueryRow(c, "SELECT workflow_job_id FROM workflow_node_jobs WHERE job_id = $1", job["id"]).Scan(&wf); err != nil {
+		return 0
+	}
 	return wf
 }
 

@@ -249,8 +249,9 @@ func jobTools() []*tool {
 				}
 				return c.get(fmt.Sprintf("%s/%d/changes/", path, id), nil)
 			}),
-		writeTool("relaunch_job", "Relaunch a job", "Run a job again with the same settings: on all its hosts, or only on those that failed.",
-			changes("", true, false), object([]string{"id"}, prop{"id", integer("The job's id.")}, prop{"hosts", enum("all (the default) or failed: only the hosts that failed.", "all", "failed")}),
+		writeTool("relaunch_job", "Relaunch a job", "Run a job again with the same settings: on all its hosts, or only on those that failed; a workflow job, whole or from the steps that failed.",
+			changes("", true, false), object([]string{"id"}, prop{"id", integer("The job's id.")}, prop{"hosts", enum("For a playbook job, all (the default) or failed: only the hosts that failed.", "all", "failed")},
+				prop{"nodes", enum("For a workflow job, all (the default) or failed: from the steps that failed, without running the others again.", "all", "failed")}),
 			func(c *call, args map[string]any) (any, error) {
 				id, err := idArg(args, "id")
 				if err != nil {
@@ -266,6 +267,12 @@ func jobTools() []*tool {
 						return nil, errors.New("Only a playbook job relaunches on its failed hosts.")
 					}
 					body["hosts"] = h
+				}
+				if n := strArg(args, "nodes"); n != "" {
+					if path != "workflow_jobs" {
+						return nil, errors.New("Only a workflow job relaunches from its failed steps.")
+					}
+					body["nodes"] = n
 				}
 				return c.do("POST", fmt.Sprintf("%s/%d/relaunch/", path, id), nil, body)
 			}),

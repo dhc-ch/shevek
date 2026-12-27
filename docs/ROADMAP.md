@@ -8,9 +8,6 @@ Shevek does what AWX 24.6 does, apart from the gaps listed in [parity.md](parity
 
 What people have asked AWX for, for years ([milestone](https://github.com/dhc-ch/shevek/milestone/5)):
 
-- [One executable to install Shevek](https://github.com/dhc-ch/shevek/issues/43), with its PostgreSQL
-  inside
-- [Relaunch a workflow from the step that failed](https://github.com/dhc-ch/shevek/issues/44)
 - [Relaunch a job with some values changed](https://github.com/dhc-ch/shevek/issues/45)
 
 ## Later

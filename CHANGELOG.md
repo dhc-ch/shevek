@@ -8,6 +8,10 @@ says what a version number promises.
 - **One executable, without Docker or a database to install:** `shevek standalone`, from the release's
   Linux archive, runs Shevek with a PostgreSQL that is inside it, and installs Ansible if the machine
   has none. [How to install it](https://github.com/dhc-ch/shevek/blob/main/docs/install.md#one-executable-without-docker).
+- **Relaunch a workflow from where it stopped:** the steps that succeeded aren't run again, and what they
+  published is there for the next ones.
+  [How it works](https://github.com/dhc-ch/shevek/blob/main/docs/workflows.md#relaunching-from-where-it-stopped).
+- **As in AWX,** the job of a step can't be deleted while its workflow runs.
 - **Fixed:** the all-in-one image's jobs no longer start with a warning about DSA keys, which the latest
   version of a Python library prints.
 - **Fixed:** a job stops and says why when Shevek can't read something it needs: its credentials,

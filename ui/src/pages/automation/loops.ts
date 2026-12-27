@@ -2,6 +2,8 @@
 
 export interface Iteration {
   index: number
+  /** The item was not run again: its job is an earlier run's. */
+  kept?: boolean
   job: { id: number; type: string; name: string; status: string; failed: boolean; elapsed: number }
 }
 

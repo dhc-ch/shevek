@@ -51,5 +51,14 @@ In a step's settings:
 - **Repeat for each item of a list** runs the template once per item. **At most at once** limits how
   many run together.
 
+## Go on after a failure
+
+When a workflow failed or was canceled, open its run:
+
+- **Relaunch from where it stopped** runs the step that failed and those after it. The steps that
+  succeeded aren't run again: the graph marks them as kept. After an approval, only someone who can
+  approve it can do this.
+- **Relaunch** runs the whole workflow again.
+
 For the expressions, typed outputs and more examples, see
 [Workflow conditions, loops and outputs](../workflows.md).
