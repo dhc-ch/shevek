@@ -3,11 +3,12 @@
 What changes for the people who install, use or call Shevek. [Versions](docs/upgrade.md#versions)
 says what a version number promises.
 
-## 0.3.0 - unreleased
+## 0.2.1 - 2026-12-27
 
 - **Fixed:** a job launched in the 2 minutes after a replica stopped, as in each upgrade in Kubernetes,
   could be sent to that replica and fail with "Job terminated due to node loss". A node that stops now
-  says so, and a job that a stopped or lost node had not started runs on another one.
+  says so, and a job that a stopped or lost node had not started runs on another one. While you upgrade
+  from 0.1.0 or 0.2.0, whose nodes don't say so, such a job can wait 2 minutes, then runs.
 
 ## 0.2.0 - 2026-12-27
 
