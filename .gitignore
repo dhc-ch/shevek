@@ -21,3 +21,7 @@ compat-report/
 /.vscode
 /.zprofile
 /.zshrc
+
+# What scripts/postgres-bundle.sh builds, for `-tags standalone`.
+/internal/standalone/postgres.tar.xz
+/internal/standalone/licenses/

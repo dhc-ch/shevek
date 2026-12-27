@@ -10,6 +10,8 @@ Read the [changelog](../CHANGELOG.md) of each version between yours and the new 
    - Helm: `helm upgrade shevek oci://ghcr.io/dhc-ch/charts/shevek --version <new>
      --reuse-values` (or `deploy/helm/shevek` with the new image tag). A Job applies the
      migrations, then the replicas roll.
+   - One executable (`shevek standalone`): replace it, then start it again. It brings its own
+     PostgreSQL, and Ansible, up to date.
    - Binary: replace it, then restart each node. The first to start migrates; the others wait
      on the migration lock.
 3. **Upgrade the remote agents** together with the server: they speak the same version of its protocol.

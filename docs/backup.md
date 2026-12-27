@@ -61,6 +61,21 @@ kubectl -n shevek delete pod shevek-restore
 helm upgrade shevek oci://ghcr.io/dhc-ch/charts/shevek -n shevek --reuse-values --set replicaCount=1
 ```
 
+## From the single executable
+
+`shevek standalone` has the PostgreSQL tools it needs. Back it up while it runs, as the user that runs
+it, and restore into a new data folder:
+
+```sh
+shevek standalone backup -o shevek.tar.gz --passphrase-file pass.txt
+shevek standalone --data /srv/shevek restore --passphrase-file pass.txt shevek.tar.gz
+shevek standalone --data /srv/shevek
+```
+
+To leave it for a PostgreSQL of yours, Compose or Kubernetes, restore the same backup there, as above.
+Without a passphrase, the new install needs the old one's key: the file `secret-key` of the data folder,
+as `SHEVEK_SECRET_KEY`.
+
 ## Job event archives
 
 A finished job's events stay in the database for `JOB_EVENTS_HOT_DAYS` (14), then become one

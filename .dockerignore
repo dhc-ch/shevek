@@ -8,3 +8,5 @@ ui/dist/
 site/
 **/*.tsbuildinfo
 sbom/
+internal/standalone/postgres.tar.xz
+internal/standalone/licenses/

@@ -1,0 +1,96 @@
+name: Standalone
+
+# `shevek standalone`: the binary of the releases' archives, built as they are,
+# then started on several distributions that have no PostgreSQL and no Ansible
+# (test/standalone). On pushes to main and PRs that change it, and from full.yml.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - Dockerfile
+      - cmd/shevek/**
+      - internal/standalone/**
+      - internal/backup/**
+      - scripts/postgres-bundle.sh
+      - test/standalone/**
+      - .github/workflows/standalone.yml
+  pull_request:
+    paths: *paths
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: ubuntu-latest
+  workflow_dispatch:
+
+# The GITHUB_TOKEN reads the repository, nothing more, unless a job asks.
+permissions:
+  contents: read
+
+env:
+  RUNNER_NAME_FOR_ARTIFACTS: ${{ inputs.runner || 'ubuntu-latest' }}
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: the binary, as in a release
+        run: |
+          docker buildx build --target postgres --output type=local,dest=bundle .
+          docker buildx build --target binaries --output type=local,dest=out .
+          ls -l bundle out && find out/licenses -maxdepth 1
+          test -s out/licenses/postgresql/COPYRIGHT && test -d out/licenses/libicu && test -d out/licenses/zlib
+      - name: its PostgreSQL
+        run: |
+          cp bundle/postgres.tar.xz internal/standalone/
+          go vet -tags standalone ./internal/standalone
+          go test -tags standalone -count=1 -v ./internal/standalone
+          CGO_ENABLED=0 go test -c -o out/standalone-test ./test/standalone
+      - name: PostgreSQL's latest minor release
+        run: scripts/postgres-bundle.sh outdated || echo "::warning::shevek standalone has an old PostgreSQL"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: standalone-${{ env.RUNNER_NAME_FOR_ARTIFACTS }}
+          path: out
+          retention-days: 1
+          if-no-files-found: error
+
+  distribution:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest glibc it runs on (2.28), and recent ones.
+        image: ["almalinux:8", "almalinux:10", "debian:12", "debian:13", "ubuntu:22.04", "fedora:latest"]
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: standalone-${{ env.RUNNER_NAME_FOR_ARTIFACTS }}
+          path: out
+      - name: with git, and nothing else
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          chmod +x out/shevek out/standalone-test
+          docker run -d --name box --init -v "$PWD/out:/out:ro" "$IMAGE" sleep infinity
+          docker exec box sh -ec '
+            if command -v apt-get; then apt-get update -q; apt-get install -yq --no-install-recommends git ca-certificates
+            else dnf install -yq git; fi
+            echo "tester:x:1234:1234::/home/tester:/bin/sh" >> /etc/passwd
+            echo "tester:x:1234:" >> /etc/group
+            install -d -o 1234 -g 1234 /home/tester
+            ! command -v postgres; ! command -v ansible-playbook'
+      - name: refuses root
+        run: |
+          if out="$(docker exec box /out/shevek standalone 2>&1)"; then echo "it runs as root"; exit 1; fi
+          echo "$out" | grep "refuses to run as root"
+      - name: a job, a backup, a crash, a restart and a restore
+        run: >-
+          docker exec -u 1234:1234 -w /home/tester -e HOME=/home/tester
+          -e SHEVEK_TEST_STANDALONE_BIN=/out/shevek box /out/standalone-test -test.v

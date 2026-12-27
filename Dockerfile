@@ -42,10 +42,28 @@ RUN pkg=github.com/dhc-ch/shevek/internal/version \
 RUN scripts/go-licenses.sh save /out/doc/go \
 	&& cp LICENSE NOTICE /out/doc/ && cp ui/dist/third-party-licenses.txt /out/doc/ui.txt
 
-# What release.yml puts in a release's archives.
+# The PostgreSQL of `shevek standalone`. It runs on the glibc of this image, 2.28,
+# or a newer one: Debian 10, Ubuntu 20.04, RHEL 8 and what came after.
+FROM almalinux:8 AS postgres-build
+RUN dnf install -y --setopt=install_weak_deps=False gcc make perl bzip2 xz diffutils findutils zlib-devel libicu-devel
+COPY scripts/postgres-bundle.sh /
+RUN /postgres-bundle.sh build /out
+
+FROM scratch AS postgres
+COPY --from=postgres-build /out /
+
+FROM build AS standalone
+COPY --from=postgres /postgres.tar.xz internal/standalone/
+RUN pkg=github.com/dhc-ch/shevek/internal/version \
+	&& flags="-s -w -X $pkg.Version=$VERSION -X $pkg.Commit=$COMMIT -X $pkg.Built=$BUILT" \
+	&& CGO_ENABLED=0 go build -trimpath -tags standalone -ldflags="$flags" -o /out/shevek ./cmd/shevek
+
+# What release.yml puts in a release's archives: unlike the images' binary, this
+# one holds PostgreSQL.
 FROM scratch AS binaries
-COPY --from=build /out/shevek /shevek
+COPY --from=standalone /out/shevek /shevek
 COPY --from=build /out/doc /licenses
+COPY --from=postgres /licenses /licenses
 
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
@@ -70,8 +88,10 @@ RUN apt-get update \
 	&& apt-get install -y --no-install-recommends postgresql-client-16 gpg \
 	&& apt-get purge -y curl gnupg && apt-get autoremove -y \
 	&& rm -rf /var/lib/apt/lists/*
+# With cryptography 51, ansible-core prints a deprecation warning in each job
+# (up to 2.22.1). internal/standalone/ansible.go has the same versions.
 RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
-	uv pip install --system --no-cache ansible-core==2.20.10 ansible-runner==2.4.3
+	uv pip install --system --no-cache ansible-core==2.20.10 ansible-runner==2.4.3 'cryptography<51'
 # /runner as in AWX's execution environments, so the image runs container
 # group jobs too.
 RUN useradd --uid 1000 --home-dir /var/lib/shevek --create-home shevek \

@@ -1,7 +1,8 @@
 # Install Shevek
 
 Shevek is one binary (`shevek serve`) and a PostgreSQL database: 16 is the version CI tests, 13
-or newer has what Shevek uses. Two
+or newer has what Shevek uses. The simplest installs are [Docker Compose](#docker-compose) and, without
+Docker, [one executable](#one-executable-without-docker) with PostgreSQL inside. Two
 images are built from the [Dockerfile](../Dockerfile):
 
 - **default** (`ghcr.io/dhc-ch/shevek`): the server, git, ssh and PostgreSQL 16's client tools,
@@ -162,7 +163,82 @@ release (`version: 0.1.0`) or, with the images of `main`, at one of its versions
 (`version: 0.2.0-main.<commit time>`). Move it when the chart changes: the Image Updater moves only
 the image.
 
-## From the binary
+## One executable, without Docker
+
+From version 0.2.0, which is not released yet, the binary of a
+[release](https://github.com/dhc-ch/shevek/releases) holds its own PostgreSQL. On one Linux machine,
+as a normal user (not root):
+
+```sh
+tar -xzf shevek_0.2.0_linux_amd64.tar.gz
+./shevek_0.2.0_linux_amd64/shevek standalone
+```
+
+The first start takes a minute. It makes a data folder, `~/.local/share/shevek` (or `--data DIR`), with
+the database, the secret key, the projects, and Ansible if `ansible-runner` and `ansible-playbook` aren't
+on the PATH. Then it prints the address, <http://localhost:8052>, and the password of `admin`, which it
+shows only once.
+
+It needs:
+
+- glibc 2.28 or newer: Debian 10, Ubuntu 20.04, RHEL 8 and later, on amd64 or arm64. Not Alpine;
+- `git` for the projects, and `ssh` for the hosts;
+- internet access at the first start, to install Ansible. Without it, install `ansible-core` and
+  `ansible-runner` yourself first.
+
+It is for one machine and one trusted team: playbooks run as the user that runs Shevek, so they can read
+its files, the secret key included. For several nodes, or jobs kept apart from each other, use
+[Kubernetes](#kubernetes-with-helm) or [Compose](#docker-compose).
+
+**Keep a copy of `secret-key`**, which is in the data folder: without it, the stored credentials can't be
+read.
+
+The other commands work on it after `standalone`, with the same `--data`, while it runs or not:
+
+```sh
+shevek standalone createsuperuser --username admin --password '...'      # a forgotten password
+shevek standalone backup -o shevek.tar.gz --passphrase-file pass.txt
+```
+
+### As a service
+
+```sh
+sudo install shevek_0.2.0_linux_amd64/shevek /usr/local/bin/shevek
+sudo useradd --system --create-home --home-dir /var/lib/shevek --shell /usr/sbin/nologin shevek
+sudo tee /etc/systemd/system/shevek.service >/dev/null <<'EOF'
+[Unit]
+Description=Shevek
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=shevek
+ExecStart=/usr/local/bin/shevek standalone --data /var/lib/shevek
+KillMode=mixed
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl enable --now shevek
+sudo journalctl -u shevek | grep 'Sign in'
+```
+
+`KillMode=mixed` lets Shevek stop its PostgreSQL last. To run another command on it:
+`sudo -u shevek shevek standalone --data /var/lib/shevek list-instances`.
+
+### Reach it from other machines
+
+It listens on this machine only. Put a reverse proxy with HTTPS in front of it, and set
+`SHEVEK_BASE_URL` to its address (`Environment=SHEVEK_BASE_URL=https://shevek.example.com` in the
+service). Without a proxy, `--listen 0.0.0.0:8052` opens it to the network, where passwords then travel
+unencrypted. The other [environment variables](configuration.md) work too, except
+`SHEVEK_DATABASE_URL`.
+
+To upgrade, see [Upgrade](upgrade.md). To move to a PostgreSQL of yours, or to Kubernetes,
+[back it up and restore it there](backup.md#from-the-single-executable).
+
+## From the binary, with your PostgreSQL
 
 Each [release](https://github.com/dhc-ch/shevek/releases) has an archive for Linux on amd64 and one for
 arm64, with the binary and its licenses. [Check its signature](verify.md#the-binaries), then:

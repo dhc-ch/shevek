@@ -37,7 +37,7 @@ func TestSettingsListCurrent(t *testing.T) {
 // one there is read somewhere.
 func TestConfigurationVarsComplete(t *testing.T) {
 	// Read by the process, not configuration; the tests' and shevekbench's own.
-	system := map[string]bool{"HOME": true, "PATH": true, "KUBERNETES_SERVICE_HOST": true, "KUBERNETES_SERVICE_PORT": true,
+	system := map[string]bool{"HOME": true, "XDG_DATA_HOME": true, "PATH": true, "KUBERNETES_SERVICE_HOST": true, "KUBERNETES_SERVICE_PORT": true,
 		"AZURE_FEDERATED_TOKEN_FILE": true, "SHEVEK_TEST_DATABASE_URL": true, "SHEVEKBENCH_PASSWORD": true}
 	named := regexp.MustCompile(`"(SHEVEK_[A-Z0-9_]+)"`)
 	read := regexp.MustCompile(`(?:Getenv|LookupEnv|setting)\("([A-Z][A-Z0-9_]+)"`)

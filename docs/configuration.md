@@ -72,8 +72,8 @@ by a system administrator, as in AWX.
 
 | Variable | Default | |
 |---|---|---|
-| `SHEVEK_ADMIN_PASSWORD` |  | Images: the superuser is created before the server starts, its password reset to this on every start. |
-| `SHEVEK_ADMIN_USER` | `admin` | Images: that superuser's name. |
+| `SHEVEK_ADMIN_PASSWORD` |  | Images and `shevek standalone`: the superuser is created before the server starts, its password reset to this on every start. |
+| `SHEVEK_ADMIN_USER` | `admin` | Images and `shevek standalone`: that superuser's name. |
 | `SHEVEK_IMAGE_TAG` | `latest` | Compose: the tag of the all-in-one image. |
 | `SHEVEK_PUBLISH_ADDRESS` | `127.0.0.1` | Compose: the address of the machine that port 8052 is published on; `0.0.0.0` for all. |
 | `SHEVEK_DB_PASSWORD` |  | Compose: the bundled PostgreSQL's password. |
@@ -81,8 +81,8 @@ by a system administrator, as in AWX.
 | `SHEVEK_DEMO_REPO_URL` |  | `seed-demo`: a git URL to clone the playbooks from, instead of the repository it creates. |
 | `SHEVEK_DEMO_REPO_BRANCH` |  | `seed-demo`: the branch of `SHEVEK_DEMO_REPO_URL` (default: the repository's). |
 | `SHEVEK_BACKUP_PASSPHRASE` |  | `shevek backup` and `restore`: the key escrow's passphrase (or --passphrase-file). |
-| `SHEVEK_PG_DUMP` | pg_dump on the PATH | `shevek backup`: pg_dump, of the server's major version: an older one refuses the server, and a newer one's backup can be unreadable to the server's pg_restore. |
-| `SHEVEK_PG_RESTORE` | pg_restore on the PATH | `shevek restore`: pg_restore, of the server's major version: a newer one can fail on an older server, as 17's `SET transaction_timeout` does on 16. |
+| `SHEVEK_PG_DUMP` | pg_dump on the PATH; with standalone, its own | `shevek backup`: pg_dump, of the server's major version: an older one refuses the server, and a newer one's backup can be unreadable to the server's pg_restore. |
+| `SHEVEK_PG_RESTORE` | pg_restore on the PATH; with standalone, its own | `shevek restore`: pg_restore, of the server's major version: a newer one can fail on an older server, as 17's `SET transaction_timeout` does on 16. |
 | `AWX_DATABASE_URL` |  | `shevek import-awx`: the AWX database (or --source). |
 | `AWX_SECRET_KEY` |  | `shevek import-awx`: AWX's SECRET_KEY, to decrypt its credentials (or --secret-key). |
 

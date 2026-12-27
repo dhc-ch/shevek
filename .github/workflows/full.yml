@@ -162,6 +162,15 @@ jobs:
     with:
       runner: ${{ matrix.runner }}
 
+  standalone:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    uses: ./.github/workflows/standalone.yml
+    with:
+      runner: ${{ matrix.runner }}
+
   import-awx:
     uses: ./.github/workflows/import-awx.yml
 

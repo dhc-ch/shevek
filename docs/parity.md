@@ -226,6 +226,7 @@ The audit found four groups of gaps. Three are closed:
 - Envelope encryption of secrets with local, Vault Transit or Azure Key Vault master keys, rotation and escrow.
 - Workflow `when` conditions, loops and typed node outputs; survey choices from inventories, git refs and the API, conditional questions, answer formats.
 - Operator catalog (`/run`), launch page with "what will happen" and each variable's source, host × task grid, "why it failed" summary, ⌘K palette, query-language filters.
+- `shevek standalone`: one executable that runs Shevek with the PostgreSQL inside it, and installs Ansible, without Docker or Kubernetes ([Install](install.md#one-executable-without-docker)).
 - Native git sync with per-commit checkouts and content-addressed requirements cache.
 - Push-based execution for remote nodes and container groups; job event archive.
 - OIDC bearer JWTs, regex group rules and mapping dry-run; a dry run of every login's organization and team maps, LDAP's and SAML's included; connection tests of LDAP, OIDC and SAML with unsaved settings.

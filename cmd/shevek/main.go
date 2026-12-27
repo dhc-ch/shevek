@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -35,6 +36,9 @@ func usage() {
 
 Commands:
   serve             run the API server and dispatcher
+  standalone [--data DIR] [--listen ADDR] [COMMAND ...]
+                    run everything on this machine, with the PostgreSQL inside this binary;
+                    or run one of the commands below on it (shevek standalone backup -o FILE)
   migrate           apply database migrations
   createsuperuser   create (or update) a superuser
   keys rotate       create a new active data encryption key
@@ -82,24 +86,8 @@ func main() {
 
 	var err error
 	switch os.Args[1] {
-	case "serve":
-		err = serve(ctx, cfg)
-	case "migrate":
-		_, err = server.Setup(ctx, cfg)
-	case "createsuperuser":
-		err = createSuperuser(ctx, cfg, os.Args[2:])
-	case "keys":
-		err = keys(ctx, cfg, os.Args[2:])
-	case "import-awx":
-		err = importAWX(ctx, cfg, os.Args[2:])
-	case "backup":
-		err = runBackup(ctx, cfg, os.Args[2:])
-	case "restore":
-		err = runRestore(ctx, cfg, os.Args[2:])
-	case "inventory-import":
-		err = inventoryImport(ctx, cfg, os.Args[1:])
-	case "hub":
-		err = hubCommand(ctx, cfg, os.Args[2:])
+	case "standalone":
+		err = runStandalone(ctx, cfg, os.Args[2:])
 	case "agent":
 		err = runAgent(ctx, os.Args[2:])
 	case "shim":
@@ -128,11 +116,7 @@ func main() {
 		}
 		fmt.Printf("\nAWX API %s\n%s\n", api.ProductVersion, v.Go)
 	default:
-		if name, ok := manageCommand(os.Args[1]); ok {
-			err = manage(ctx, cfg, name, os.Args[2:])
-			break
-		}
-		usage()
+		err = databaseCommand(ctx, cfg, os.Args[1:])
 	}
 	if err != nil {
 		slog.Error("fatal", "err", err)
@@ -140,7 +124,38 @@ func main() {
 	}
 }
 
-func serve(ctx context.Context, cfg *config.Config) error {
+// databaseCommand runs one of the commands that use the database.
+func databaseCommand(ctx context.Context, cfg *config.Config, args []string) error {
+	switch args[0] {
+	case "serve":
+		return serve(ctx, cfg, func() {})
+	case "migrate":
+		_, err := server.Setup(ctx, cfg)
+		return err
+	case "createsuperuser":
+		return createSuperuser(ctx, cfg, args[1:])
+	case "keys":
+		return keys(ctx, cfg, args[1:])
+	case "import-awx":
+		return importAWX(ctx, cfg, args[1:])
+	case "backup":
+		return runBackup(ctx, cfg, args[1:])
+	case "restore":
+		return runRestore(ctx, cfg, args[1:])
+	case "inventory-import":
+		return inventoryImport(ctx, cfg, args)
+	case "hub":
+		return hubCommand(ctx, cfg, args[1:])
+	}
+	if name, ok := manageCommand(args[0]); ok {
+		return manage(ctx, cfg, name, args[1:])
+	}
+	usage()
+	return nil
+}
+
+// serve runs the server until ctx ends, and calls ready once it listens.
+func serve(ctx context.Context, cfg *config.Config, ready func()) error {
 	if err := server.Harden(); err != nil {
 		slog.Warn("could not hide the server's environment from other processes of its user", "err", err)
 	}
@@ -197,15 +212,17 @@ func serve(ctx context.Context, cfg *config.Config) error {
 	// A connector stopped with the node is placed on another one at once.
 	defer resources.Connectors.Wait()
 	srv := &http.Server{
-		Addr:              cfg.Listen,
 		Handler:           server.Handler(app),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
+	listener, err := net.Listen("tcp", cfg.Listen)
+	if err != nil {
+		return err
+	}
+	slog.Info("listening", "addr", cfg.Listen, "version", api.ProductVersion)
 	errc := make(chan error, 1)
-	go func() {
-		slog.Info("listening", "addr", cfg.Listen, "version", api.ProductVersion)
-		errc <- srv.ListenAndServe()
-	}()
+	go func() { errc <- srv.Serve(listener) }()
+	ready()
 	select {
 	case err := <-errc:
 		return err

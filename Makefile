@@ -57,7 +57,11 @@ run: build
 # Known vulnerabilities, by hand (docs/security-scanning.md).
 # In CI, secubot scans (secfix.yml), but it builds only the all-in-one image:
 # vuln-images is the only scan of the Shevek image.
-vuln: vuln-go vuln-web vuln-images
+vuln: vuln-go vuln-web vuln-images vuln-postgres
+
+# The PostgreSQL inside `shevek standalone` is the latest minor release.
+vuln-postgres:
+	scripts/postgres-bundle.sh outdated
 
 # What the Go code reaches, with the Go that builds it: GOTOOLCHAIN keeps
 # `go run` from switching to a newer toolchain, whose standard library

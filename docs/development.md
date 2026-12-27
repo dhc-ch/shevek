@@ -33,6 +33,16 @@ those that run jobs with ansible-runner, and a few others. In the full suite, jo
 when `ansible-runner` is on the PATH, and the object storage tests when
 `SHEVEK_TEST_S3_ENDPOINT` (MinIO) and `SHEVEK_TEST_AZURITE_BLOB_ENDPOINT` (Azurite) are set.
 
+The PostgreSQL inside `shevek standalone` is embedded with the build tag `standalone` only. To work on
+it, build PostgreSQL first (it needs a C compiler and ICU's headers):
+
+```sh
+scripts/postgres-bundle.sh build out && cp out/postgres.tar.xz internal/standalone/
+go test -tags standalone ./internal/standalone
+CGO_ENABLED=0 go build -tags standalone -o bin/shevek ./cmd/shevek
+SHEVEK_TEST_STANDALONE_BIN=$PWD/bin/shevek go test ./test/standalone
+```
+
 CI runs in tiers:
 
 | Workflow | When | What |
@@ -40,7 +50,8 @@ CI runs in tiers:
 | `ci.yml` | each push to `main` and each PR | gofmt, vet, the linters, the licenses of the dependencies, the short suite, the UI's typecheck, unit tests and build, every action pinned to a commit; on `main`, then starts both images and publishes them as `main-<commit time>-<commit>`, and the chart's pre-release |
 | `helm.yml` | pushes to `main` and PRs that change the chart, the Dockerfile, the agent or the Ansible runner | the Helm chart in kind: a job in a container group, upgrade, backup and restore |
 | `compose.yml` | pushes to `main` and PRs that change Compose, the Dockerfile or the job helper | the all-in-one image with Compose: jobs as job users |
-| `full.yml` | nightly, before a release publishes, and by hand before a milestone closes (`gh workflow run full.yml`) | every Go test with the race detector, MinIO and Azurite; `helm.yml`; `compose.yml` on amd64 and arm64; the compatibility suites (`compat.yml`), a job each |
+| `standalone.yml` | pushes to `main` and PRs that change `shevek standalone` or the Dockerfile | the releases' executable, with its PostgreSQL, on six Linux distributions: a job, a backup, a crash, a restart and a restore |
+| `full.yml` | nightly, before a release publishes, and by hand before a milestone closes (`gh workflow run full.yml`) | every Go test with the race detector, MinIO and Azurite; `helm.yml`; `compose.yml` and `standalone.yml` on amd64 and arm64; the compatibility suites (`compat.yml`), a job each |
 | `docs.yml` | pushes to `main` and PRs that change a Markdown file | their links and anchors, and that [docs/README.md](README.md) reaches every page |
 | `site.yml` | pushes to `main` and PRs that change `site/` or `docs/` | the website: its build, links, accessibility and pictures; publishes it when it is turned on ([Website](#website)) |
 | `release.yml` | each version tag; by hand, a rehearsal | `full.yml`, then the images, the chart and the binaries, signed, and the GitHub release ([Release](#release)) |

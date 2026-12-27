@@ -13,6 +13,8 @@ provider) must keep working against it.
 - `test/`: Go integration tests against an in-process server and a real PostgreSQL.
   - `test/kind` runs against the Helm chart in kind (CI only).
   - `test/isolation` runs against the Compose image (CI only).
+  - `test/standalone` runs the releases' binary, `shevek standalone`, on several distributions
+    (`standalone.yml`); docs/development.md has the commands to run it locally.
   - `test/awximport` fills a real AWX 24.6.1 and compares what `import-awx` makes of it (CI only,
     `import-awx.yml`). What differs on purpose is in its `known-differences.yml`.
 - `ui/`: the web UI. Its logic lives in `ui/src/lib/*.ts`, with a Vitest test next to each file.

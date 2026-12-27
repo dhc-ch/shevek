@@ -113,8 +113,11 @@ The [Makefile](../Makefile) pins its own scanners:
   npm dependencies. The images hold the UI as built files, which neither the image scan nor
   the image SBOMs see; the UI's SBOM lists the packages built into it (its `dependencies`,
   not the build and test tools).
+- **The PostgreSQL inside `shevek standalone`** (`make vuln-postgres`): fails when a newer minor
+  release is out. No scanner sees it: update the version and checksum in
+  `scripts/postgres-bundle.sh`, and release.
 
-`make vuln` runs the three scans (the images need Docker; Trivy keeps its database in the
+`make vuln` runs the four (the images need Docker; Trivy keeps its database in the
 `shevek-trivy-cache` volume). Until 2026-11-01, a `security.yml` workflow ran them in CI;
 secubot replaced it (M9-04). When one fails:
 
