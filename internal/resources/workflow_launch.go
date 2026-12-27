@@ -425,7 +425,7 @@ func handleWorkflowRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job 
 			return
 		}
 	}
-	newID, err := relaunchWorkflowJob(c, job, plan, "relaunch")
+	newID, err := relaunchWorkflowJob(c, job, plan, "relaunch", nil)
 	if err != nil {
 		api.WriteError(w, err)
 		return

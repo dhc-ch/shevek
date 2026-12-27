@@ -26,10 +26,12 @@ someone says so, as the on-call exception below does.
 
 ## What a launch goes through
 
-Every launch is checked: a job template's launch and relaunch, an ad hoc command, a workflow and
-each of its nodes, a schedule, a webhook, a provisioning callback, a bulk launch (through its
-workflow's nodes), a portal request and an event rule's action. A sliced job is checked once,
-before its slices are made. Project updates, inventory updates and management jobs aren't.
+Every launch is checked: the launch and relaunch of a job template or a workflow, each node of a
+workflow, an ad hoc command, a schedule, a webhook, a provisioning callback, a bulk launch (through
+its workflow's nodes), a portal request and an event rule's action. A sliced job is checked once,
+before its slices are made. Project updates, inventory updates and management jobs aren't. Neither
+are the nodes a workflow keeps when it is
+[relaunched from where it stopped](workflows.md#relaunching-from-where-it-stopped): they don't run.
 
 - **A launch with a caller**, through the API or a page, is refused with a 400 that gives each
   refusing policy's message, and no job is made:

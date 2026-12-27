@@ -913,7 +913,7 @@ func launchNode(c *Ctx, wf jobs.Row, n *wfNode, node Obj, idx int, extra map[str
 			return 0, err
 		}
 		if plan != nil {
-			return relaunchWorkflowJob(c, earlier, plan, "workflow")
+			return relaunchWorkflowJob(c, earlier, plan, "workflow", &LaunchOverrides{UserID: wf.Int("created_by_id"), Workflow: wf.ID()})
 		}
 		id, _, err := LaunchWorkflowJobTemplate(c, tpl, Obj{"extra_vars": extra}, "workflow",
 			&LaunchOverrides{Trusted: trusted, UserID: wf.Int("created_by_id"), RequestID: wf.Int("catalog_request_id"), Workflow: wf.ID()})

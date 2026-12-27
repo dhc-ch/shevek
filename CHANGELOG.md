@@ -12,6 +12,8 @@ says what a version number promises.
   published is there for the next ones.
   [How it works](https://github.com/dhc-ch/shevek/blob/main/docs/workflows.md#relaunching-from-where-it-stopped).
 - **As in AWX,** the job of a step can't be deleted while its workflow runs.
+- **Fixed:** relaunching a workflow checks the launch policies, as launching it does. A policy can now
+  refuse a relaunch that went through before.
 - **Fixed:** the all-in-one image's jobs no longer start with a warning about DSA keys, which the latest
   version of a Python library prints.
 - **Fixed:** a job stops and says why when Shevek can't read something it needs: its credentials,

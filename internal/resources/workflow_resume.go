@@ -208,7 +208,7 @@ func resumedWorkflow(c *Ctx, node int64, idx int) (Obj, *resumePlan, error) {
 
 // relaunchWorkflowJob runs a workflow job again, as it was; with a plan,
 // from its failed steps.
-func relaunchWorkflowJob(c *Ctx, job Obj, plan *resumePlan, launchType string) (int64, error) {
+func relaunchWorkflowJob(c *Ctx, job Obj, plan *resumePlan, launchType string, ov *LaunchOverrides) (int64, error) {
 	jid, _ := api.ID(job["id"])
 	ujt, _ := api.ID(job["unified_job_template"])
 	values := map[string]any{}
@@ -220,13 +220,30 @@ func relaunchWorkflowJob(c *Ctx, job Obj, plan *resumePlan, launchType string) (
 	if !c.User.Anonymous() {
 		values["created_by_id"], values["modified_by_id"] = c.User.UserID, c.User.UserID
 	}
+	var secretAnswers map[string]any
+	var templateBranch string
+	if err := c.DB().QueryRow(c, `SELECT j.survey_passwords, coalesce(t.scm_branch, '') FROM unified_jobs j
+		LEFT JOIN unified_job_templates t ON t.id = j.unified_job_template_id WHERE j.id = $1`, jid).Scan(&secretAnswers, &templateBranch); err != nil {
+		return 0, err
+	}
+	values["survey_passwords"] = secretAnswers
+	var verdict *policyVerdict
+	if !boolv(job["is_bulk_job"]) {
+		facts := &launchFacts{typ: "workflow_job", cols: values, templateCT: "workflowjobtemplate",
+			labels: idsQuery(c, "SELECT label_id FROM unified_job_labels WHERE unified_job_id = $1", jid),
+			user:   launchUser(c, values, ov), workflow: launchWorkflow(ov)}
+		if b := str(job["scm_branch"]); b != templateBranch {
+			facts.branch = b
+		}
+		var err error
+		if verdict, err = gateLaunch(c, facts, ov); err != nil {
+			return 0, err
+		}
+	}
 	var newID int64
 	err := c.WithTx(func(c *Ctx) error {
 		var err error
 		if newID, err = jobs.Create(c, c.App, c.DB(), values); err != nil {
-			return err
-		}
-		if _, err := c.DB().Exec(c, "UPDATE unified_jobs SET survey_passwords = (SELECT survey_passwords FROM unified_jobs WHERE id = $2) WHERE id = $1", newID, jid); err != nil {
 			return err
 		}
 		if err := copyJobNodes(c, jid, newID, plan); err != nil {
@@ -236,6 +253,9 @@ func relaunchWorkflowJob(c *Ctx, job Obj, plan *resumePlan, launchType string) (
 			return err
 		}
 		if err := jobLaunched(c, "workflow_jobs", newID); err != nil {
+			return err
+		}
+		if err := recordDecisions(c, c.DB(), verdict, newID); err != nil {
 			return err
 		}
 		jobs.Wake(c, c.DB())

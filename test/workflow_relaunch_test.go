@@ -275,3 +275,55 @@ func TestWorkflowRelaunchApprovals(t *testing.T) {
 	}
 	must(t, a.delete(fmt.Sprintf("jobs/%d/", buildJob)), 204)
 }
+
+// A workflow's relaunch is checked by the launch policies, a nested one's too.
+func TestWorkflowRelaunchPolicies(t *testing.T) {
+	f := newRelaunchFixture(t)
+	a := f.a
+	inner := f.wfjt(t, map[string]any{"name": uniq("inner")})
+	f.node(t, inner, f.flaky, map[string]any{"identifier": "flaky", "extra_data": map[string]any{"what": "inner"}})
+	wf := f.wfjt(t, map[string]any{"name": uniq("outer")})
+	must(t, a.post(fmt.Sprintf("workflow_job_templates/%d/survey_spec/", wf), map[string]any{"name": "s", "description": "", "spec": []any{
+		map[string]any{"question_name": "Token", "variable": "api_token", "type": "password", "required": true, "default": ""}}}), 200)
+	must(t, a.patch(fmt.Sprintf("workflow_job_templates/%d/", wf), map[string]any{"survey_enabled": true}), 200)
+	first := f.node(t, wf, f.show, map[string]any{"identifier": "first"})
+	f.link(t, first, "success", f.node(t, wf, inner, map[string]any{"identifier": "nested"}))
+
+	policy := func(template int64, name, mode, condition string) int64 {
+		id := must(t, a.post("launch_policies/", map[string]any{"name": name, "organization": f.org, "mode": mode, "condition": condition}), 201).id()
+		must(t, a.post(fmt.Sprintf("workflow_job_templates/%d/launch_policies/", template), map[string]any{"id": id}), 204)
+		return id
+	}
+	noRelaunch, sees, noInner := uniq("no-relaunch"), uniq("sees-the-token"), uniq("no-inner")
+	outerPolicy := policy(wf, noRelaunch, "enforce", `launch.launch_type == "relaunch"`)
+	policy(wf, sees, "shadow", `launch.extra_vars.api_token != "$encrypted$"`)
+
+	run := f.launch(t, wf, map[string]any{"extra_vars": map[string]any{"api_token": "s3cr3t-answer"}})
+	f.wait(t, run, "failed")
+	for _, body := range []map[string]any{{}, {"nodes": "failed"}} {
+		refusedBy(t, a.post(fmt.Sprintf("workflow_jobs/%d/relaunch/", run), body), noRelaunch)
+	}
+	if n := must(t, a.get(fmt.Sprintf("workflow_job_templates/%d/workflow_jobs/", wf)), 200).count(); n != 1 {
+		t.Fatalf("a refused relaunch made a job: %d in all", n)
+	}
+
+	must(t, a.patch(fmt.Sprintf("launch_policies/%d/", outerPolicy), map[string]any{"mode": "shadow"}), 200)
+	innerPolicy := policy(inner, noInner, "enforce", fmt.Sprintf("launch.template.id == %d && launch.workflow.id != 0", inner))
+	f.fix(t, "inner")
+	second := f.relaunch(t, a, run, map[string]any{"nodes": "failed"})
+	f.wait(t, second, "failed")
+	got := policyOutcomes(t, a, fmt.Sprintf("workflow_jobs/%d/launch_policy_decisions/", second))
+	wantPolicyOutcome(t, got, noRelaunch, "would_refuse")
+	wantPolicyOutcome(t, got, sees, "allowed")
+	refused, status, _ := stepJob(t, f.nodeByID(t, second), "nested")
+	if r := a.get(fmt.Sprintf("workflow_jobs/%d/", refused)); status != "failed" || !strings.Contains(fmt.Sprint(r.Body["job_explanation"]), noInner) {
+		t.Fatalf("the nested workflow: %s %v", status, r.Body["job_explanation"])
+	}
+
+	must(t, a.delete(fmt.Sprintf("launch_policies/%d/", innerPolicy)), 204)
+	third := f.relaunch(t, a, second, map[string]any{"nodes": "failed"})
+	f.wait(t, third, "successful")
+	if _, _, kept := stepJob(t, f.nodeByID(t, third), "first"); !kept {
+		t.Error("the first step ran again")
+	}
+}
