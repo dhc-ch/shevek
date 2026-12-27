@@ -12,6 +12,9 @@ says what a version number promises.
   published is there for the next ones.
   [How it works](https://github.com/dhc-ch/shevek/blob/main/docs/workflows.md#relaunching-from-where-it-stopped).
 - **As in AWX,** the job of a step can't be deleted while its workflow runs.
+- **Fixed:** a template whose own variables include `ansible_*` ones can be launched from the launch
+  form when it asks for variables. Jinja in a template's own variables works there too, and in a
+  relaunch: before, it reached the playbook as plain text.
 - **Fixed:** relaunching a workflow checks the launch policies, as launching it does. A policy can now
   refuse a relaunch that went through before.
 - **Fixed:** the all-in-one image's jobs no longer start with a warning about DSA keys, which the latest

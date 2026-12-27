@@ -206,6 +206,42 @@ func refuseAnsibleVars(c *Ctx, field string, vars map[string]any) error {
 	return api.FieldError(field, fmt.Sprintf("Variables %s cannot be set at launch: ansible_* variables control how Ansible connects and runs. Set them on the template, inventory or host instead.", strings.Join(names, ", ")))
 }
 
+// repeatsVar reports whether a launch only gives a template's variable back
+// as it is, as the launch form does. As in AWX, it stays the template's.
+func repeatsVar(template map[string]any, k string, v any) bool {
+	own, ok := template[k]
+	return ok && vars.MustJSON(own) == vars.MustJSON(v)
+}
+
+// changedVars are the variables of a launch that aren't the template's own.
+func changedVars(template, launch map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, v := range launch {
+		if !repeatsVar(template, k, v) {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+// answeredTemplate is a template as a job's relaunch launches it: without its
+// survey, whose answers are in the job's variables ev, and with those of its
+// own variables that the job ran with.
+func answeredTemplate(tpl Obj, ev map[string]any) Obj {
+	out := Obj{}
+	for k, v := range tpl {
+		out[k] = v
+	}
+	own, _ := vars.Parse(str(tpl["extra_vars"]))
+	for k := range own {
+		if v, ran := ev[k]; !ran || !repeatsVar(own, k, v) {
+			delete(own, k)
+		}
+	}
+	out["survey_enabled"], out["extra_vars"] = false, vars.PyJSON(own)
+	return out
+}
+
 // isAnsibleVar says whether a variable is one of Ansible's. ansible_eda is
 // not: it is the event ansible-rulebook's run_job_template sends, which
 // imported rules send as it does.
@@ -247,7 +283,7 @@ func refuseUnprompted(c *Ctx, tpl Obj, ignored Obj) error {
 				own, _ := vars.Parse(str(tpl["extra_vars"]))
 				names := make([]string, 0, len(x))
 				for k, val := range x {
-					if prev, ok := own[k]; !ok || vars.MustJSON(prev) != vars.MustJSON(val) {
+					if !repeatsVar(own, k, val) {
 						names = append(names, k)
 					}
 				}
@@ -651,7 +687,7 @@ func LaunchJobTemplate(c *Ctx, jt Obj, body Obj, launchType string, ov *LaunchOv
 		}
 	}
 	if ov == nil {
-		if err := refuseAnsibleVars(c, "extra_vars", launchVars); err != nil {
+		if err := refuseAnsibleVars(c, "extra_vars", changedVars(base, launchVars)); err != nil {
 			return 0, nil, err
 		}
 	}
@@ -681,8 +717,10 @@ func LaunchJobTemplate(c *Ctx, jt Obj, body Obj, launchType string, ov *LaunchOv
 				continue
 			}
 			if boolv(jt["ask_variables_on_launch"]) || (ov != nil && ov.Trusted != nil) {
-				base[k] = v
-				launchVarNames = append(launchVarNames, k)
+				if !repeatsVar(base, k, v) {
+					base[k] = v
+					launchVarNames = append(launchVarNames, k)
+				}
 			} else {
 				ev, _ := ignored["extra_vars"].(map[string]any)
 				if ev == nil {
@@ -694,7 +732,7 @@ func LaunchJobTemplate(c *Ctx, jt Obj, body Obj, launchType string, ov *LaunchOv
 		}
 	} else if len(launchVars) > 0 {
 		if boolv(jt["ask_variables_on_launch"]) || (ov != nil && ov.Trusted != nil) {
-			for k, v := range launchVars {
+			for k, v := range changedVars(base, launchVars) {
 				base[k] = v
 				launchVarNames = append(launchVarNames, k)
 			}
@@ -996,13 +1034,7 @@ func handleRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job Obj) {
 	// The body only brings passwords: everything else is the original job's.
 	launchBody := passwordFields(body)
 	launchBody["extra_vars"] = ev
-	jtNoSurvey := Obj{}
-	for k, v := range jt {
-		jtNoSurvey[k] = v
-	}
-	jtNoSurvey["survey_enabled"] = false
-	jtNoSurvey["extra_vars"] = ""
-	newID, _, err := LaunchJobTemplate(withJobSecrets(c, jid), jtNoSurvey, launchBody, "relaunch", &LaunchOverrides{Trusted: trusted, Credentials: creds,
+	newID, _, err := LaunchJobTemplate(withJobSecrets(c, jid), answeredTemplate(jt, ev), launchBody, "relaunch", &LaunchOverrides{Trusted: trusted, Credentials: creds,
 		ExtraJob: map[string]any{"job_slice_number": job["job_slice_number"], "job_slice_count": job["job_slice_count"]}})
 	if err != nil {
 		api.WriteError(w, err)

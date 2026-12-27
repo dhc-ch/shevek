@@ -65,7 +65,7 @@ func LaunchWorkflowJobTemplate(c *Ctx, wf Obj, body Obj, launchType string, ov *
 	}
 	trusted := ov != nil && ov.Trusted != nil
 	if ov == nil {
-		if err := refuseAnsibleVars(c, "extra_vars", launchVars); err != nil {
+		if err := refuseAnsibleVars(c, "extra_vars", changedVars(base, launchVars)); err != nil {
 			return 0, nil, err
 		}
 	}
@@ -399,14 +399,9 @@ func handleWorkflowRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job 
 			"job_type": slice["job_type"], "verbosity": slice["verbosity"], "diff_mode": slice["diff_mode"], "scm_branch": slice["scm_branch"],
 			"forks": slice["forks"], "timeout": slice["timeout"], "execution_environment": slice["execution_environment"], "job_slice_count": slice["job_slice_count"]}
 		addLaunchChoices(c, trusted, first, ujt)
-		jtNoSurvey := Obj{}
-		for k, v := range jt {
-			jtNoSurvey[k] = v
-		}
-		jtNoSurvey["survey_enabled"], jtNoSurvey["extra_vars"] = false, ""
 		launchBody := passwordFields(body)
 		launchBody["extra_vars"] = ev
-		newID, _, err := LaunchJobTemplate(withJobSecrets(c, first), jtNoSurvey, launchBody, "relaunch", &LaunchOverrides{Trusted: trusted, Credentials: jobCredentialIDs(c, first)})
+		newID, _, err := LaunchJobTemplate(withJobSecrets(c, first), answeredTemplate(jt, ev), launchBody, "relaunch", &LaunchOverrides{Trusted: trusted, Credentials: jobCredentialIDs(c, first)})
 		if err != nil {
 			api.WriteError(w, err)
 			return
