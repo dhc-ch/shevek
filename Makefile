@@ -63,11 +63,11 @@ vuln: vuln-go vuln-web vuln-images vuln-postgres
 vuln-postgres:
 	scripts/postgres-bundle.sh outdated
 
-# What the Go code reaches, with the Go that builds it: GOTOOLCHAIN keeps
-# `go run` from switching to a newer toolchain, whose standard library
-# govulncheck would then check instead.
+# What the Go code reaches, with the Go that builds the releases, go.mod's
+# toolchain: govulncheck checks the standard library of the Go that runs it,
+# which may be another one on this machine.
 vuln-go:
-	GOTOOLCHAIN=$$(go env GOVERSION) go run $(GOVULNCHECK) ./...
+	GOTOOLCHAIN=$$(awk '$$1 == "toolchain" { print $$2 }' go.mod) go run $(GOVULNCHECK) ./...
 
 # The UI's npm dependencies, its build and test tools included.
 vuln-web:
