@@ -6,10 +6,10 @@ or on Shevek's own servers. Please report one privately, as below.
 
 ## Supported versions
 
-Shevek has no releases yet. Only the latest image built from `main` is supported:
-`ghcr.io/dhc-ch/shevek-all-in-one:main`, also tagged `main-<commit time>-<commit>`. Fixes go
-into `main` and reach the next image; older images are not patched. Check that a flaw is still
-there in the latest image before reporting it, if you can.
+The [latest release](https://github.com/dhc-ch/shevek/releases/latest) is supported. Fixes go into the
+next release; older ones are not patched. Between releases, a fix is first in the images built from
+`main` (`ghcr.io/dhc-ch/shevek:main`). Check that a flaw is still there in the latest release before
+reporting it, if you can.
 
 ## Reporting a vulnerability
 
