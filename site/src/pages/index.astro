@@ -48,6 +48,7 @@ kubectl -n shevek port-forward svc/shevek 8052:8052`
           A complete setup, PostgreSQL included. Each playbook runs in a pod of its own. For production, <a href={to('docs/install/')}>Install</a> shows how to add an ingress or use a PostgreSQL you already have.
         </Command>
       </div>
+      <p><b>No Docker?</b> From version 0.2.0, <a href={to('docs/install/#one-executable-without-docker')}>one executable</a> runs Shevek on a Linux machine, with PostgreSQL inside it.</p>
     </div>
   </section>
 
@@ -120,6 +121,7 @@ kubectl -n shevek port-forward svc/shevek 8052:8052`
           <div class="stackd">
             <h3>Workflows with conditions and loops</h3>
             <p>Run a step only when an expression is true, or once for each item of a list. Add approvals, and pass typed values from one step to the next.</p>
+            <p>When a step fails, fix the cause and go on from there: the steps that succeeded aren't run again.</p>
             <p><a href={to('docs/workflows/')}>Write a condition or a loop</a></p>
           </div>
           <Shot src={workflow} alt="A release workflow: one step runs once for each region, the next only when a condition is true" />
@@ -127,6 +129,7 @@ kubectl -n shevek port-forward svc/shevek 8052:8052`
       </div>
       <ul class="more">
         <li><b>Private collection hub</b><a href={to('collections/')}>Host, sign and mirror collections</a></li>
+        <li><b>Relaunch with changes</b><a href={to('docs/guide/follow-a-job/#run-it-again')}>Run a job again with one value changed</a></li>
         <li><b>History and revert</b><a href={to('docs/guide/job-templates/')}>See who changed what, and undo it</a></li>
         <li><b>GitOps</b><a href={to('docs/gitops/')}>Declare templates and inventories in git</a></li>
         <li><b>Launch policies</b><a href={to('docs/launch-policies/')}>Set what may run, when and by whom</a></li>

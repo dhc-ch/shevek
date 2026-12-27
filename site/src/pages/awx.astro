@@ -5,11 +5,12 @@ import { source, to } from '../lib/links'
 const rows = [
   ['API', '/api/v2', 'The same, at version 24.6'],
   ['Clients', 'awx CLI, awx.awx collection, Terraform provider', 'The same three, unchanged'],
-  ['What you install', 'Web, task and Redis containers, and PostgreSQL', 'One Go server, and PostgreSQL'],
+  ['What you install', 'Web, task and Redis containers, and PostgreSQL', 'One Go server, and PostgreSQL. Or one executable that holds both'],
   ['On Kubernetes', 'An operator', 'A Helm chart'],
   ['Where jobs run', 'Pods in container groups, or nodes joined by Receptor', 'Pods in container groups, or nodes that run an agent'],
   ['Access rights', 'Roles on each object', 'The same roles, and folders that carry them'],
   ['Workflows', 'Branches on success and failure, approvals', 'The same, with conditions, loops and typed outputs'],
+  ['After a failure', 'Relaunch the job, on all its hosts or those that failed, or the whole workflow', 'The same, or a workflow from the step that failed, or a job with some values changed'],
   ['Events', 'A separate product, Event-Driven Ansible', 'Built in, with an import for rulebooks'],
   ['Sign-in', 'LDAP, SAML, OIDC, GitHub, Google, Azure AD, RADIUS, TACACS+', 'The same, without RADIUS and TACACS+'],
   ['Notifications', 'Email, webhook, Slack, PagerDuty, Twilio, Grafana, IRC, Mattermost, Rocket.Chat, AWS SNS', 'Email, webhook, Slack, Teams'],
