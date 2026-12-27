@@ -40,7 +40,7 @@ SHEVEK_ADMIN_PASSWORD='a strong password' docker compose up -d --wait
 
 `SHEVEK_ADMIN_PASSWORD` creates the `admin` user, and resets its password at each start while it is
 set. `SHEVEK_IMAGE_TAG` picks an [image](https://github.com/dhc-ch/shevek/pkgs/container/shevek-all-in-one)
-other than the latest release: a version, such as `0.1.0`, or `main`, the newest build. The image has ansible-core only: a project's `requirements.yml`
+other than the latest release: a version, such as `0.2.0`, or `main`, the newest build. The image has ansible-core only: a project's `requirements.yml`
 installs the collections it needs. To build the image from a checkout instead, in `deploy/compose`:
 `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
 
@@ -159,15 +159,15 @@ The images of `main` are published as `ghcr.io/dhc-ch/shevek:main-<commit time>-
 kustomize, changes the image, `SHEVEK_SHIM_IMAGE` keeps the chart's: copy the image into it
 with a kustomize replacement, so container group job pods get the server's own version.
 Pin the chart itself, as kustomize's `helmCharts` take it (`repo: oci://ghcr.io/dhc-ch/charts`), at a
-release (`version: 0.1.0`) or, with the images of `main`, at one of its versions
+release (`version: 0.2.0`) or, with the images of `main`, at one of its versions
 (`version: 0.2.0-main.<commit time>`). Move it when the chart changes: the Image Updater moves only
 the image.
 
 ## One executable, without Docker
 
-From version 0.2.0, which is not released yet, the binary of a
-[release](https://github.com/dhc-ch/shevek/releases) holds its own PostgreSQL. On one Linux machine,
-as a normal user (not root):
+From version 0.2.0, the binary of a [release](https://github.com/dhc-ch/shevek/releases) holds its own
+PostgreSQL. On one Linux machine, download the archive for amd64 or arm64, then, as a normal user (not
+root):
 
 ```sh
 tar -xzf shevek_0.2.0_linux_amd64.tar.gz
@@ -244,8 +244,8 @@ Each [release](https://github.com/dhc-ch/shevek/releases) has an archive for Lin
 arm64, with the binary and its licenses. [Check its signature](verify.md#the-binaries), then:
 
 ```sh
-tar -xzf shevek_0.1.0_linux_amd64.tar.gz
-sudo install shevek_0.1.0_linux_amd64/shevek /usr/local/bin/shevek
+tar -xzf shevek_0.2.0_linux_amd64.tar.gz
+sudo install shevek_0.2.0_linux_amd64/shevek /usr/local/bin/shevek
 ```
 
 A remote execution node runs the same binary, as `shevek agent`. To start a server:

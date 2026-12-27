@@ -23,6 +23,9 @@ so back up before each.
   and job events were stored 3.1 times faster. That was [one run](docs/benchmarks.md), on 2026-12-25.
 - **It says why a job failed:** the hosts and tasks at a glance, and
   [what changed since the last good run](docs/reports.md).
+- **It goes on after a failure:** a [workflow](docs/workflows.md#relaunching-from-where-it-stopped) from
+  the step that failed, a job on the hosts that failed, or a job
+  [with some values changed](docs/guide/follow-a-job.md#run-it-again).
 - **It does more than AWX:**
   - a [self-service portal](docs/portal.md), with requests, approvals, quotas and deployments that
     expire;
@@ -60,6 +63,9 @@ on purpose. To see the self-service portal as a colleague does, sign in as `priy
 Keep `.env`: its key decrypts the stored credentials. If the log says "password authentication
 failed", see [Install](docs/install.md#docker-compose). To remove everything, data included:
 `docker compose down --volumes`.
+
+**Without Docker:** from version 0.2.0, [one executable](docs/install.md#one-executable-without-docker)
+runs Shevek on a Linux machine, with PostgreSQL inside it. It installs Ansible if the machine has none.
 
 ## Install it on Kubernetes
 

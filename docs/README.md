@@ -5,7 +5,7 @@ about each feature in detail.
 
 ## Run Shevek
 
-- [Install](install.md): Docker Compose, Kubernetes with Helm, or the binary
+- [Install](install.md): Docker Compose, Kubernetes with Helm, or one executable with PostgreSQL inside
 - [Verify a release](verify.md): its signatures, provenance and SBOMs
 - [Upgrade](upgrade.md), and what a version number promises
 - [Migrate from AWX](migrate-from-awx.md)
@@ -22,7 +22,7 @@ about each feature in detail.
 
 ## Use its features
 
-- [Workflows](workflows.md): conditions, loops and typed outputs
+- [Workflows](workflows.md): conditions, loops, typed outputs, and going on from where one stopped
 - [Surveys](surveys.md): choices from inventories, git and APIs, and conditional questions
 - [Self-service portal](portal.md): requests, approvals, quotas and deployments
 - [Event streams and connectors](event-streams.md) and [event rules](event-rules.md)
@@ -30,7 +30,7 @@ about each feature in detail.
 - [Collection hub](collection-hub.md): a private Galaxy
 - [GitOps](gitops.md): objects declared in a git repository
 - [Signed projects](projects.md)
-- [API and commands](api.md)
+- [API and commands](api.md): relaunching with changes, importing an inventory file
 - [Launch policies](launch-policies.md): what may be launched, when and by whom
 - [Notifications](notifications.md)
 - [Changes, drift and reports](reports.md)

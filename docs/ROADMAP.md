@@ -4,13 +4,9 @@ Shevek does what AWX 24.6 does, apart from the gaps listed in [parity.md](parity
 [changelog](../CHANGELOG.md) says what each version brought, and GitHub's
 [issues](https://github.com/dhc-ch/shevek/issues) say what is known to be missing or wrong.
 
-## Next: v0.2.0
+## Next
 
-What people have asked AWX for, for years ([milestone](https://github.com/dhc-ch/shevek/milestone/5)):
-one executable to install, a workflow that goes on from where it stopped, and relaunching a job with
-some values changed. All three are done, and come with the release.
-
-## Later
+What people have asked AWX for, for years, and Shevek doesn't have yet:
 
 - [Pick hosts and tags from a list at launch](https://github.com/dhc-ch/shevek/issues/46)
 - [Webhooks from Bitbucket Cloud, Gitea and Azure DevOps](https://github.com/dhc-ch/shevek/issues/47)

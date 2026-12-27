@@ -3,7 +3,7 @@
 What changes for the people who install, use or call Shevek. [Versions](docs/upgrade.md#versions)
 says what a version number promises.
 
-## 0.2.0 - unreleased
+## 0.2.0 - 2026-12-27
 
 - **One executable, without Docker or a database to install:** `shevek standalone`, from the release's
   Linux archive, runs Shevek with a PostgreSQL that is inside it, and installs Ansible if the machine

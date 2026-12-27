@@ -22,6 +22,8 @@ To copy an AWX's configuration, see [Migrate from AWX](../migrate-from-awx.md).
 ## What is new
 
 - [Follow a job](follow-a-job.md): a grid of hosts and tasks, and what changed since the last success
+- [Run it again](follow-a-job.md#run-it-again): a workflow from the step that failed, or a job with
+  some values changed
 - **Folders,** which group objects and carry roles
 - **History,** with a comparison and a way back, on templates
 - [Surveys](job-templates.md#ask-questions-with-a-survey) whose choices come from inventories, git or
