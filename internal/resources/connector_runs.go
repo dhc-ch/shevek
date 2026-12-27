@@ -146,7 +146,7 @@ func connectorNode(ctx context.Context, app *api.App, group *int64, avoid string
 	controlNode := func() (string, error) {
 		var host string
 		err := app.DB.QueryRow(ctx, `SELECT i.hostname FROM instances i
-			WHERE i.node_type IN ('control', 'hybrid') AND i.enabled AND i.last_seen > now() - interval '`+connectorLostAfter+`'
+			WHERE i.node_type IN ('control', 'hybrid') AND i.enabled AND i.node_state = 'ready' AND i.last_seen > now() - interval '`+connectorLostAfter+`'
 				AND (i.hostname <> $1 OR i.last_seen > $2)
 			ORDER BY (SELECT count(*) FROM event_connectors c WHERE c.controller_node = i.hostname), i.hostname LIMIT 1`, avoid, releasedAt).Scan(&host)
 		if errors.Is(err, pgx.ErrNoRows) {

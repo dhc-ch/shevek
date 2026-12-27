@@ -14,9 +14,13 @@ node runs jobs up to its capacity. Instance groups choose where jobs run: AWX's 
 policies, `max_concurrent_jobs` and `max_forks`. `shevek list-instances` shows the nodes,
 their groups and heartbeats.
 
+A node that is stopped, as each replica is in an upgrade, says so at once: it becomes
+**unavailable** and gets no more jobs.
+
 A control node sends a heartbeat every 15 seconds. When one has been silent for 2 minutes, the
 dispatching node fails the jobs it was running and marks it lost, as AWX does: **unavailable**,
-with no capacity, so its groups' capacity drops. Its next heartbeat makes it ready again. With
+with no capacity, so its groups' capacity drops. Its next heartbeat makes it ready again. Jobs that
+a stopped or lost node had not started yet run on another one. With
 `SHEVEK_AUTO_DEPROVISION_INSTANCES=true` a lost node is deleted instead, once its jobs have
 failed, and the group policies apply again. A node deleted that way registers again if it
 comes back. The Helm chart turns this on (`autoDeprovisionInstances`), because each rollout's

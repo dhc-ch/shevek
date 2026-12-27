@@ -462,7 +462,7 @@ func (m *Manager) candidates(ctx context.Context, group int64, controlPlane bool
 func (m *Manager) controlNode(ctx context.Context) (string, error) {
 	var host string
 	err := m.DB().QueryRow(ctx, `SELECT i.hostname FROM instances i
-		WHERE i.node_type IN ('control', 'hybrid') AND i.enabled AND i.last_seen > now() - interval '2 minutes'
+		WHERE i.node_type IN ('control', 'hybrid') AND i.enabled AND i.node_state = 'ready' AND i.last_seen > now() - interval '2 minutes'
 		ORDER BY (SELECT count(*) FROM unified_jobs j WHERE j.controller_node = i.hostname AND j.status IN ('waiting','running')), i.hostname
 		LIMIT 1`).Scan(&host)
 	return host, err

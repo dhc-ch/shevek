@@ -20,8 +20,8 @@ Read the [changelog](../CHANGELOG.md) of each version between yours and the new 
    reports the AWX API version Shevek answers to, 24.6.1, whatever Shevek's own.
 
 Jobs running on a node that stops are failed when it starts again ("Task was marked as running
-at system start up"), and jobs of a node that never comes back are reaped, as in AWX. Workflow
-jobs keep running.
+at system start up"), and jobs of a node that never comes back are reaped, as in AWX. Jobs that
+had not started run afterwards, and workflow jobs keep running.
 
 ## Versions
 

@@ -166,10 +166,11 @@ func (m *Manager) Start(ctx context.Context) {
 	go m.listen(ctx)
 	go m.leaderLoop(ctx)
 	go m.workerLoop(ctx)
-	go m.heartbeat(ctx)
+	m.wg.Go(func() { m.heartbeat(ctx) })
 }
 
-// Wait blocks until running jobs finish (used on shutdown and in tests).
+// Wait blocks, once Start's context has ended, until this node's jobs have
+// finished and the other nodes know that it stopped.
 func (m *Manager) Wait() { m.wg.Wait() }
 
 // --- notifications ---
@@ -668,6 +669,7 @@ func (m *Manager) heartbeat(ctx context.Context) {
 		m.publishMetrics(ctx)
 		select {
 		case <-ctx.Done():
+			m.signOff()
 			return
 		case <-t.C:
 		}
@@ -676,6 +678,22 @@ func (m *Manager) heartbeat(ctx context.Context) {
 
 // LostError is AWX's error on a node another one found silent.
 const LostError = "Another cluster node has determined this instance to be unresponsive"
+
+// StoppedError is the error on a node that was shut down.
+const StoppedError = "The node was stopped."
+
+// signOff marks this node unavailable as it stops. The others would
+// otherwise send it jobs until they miss its heartbeats, 2 minutes later.
+func (m *Manager) signOff() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, err := m.DB().Exec(ctx, `UPDATE instances SET node_state = 'unavailable', capacity = 0, cpu_capacity = 0, mem_capacity = 0, errors = $2
+		WHERE hostname = $1 AND node_state = 'ready'`, m.Node, StoppedError); err != nil {
+		slog.Warn("the other nodes don't know that this one stops: they may send it jobs for 2 minutes", "node", m.Node, "err", err)
+		return
+	}
+	m.Notify(ctx, chDispatch, "")
+}
 
 // Beat is one heartbeat of node (this node's, every 15 s; tests beat for
 // others). As AWX's cluster_node_heartbeat, a node marked lost rejoins,
@@ -722,9 +740,11 @@ func Processless() []string {
 	return out
 }
 
-// FailOrphans fails jobs this node was running before it restarted.
+// FailOrphans fails the jobs this node was running before it restarted, and
+// queues again those it had not started.
 func (m *Manager) FailOrphans(ctx context.Context) {
-	rows, err := m.DB().Query(ctx, `SELECT id FROM unified_jobs WHERE controller_node = $1 AND status IN ('waiting', 'running')
+	m.requeue(ctx, "j.controller_node = $2", m.Node)
+	rows, err := m.DB().Query(ctx, `SELECT id FROM unified_jobs WHERE controller_node = $1 AND status = 'running'
 		AND type <> ALL($2)`, m.Node, Processless())
 	if err != nil {
 		return
@@ -743,10 +763,42 @@ func (m *Manager) FailOrphans(ctx context.Context) {
 	}
 }
 
-// reap fails jobs whose controlling node stopped sending heartbeats.
+// requeue makes pending again the jobs that a node was given and never
+// started. Its claim and this both need the job waiting, so only one gets it.
+func (m *Manager) requeue(ctx context.Context, where string, args ...any) {
+	rows, err := m.DB().Query(ctx, `UPDATE unified_jobs j SET status = 'pending', controller_node = '', execution_node = '', modified = now()
+		WHERE j.status = 'waiting' AND j.type <> ALL($1) AND `+where+` RETURNING j.id`, append([]any{Processless()}, args...)...)
+	if err != nil {
+		if ctx.Err() == nil {
+			slog.Error("queueing jobs again", "err", err)
+		}
+		return
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		if ctx.Err() == nil {
+			slog.Error("queueing jobs again", "err", err)
+		}
+		return
+	}
+	for _, id := range ids {
+		slog.Info("job queued again: its node stopped before it started", "job", id)
+		if row, err := LoadRow(ctx, m.App, id); err == nil {
+			m.publishStatus(ctx, row, "pending")
+		}
+	}
+	if len(ids) > 0 {
+		poke(m.wakeDispatch)
+	}
+}
+
+// reap fails the jobs running on a node that stopped sending heartbeats, and
+// queues again those that a stopped or lost node had not started.
 func (m *Manager) reap(ctx context.Context) {
+	m.requeue(ctx, `NOT EXISTS (SELECT 1 FROM instances i WHERE i.hostname = j.controller_node
+		AND i.node_state = 'ready' AND i.last_seen > now() - interval '2 minutes')`)
 	rows, err := m.DB().Query(ctx, `SELECT j.id FROM unified_jobs j JOIN instances i ON i.hostname = j.controller_node
-		WHERE j.status IN ('waiting', 'running') AND i.last_seen < now() - interval '2 minutes' AND j.type <> ALL($1)`, Processless())
+		WHERE j.status = 'running' AND i.last_seen < now() - interval '2 minutes' AND j.type <> ALL($1)`, Processless())
 	if err != nil {
 		return
 	}

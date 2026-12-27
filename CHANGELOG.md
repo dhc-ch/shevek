@@ -5,7 +5,9 @@ says what a version number promises.
 
 ## 0.3.0 - unreleased
 
-Nothing yet.
+- **Fixed:** a job launched in the 2 minutes after a replica stopped, as in each upgrade in Kubernetes,
+  could be sent to that replica and fail with "Job terminated due to node loss". A node that stops now
+  says so, and a job that a stopped or lost node had not started runs on another one.
 
 ## 0.2.0 - 2026-12-27
 
