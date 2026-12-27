@@ -80,7 +80,7 @@ kubectl -n shevek get secret shevek-secrets -o jsonpath='{.data.admin-password}'
 
 Each push to `main` that passes CI also publishes the chart, as a pre-release of the next
 release: version `<next release>-main.<commit time>` (UTC, `YYYYMMDDHHMMSS`), such as
-`0.2.0-main.20270104110604`, whose default image is that commit's
+`0.3.0-main.20270104110604`, whose default image is that commit's
 `shevek:main-<commit time>-<commit>`. Helm skips pre-releases unless you pass
 `--devel` (the newest) or `--version`.
 
@@ -160,7 +160,7 @@ kustomize, changes the image, `SHEVEK_SHIM_IMAGE` keeps the chart's: copy the im
 with a kustomize replacement, so container group job pods get the server's own version.
 Pin the chart itself, as kustomize's `helmCharts` take it (`repo: oci://ghcr.io/dhc-ch/charts`), at a
 release (`version: 0.2.0`) or, with the images of `main`, at one of its versions
-(`version: 0.2.0-main.<commit time>`). Move it when the chart changes: the Image Updater moves only
+(`version: 0.3.0-main.<commit time>`). Move it when the chart changes: the Image Updater moves only
 the image.
 
 ## One executable, without Docker

@@ -3,6 +3,10 @@
 What changes for the people who install, use or call Shevek. [Versions](docs/upgrade.md#versions)
 says what a version number promises.
 
+## 0.3.0 - unreleased
+
+Nothing yet.
+
 ## 0.2.0 - 2026-12-27
 
 - **One executable, without Docker or a database to install:** `shevek standalone`, from the release's
