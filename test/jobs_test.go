@@ -866,6 +866,44 @@ func TestRelaunchAsksForPasswords(t *testing.T) {
 	must(t, a.post(fmt.Sprintf("workflow_jobs/%d/relaunch/", wf.id()), pw), 201)
 }
 
+// Relaunching a job needs the use of the credentials chosen at its launch,
+// as launching with them does; its template's own come with the template.
+func TestRelaunchNeedsLaunchCredentials(t *testing.T) {
+	f := newLaunchFixture(t)
+	a := f.a
+	jt := f.template(t, "site.yml", map[string]any{"ask_credential_on_launch": true, "job_slice_count": 1, "ask_job_slice_count_on_launch": true})
+	ssh := a.get("credential_types/?kind=ssh&managed=true").results()[0]["id"]
+	credential := func() int64 {
+		return must(t, a.post("credentials/", map[string]any{"name": uniq("cred"), "organization": f.org, "credential_type": ssh,
+			"inputs": map[string]any{"username": "deploy", "password": "pw"}}), 201).id()
+	}
+	own, chosen := credential(), credential()
+	must(t, a.post(fmt.Sprintf("job_templates/%d/credentials/", jt), map[string]any{"id": own}), 204)
+	launch := func(body map[string]any) string {
+		t.Helper()
+		r := must(t, a.post(fmt.Sprintf("job_templates/%d/launch/", jt), body), 201)
+		return fmt.Sprintf("%ss/%d/relaunch/", r.Body["type"], r.id())
+	}
+	plain := launch(map[string]any{})
+	job := launch(map[string]any{"credentials": []int64{chosen}})
+	sliced := launch(map[string]any{"credentials": []int64{chosen}, "job_slice_count": 2})
+	if !strings.HasPrefix(sliced, "workflow_jobs/") {
+		t.Fatalf("not sliced: %s", sliced)
+	}
+
+	u, uid := newUser(t, a)
+	must(t, a.post(fmt.Sprintf("users/%d/roles/", uid), map[string]any{"id": objectRole(t, a, "job_templates", jt, "execute_role")}), 204)
+	must(t, u.post(plain, map[string]any{}), 201)
+	for _, path := range []string{job, sliced} {
+		if r := must(t, u.post(path, map[string]any{}), 403); !strings.Contains(r.Raw, "credential you do not have access to") {
+			t.Errorf("%s: %s", path, r.Raw)
+		}
+	}
+	must(t, a.post(fmt.Sprintf("users/%d/roles/", uid), map[string]any{"id": objectRole(t, a, "credentials", chosen, "use_role")}), 204)
+	must(t, u.post(job, map[string]any{}), 201)
+	must(t, u.post(sliced, map[string]any{}), 201)
+}
+
 // A relaunch keeps the labels and instance groups its job was launched
 // with, for jobs, sliced jobs and workflow jobs, and checks them as prompts.
 func TestRelaunchKeepsLabelsAndInstanceGroups(t *testing.T) {

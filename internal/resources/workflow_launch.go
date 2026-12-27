@@ -394,6 +394,11 @@ func handleWorkflowRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job 
 			api.WriteError(w, api.BadRequest("Slices of this job have been deleted."))
 			return
 		}
+		creds := jobCredentialIDs(c, first)
+		if err := checkReplayedCredentials(c, ujt, creds); err != nil {
+			api.WriteError(w, err)
+			return
+		}
 		ev, _ := vars.Parse(str(slice["extra_vars"]))
 		trusted := Obj{"inventory": slice["inventory"], "limit": slice["limit"], "job_tags": slice["job_tags"], "skip_tags": slice["skip_tags"],
 			"job_type": slice["job_type"], "verbosity": slice["verbosity"], "diff_mode": slice["diff_mode"], "scm_branch": slice["scm_branch"],
@@ -401,7 +406,7 @@ func handleWorkflowRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job 
 		addLaunchChoices(c, trusted, first, ujt)
 		launchBody := passwordFields(body)
 		launchBody["extra_vars"] = ev
-		newID, _, err := LaunchJobTemplate(withJobSecrets(c, first), answeredTemplate(jt, ev), launchBody, "relaunch", &LaunchOverrides{Trusted: trusted, Credentials: jobCredentialIDs(c, first)})
+		newID, _, err := LaunchJobTemplate(withJobSecrets(c, first), answeredTemplate(jt, ev), launchBody, "relaunch", &LaunchOverrides{Trusted: trusted, Credentials: creds})
 		if err != nil {
 			api.WriteError(w, err)
 			return

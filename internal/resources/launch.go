@@ -2,9 +2,11 @@ package resources
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -950,6 +952,25 @@ func addLaunchChoices(c *Ctx, trusted Obj, job, template int64) {
 	}
 }
 
+// checkReplayedCredentials requires, to run a job again with its credentials,
+// the use of those that aren't its template's: whoever launched it chose
+// them, and had to be allowed to.
+func checkReplayedCredentials(c *Ctx, template int64, creds []int64) error {
+	own := templateCredentials(c, template)
+	for _, id := range creds {
+		if slices.Contains(own, id) {
+			continue
+		}
+		if err := api.RequirePermID(c, "credentials", "credentials", id, "use"); err != nil {
+			if errors.Is(err, api.ErrForbidden) {
+				return &api.Error{Status: http.StatusForbidden, Body: Obj{"detail": "Job was launched with a credential you do not have access to."}}
+			}
+			return err
+		}
+	}
+	return nil
+}
+
 // handleRelaunch implements /jobs/N/relaunch/.
 func handleRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job Obj) {
 	jid, _ := api.ID(job["id"])
@@ -996,6 +1017,10 @@ func handleRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job Obj) {
 	}
 	if !can {
 		api.WriteError(w, api.ErrForbidden)
+		return
+	}
+	if err := checkReplayedCredentials(c, jtID, creds); err != nil {
+		api.WriteError(w, err)
 		return
 	}
 	body, err := api.ReadBody(r)

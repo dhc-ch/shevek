@@ -15,6 +15,8 @@ says what a version number promises.
 - **Fixed:** a template whose own variables include `ansible_*` ones can be launched from the launch
   form when it asks for variables. Jinja in a template's own variables works there too, and in a
   relaunch: before, it reached the playbook as plain text.
+- **Fixed:** relaunching a job needs the right to use the credentials chosen when it was launched, as
+  launching with them does, and as in AWX. Those of its template still come with the template.
 - **Fixed:** relaunching a workflow checks the launch policies, as launching it does. A policy can now
   refuse a relaunch that went through before.
 - **Fixed:** the all-in-one image's jobs no longer start with a warning about DSA keys, which the latest
