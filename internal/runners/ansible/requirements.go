@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -18,6 +19,7 @@ import (
 	"github.com/dhc-ch/shevek/internal/jobs"
 	"github.com/dhc-ch/shevek/internal/projectscan"
 	"github.com/dhc-ch/shevek/internal/resources"
+	"github.com/jackc/pgx/v5"
 )
 
 // Requirements are the directories holding a project's installed roles and
@@ -53,7 +55,9 @@ func galaxyEnv(ctx context.Context, app *api.App, org int64) (map[string]string,
 	env := map[string]string{}
 	var hub []hubServer
 	var extra map[string]any
-	app.Settings.Decode(ctx, "GALAXY_TASK_ENV", &extra)
+	if err := app.Settings.Decode(ctx, "GALAXY_TASK_ENV", &extra); err != nil {
+		return nil, "", nil, fmt.Errorf("the setting GALAXY_TASK_ENV: %w", err)
+	}
 	for k, v := range extra {
 		env[k] = fmt.Sprint(v)
 	}
@@ -67,13 +71,14 @@ func galaxyEnv(ctx context.Context, app *api.App, org int64) (map[string]string,
 		mod     time.Time
 		managed bool
 	}
-	var creds []cred
-	for rows.Next() {
+	creds, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (cred, error) {
 		var c cred
-		rows.Scan(&c.id, &c.mod, &c.managed)
-		creds = append(creds, c)
+		err := r.Scan(&c.id, &c.mod, &c.managed)
+		return c, err
+	})
+	if err != nil {
+		return nil, "", nil, err
 	}
-	rows.Close()
 	var names []string
 	var fingerprint strings.Builder
 	for i, c := range creds {
@@ -122,7 +127,9 @@ func InstallRequirements(ctx context.Context, app *api.App, out *jobs.Output, ro
 		return nil, nil
 	}
 	var org int64
-	app.DB.QueryRow(ctx, "SELECT coalesce(organization_id, 0) FROM unified_job_templates WHERE id = $1", projectID).Scan(&org)
+	if err := app.DB.QueryRow(ctx, "SELECT coalesce(organization_id, 0) FROM unified_job_templates WHERE id = $1", projectID).Scan(&org); err != nil {
+		return nil, fmt.Errorf("reading the project's organization: %w", err)
+	}
 	env, fingerprint, hub, err := galaxyEnv(ctx, app, org)
 	if err != nil {
 		return nil, err
@@ -175,7 +182,9 @@ func InstallRequirements(ctx context.Context, app *api.App, out *jobs.Output, ro
 			r.Collections = filepath.Join(dir, "collections")
 		}
 		now := time.Now()
-		os.Chtimes(dir, now, now)
+		if err := os.Chtimes(dir, now, now); err != nil {
+			slog.Warn("marking cached project requirements as used", "dir", dir, "err", err)
+		}
 		return r
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".complete")); err == nil {
@@ -249,7 +258,9 @@ func InstallRequirements(ctx context.Context, app *api.App, out *jobs.Output, ro
 	if err := run.WriteJSON("env/envvars", env); err != nil {
 		return nil, err
 	}
-	run.WriteJSON("env/settings", map[string]any{"suppress_ansible_output": true, "suppress_output_file": true})
+	if err := run.WriteJSON("env/settings", map[string]any{"suppress_ansible_output": true, "suppress_output_file": true}); err != nil {
+		return nil, err
+	}
 	run.Kwargs = map[string]any{"ident": ident, "binary": "sh", "cmdline": ShellQuote([]string{"-c", strings.Join(script, "\n")})}
 	if err := setImage(ctx, app, run, row); err != nil {
 		return nil, err
@@ -280,7 +291,9 @@ func InstallRequirements(ctx context.Context, app *api.App, out *jobs.Output, ro
 		return nil, fmt.Errorf("storing requirements: %w", err)
 	}
 	for _, d := range []string{"roles", "collections"} {
-		os.MkdirAll(filepath.Join(tmp, d), 0o755)
+		if err := os.MkdirAll(filepath.Join(tmp, d), 0o755); err != nil {
+			return nil, err
+		}
 	}
 	if err := os.WriteFile(filepath.Join(tmp, ".complete"), []byte(time.Now().UTC().Format(time.RFC3339)), 0o644); err != nil {
 		return nil, err

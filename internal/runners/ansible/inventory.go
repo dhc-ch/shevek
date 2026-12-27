@@ -43,7 +43,9 @@ func inventoryUpdateDependencies(ctx context.Context, m *jobs.Manager, row jobs.
 			return nil, err
 		}
 		if len(ids) > 0 {
-			m.DB().Exec(ctx, "UPDATE unified_jobs SET source_project_update_id = $2 WHERE id = $1", row.ID(), ids[0])
+			if _, err := m.DB().Exec(ctx, "UPDATE unified_jobs SET source_project_update_id = $2 WHERE id = $1", row.ID(), ids[0]); err != nil {
+				return nil, err
+			}
 		}
 		deps = append(deps, ids...)
 	}
@@ -52,13 +54,10 @@ func inventoryUpdateDependencies(ctx context.Context, m *jobs.Manager, row jobs.
 		if err != nil {
 			return nil, err
 		}
-		var inputs []int64
-		for rows.Next() {
-			var id int64
-			rows.Scan(&id)
-			inputs = append(inputs, id)
+		inputs, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+		if err != nil {
+			return nil, err
 		}
-		rows.Close()
 		for _, inv := range inputs {
 			ids, err := inventorySourceDependencies(ctx, m, inv)
 			if err != nil {
@@ -84,13 +83,14 @@ func inventorySourceDependencies(ctx context.Context, m *jobs.Manager, inv int64
 		return nil, err
 	}
 	type src struct{ id, cache int64 }
-	var srcs []src
-	for rows.Next() {
+	srcs, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (src, error) {
 		var s src
-		rows.Scan(&s.id, &s.cache)
-		srcs = append(srcs, s)
+		err := r.Scan(&s.id, &s.cache)
+		return s, err
+	})
+	if err != nil {
+		return nil, err
 	}
-	rows.Close()
 	var deps []int64
 	for _, s := range srcs {
 		var existing int64
@@ -101,8 +101,10 @@ func inventorySourceDependencies(ctx context.Context, m *jobs.Manager, inv int64
 		}
 		if s.cache > 0 {
 			var recent bool
-			m.DB().QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM unified_jobs WHERE type = 'inventory_update' AND unified_job_template_id = $1
-				AND status = 'successful' AND finished > now() - make_interval(secs => $2))`, s.id, s.cache).Scan(&recent)
+			if err := m.DB().QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM unified_jobs WHERE type = 'inventory_update' AND unified_job_template_id = $1
+				AND status = 'successful' AND finished > now() - make_interval(secs => $2))`, s.id, s.cache).Scan(&recent); err != nil {
+				return nil, err
+			}
 			if recent {
 				continue
 			}
@@ -166,13 +168,10 @@ func runInventoryUpdate(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 		if err != nil {
 			return jobs.Result{Status: "error", Explanation: err.Error()}
 		}
-		var inputs []int64
-		for rows.Next() {
-			var in int64
-			rows.Scan(&in)
-			inputs = append(inputs, in)
+		inputs, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+		if err != nil {
+			return jobs.Result{Status: "error", Explanation: err.Error()}
 		}
-		rows.Close()
 		if len(inputs) == 0 {
 			return fail("The constructed inventory has no input inventories.")
 		}
@@ -223,7 +222,10 @@ func runInventoryUpdate(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 	if err != nil {
 		return fail(err.Error())
 	}
-	env := baseEnv(ctx, app, run, row)
+	env, err := baseEnv(ctx, app, run, row)
+	if err != nil {
+		return jobs.Result{Status: "error", Explanation: err.Error()}
+	}
 	delete(env, "JOB_ID")
 	env["INVENTORY_UPDATE_ID"] = fmt.Sprint(id)
 	env["ANSIBLE_INVENTORY_UNPARSED_FAILED"] = "True"
@@ -249,7 +251,9 @@ func runInventoryUpdate(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 	if err := run.WriteJSON("env/envvars", env); err != nil {
 		return jobs.Result{Status: "error", Explanation: err.Error()}
 	}
-	run.WriteJSON("env/settings", map[string]any{"suppress_ansible_output": true, "suppress_output_file": true, "pexpect_timeout": 10})
+	if err := run.WriteJSON("env/settings", map[string]any{"suppress_ansible_output": true, "suppress_output_file": true, "pexpect_timeout": 10}); err != nil {
+		return jobs.Result{Status: "error", Explanation: err.Error()}
+	}
 
 	outFile := run.Path(fmt.Sprintf("artifacts/%d/output.json", id))
 	args := []string{"--list", "--export", "--output", outFile}
@@ -674,7 +678,10 @@ func ImportInventory(ctx context.Context, db interface {
 		for rows.Next() {
 			var id int64
 			var name string
-			rows.Scan(&id, &name)
+			if err := rows.Scan(&id, &name); err != nil {
+				rows.Close()
+				return nil, err
+			}
 			hostIDs[name] = id
 			stats.Added = append(stats.Added, ImportedObject{"host", id, name})
 		}
@@ -734,7 +741,10 @@ func ImportInventory(ctx context.Context, db interface {
 		for rows.Next() {
 			var id int64
 			var name string
-			rows.Scan(&id, &name)
+			if err := rows.Scan(&id, &name); err != nil {
+				rows.Close()
+				return nil, err
+			}
 			groupIDs[name] = id
 			stats.Added = append(stats.Added, ImportedObject{"group", id, name})
 		}

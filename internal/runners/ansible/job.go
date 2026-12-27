@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"os"
 	"path/filepath"
@@ -23,6 +24,7 @@ import (
 	"github.com/dhc-ch/shevek/internal/runners/gitsync"
 	"github.com/dhc-ch/shevek/internal/settings"
 	"github.com/dhc-ch/shevek/internal/vars"
+	"github.com/jackc/pgx/v5"
 	"gopkg.in/yaml.v3"
 )
 
@@ -66,7 +68,10 @@ func LoadStartArgs(app *api.App, row jobs.Row) (resources.StartArgs, error) {
 		if err != nil {
 			return sa, fmt.Errorf("the job's launch passwords: %w", err)
 		}
-		json.Unmarshal([]byte(plain), &sa)
+		// The JSON error is left out: it can quote a password.
+		if json.Unmarshal([]byte(plain), &sa) != nil {
+			return sa, errors.New("the job's launch passwords are not valid JSON")
+		}
 	}
 	return sa, nil
 }
@@ -83,8 +88,11 @@ func jobImpact(ctx context.Context, m *jobs.Manager, row jobs.Row) int {
 	}
 	var hosts int
 	if inv := row.Int("inventory_id"); inv != 0 {
-		m.DB().QueryRow(ctx, `SELECT (SELECT count(*) FROM hosts WHERE inventory_id = $1 AND enabled)
-			+ (SELECT count(*) FROM smart_inventory_hosts($1))`, inv).Scan(&hosts)
+		if err := m.DB().QueryRow(ctx, `SELECT (SELECT count(*) FROM hosts WHERE inventory_id = $1 AND enabled)
+			+ (SELECT count(*) FROM smart_inventory_hosts($1))`, inv).Scan(&hosts); err != nil {
+			slog.Warn("counting a job's hosts: its forks alone set its impact", "job", row.ID(), "err", err)
+			hosts = forks
+		}
 	}
 	if hosts < forks {
 		forks = hosts
@@ -112,8 +120,10 @@ func jobDependencies(ctx context.Context, m *jobs.Manager, row jobs.Row) ([]int6
 		needed = true
 		if cache, _ := api.ID(proj["scm_update_cache_timeout"]); cache > 0 {
 			var recent bool
-			m.DB().QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM unified_jobs WHERE type = 'project_update' AND unified_job_template_id = $1
-				AND job_type = 'check' AND status = 'successful' AND finished > now() - make_interval(secs => $2))`, pid, cache).Scan(&recent)
+			if err := m.DB().QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM unified_jobs WHERE type = 'project_update' AND unified_job_template_id = $1
+				AND job_type = 'check' AND status = 'successful' AND finished > now() - make_interval(secs => $2))`, pid, cache).Scan(&recent); err != nil {
+				return nil, err
+			}
 			needed = !recent
 		}
 	}
@@ -228,7 +238,10 @@ func runJob(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 	if err := run.WriteFile("env/cmdline", []byte(ShellQuote(args)), 0o600); err != nil {
 		return jobs.Result{Status: "error", Explanation: err.Error()}
 	}
-	env := baseEnv(ctx, app, run, row)
+	env, err := baseEnv(ctx, app, run, row)
+	if err != nil {
+		return jobs.Result{Status: "error", Explanation: err.Error()}
+	}
 	for k, v := range inj.Env {
 		env[k] = v
 	}
@@ -448,13 +461,10 @@ func jobCredentials(ctx context.Context, app *api.App, jobID int64) ([]*resource
 	if err != nil {
 		return nil, err
 	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		rows.Scan(&id)
-		ids = append(ids, id)
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, err
 	}
-	rows.Close()
 	var out []*resources.ResolvedCredential
 	for _, id := range ids {
 		rc, err := resources.ResolveCredential(ctx, app, id)
@@ -487,7 +497,11 @@ func jobExtraVars(ctx context.Context, app *api.App, row jobs.Row, inj *Injectio
 		}
 		ev[k] = crypto.Bare(v)
 	}
-	for k, v := range awxVars(ctx, app, row) {
+	av, err := awxVars(ctx, app, row)
+	if err != nil {
+		return nil, err
+	}
+	for k, v := range av {
 		ev[k] = v
 	}
 	for k, v := range inj.ExtraVars {
@@ -496,7 +510,15 @@ func jobExtraVars(ctx context.Context, app *api.App, row jobs.Row, inj *Injectio
 	return ev, nil
 }
 
-func awxVars(ctx context.Context, app *api.App, row jobs.Row) map[string]any {
+// scanIfAny scans a row that may be missing: dest then stays as it is.
+func scanIfAny(row pgx.Row, dest ...any) error {
+	if err := row.Scan(dest...); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	return nil
+}
+
+func awxVars(ctx context.Context, app *api.App, row jobs.Row) (map[string]any, error) {
 	v := map[string]any{
 		"job_id":             row.ID(),
 		"job_launch_type":    row.Str("launch_type"),
@@ -508,11 +530,15 @@ func awxVars(ctx context.Context, app *api.App, row jobs.Row) map[string]any {
 		"job_template_name":  row.Str("name"),
 	}
 	var invName string
-	app.DB.QueryRow(ctx, "SELECT name FROM inventories WHERE id = $1", row["inventory_id"]).Scan(&invName)
+	if err := scanIfAny(app.DB.QueryRow(ctx, "SELECT name FROM inventories WHERE id = $1", row["inventory_id"]), &invName); err != nil {
+		return nil, err
+	}
 	v["inventory_name"] = invName
 	if uid := row.Int("created_by_id"); uid != 0 {
 		var name, email, first, last string
-		app.DB.QueryRow(ctx, "SELECT username, email, first_name, last_name FROM users WHERE id = $1", uid).Scan(&name, &email, &first, &last)
+		if err := scanIfAny(app.DB.QueryRow(ctx, "SELECT username, email, first_name, last_name FROM users WHERE id = $1", uid), &name, &email, &first, &last); err != nil {
+			return nil, err
+		}
 		v["user_id"], v["user_name"], v["user_email"], v["user_first_name"], v["user_last_name"] = uid, name, email, first, last
 	}
 	if sched := row.Int("schedule_id"); sched != 0 {
@@ -523,7 +549,7 @@ func awxVars(ctx context.Context, app *api.App, row jobs.Row) map[string]any {
 		out["awx_"+k] = val
 		out["tower_"+k] = val
 	}
-	return out
+	return out, nil
 }
 
 // unsafeVars lists the extra variables of ev whose Jinja is not rendered,
@@ -600,7 +626,7 @@ func runnerSettings(ctx context.Context, app *api.App) map[string]any {
 	return s
 }
 
-func baseEnv(ctx context.Context, app *api.App, run *Run, row jobs.Row) map[string]string {
+func baseEnv(ctx context.Context, app *api.App, run *Run, row jobs.Row) (map[string]string, error) {
 	env := map[string]string{
 		"ANSIBLE_FORCE_COLOR":               "True",
 		"ANSIBLE_HOST_KEY_CHECKING":         "False",
@@ -628,11 +654,13 @@ func baseEnv(ctx context.Context, app *api.App, run *Run, row jobs.Row) map[stri
 		env["ANSIBLE_CALLBACK_PLUGINS"] = strings.Join(paths, ":")
 	}
 	var extra map[string]any
-	app.Settings.Decode(ctx, "AWX_TASK_ENV", &extra)
+	if err := app.Settings.Decode(ctx, "AWX_TASK_ENV", &extra); err != nil {
+		return nil, fmt.Errorf("the setting AWX_TASK_ENV: %w", err)
+	}
 	for k, v := range extra {
 		env[k] = fmt.Sprint(v)
 	}
-	return env
+	return env, nil
 }
 
 func setImage(ctx context.Context, app *api.App, run *Run, row jobs.Row) error {
@@ -697,10 +725,14 @@ func recordHostSummaries(ctx context.Context, app *api.App, row jobs.Row, stats 
 			return err
 		}
 		if hostID != nil {
-			app.DB.Exec(ctx, "UPDATE hosts SET last_job_id = $2, last_job_host_summary_id = $3 WHERE id = $1", *hostID, jobID, sid)
+			if _, err := app.DB.Exec(ctx, "UPDATE hosts SET last_job_id = $2, last_job_host_summary_id = $3 WHERE id = $1", *hostID, jobID, sid); err != nil {
+				slog.Error("recording a host's last job", "job", jobID, "host", host, "err", err)
+			}
 		}
-		app.DB.Exec(ctx, `INSERT INTO host_metrics (hostname, automated_counter) VALUES ($1, 1)
-			ON CONFLICT (hostname) DO UPDATE SET last_automation = now(), automated_counter = host_metrics.automated_counter + 1, deleted = false`, host)
+		if _, err := app.DB.Exec(ctx, `INSERT INTO host_metrics (hostname, automated_counter) VALUES ($1, 1)
+			ON CONFLICT (hostname) DO UPDATE SET last_automation = now(), automated_counter = host_metrics.automated_counter + 1, deleted = false`, host); err != nil {
+			slog.Error("counting an automated host", "job", jobID, "host", host, "err", err)
+		}
 	}
 	return nil
 }

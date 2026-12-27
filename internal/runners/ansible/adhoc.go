@@ -59,7 +59,11 @@ func runAdHoc(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 	if err != nil {
 		return fail("Extra vars: " + err.Error())
 	}
-	for k, v := range awxVars(ctx, app, row) {
+	av, err := awxVars(ctx, app, row)
+	if err != nil {
+		return jobs.Result{Status: "error", Explanation: err.Error()}
+	}
+	for k, v := range av {
 		if !strings.Contains(k, "job_template") && !strings.Contains(k, "project_") {
 			ev[k] = v
 		}
@@ -90,7 +94,10 @@ func runAdHoc(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 	if err := run.WriteFile("env/cmdline", []byte(ShellQuote(args)), 0o600); err != nil {
 		return jobs.Result{Status: "error", Explanation: err.Error()}
 	}
-	env := baseEnv(ctx, app, run, row)
+	env, err := baseEnv(ctx, app, run, row)
+	if err != nil {
+		return jobs.Result{Status: "error", Explanation: err.Error()}
+	}
 	delete(env, "JOB_ID")
 	delete(env, "PROJECT_REVISION")
 	env["AD_HOC_COMMAND_ID"] = fmt.Sprint(id)

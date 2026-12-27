@@ -27,6 +27,10 @@ type Mount struct {
 	Path   string
 }
 
+// errPacking marks Transmit's errors in reading the job's files, rather than
+// in sending them, which also fails when the worker ends early.
+var errPacking = errors.New("packing the job's files")
+
 // Transmit writes the stream ansible-runner worker expects on stdin:
 // {"kwargs": ...}, {"zipfile": N} followed by the base64 zip of the private
 // data directory, then {"eof": true}.
@@ -36,12 +40,13 @@ func Transmit(w io.Writer, kwargs map[string]any, privateDataDir string, mounts 
 	if err != nil {
 		return err
 	}
-	bw.Write(b)
-	bw.WriteByte('\n')
+	if _, err := bw.Write(append(b, '\n')); err != nil {
+		return err
+	}
 	if privateDataDir != "" {
 		var zbuf bytes.Buffer
 		if err := zipDirs(&zbuf, append([]Mount{{Path: privateDataDir}}, mounts...)); err != nil {
-			return err
+			return fmt.Errorf("%w: %w", errPacking, err)
 		}
 		fmt.Fprintf(bw, "{\"zipfile\": %d}\n", zbuf.Len())
 		enc := base64.NewEncoder(base64.StdEncoding, bw)
@@ -52,7 +57,9 @@ func Transmit(w io.Writer, kwargs map[string]any, privateDataDir string, mounts 
 			return err
 		}
 	}
-	bw.WriteString("{\"eof\": true}\n")
+	if _, err := bw.WriteString("{\"eof\": true}\n"); err != nil {
+		return err
+	}
 	return bw.Flush()
 }
 
@@ -236,10 +243,14 @@ func unzipStream(r io.Reader, size int64, dest string) error {
 		}
 		target := filepath.Join(dest, name)
 		if f.FileInfo().IsDir() {
-			os.MkdirAll(target, 0o755)
+			if err := os.MkdirAll(target, 0o755); err != nil {
+				return err
+			}
 			continue
 		}
-		os.MkdirAll(filepath.Dir(target), 0o755)
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return err
+		}
 		if f.Mode()&os.ModeSymlink != 0 {
 			continue
 		}

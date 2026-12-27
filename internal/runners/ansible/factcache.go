@@ -46,7 +46,9 @@ func prepareFactCache(ctx context.Context, app *api.App, run *Run, row jobs.Row,
 	for rows.Next() {
 		var name string
 		var facts map[string]any
-		rows.Scan(&name, &facts)
+		if err := rows.Scan(&name, &facts); err != nil {
+			return nil, err
+		}
 		if strings.ContainsAny(name, "/\\") || name == ".." {
 			continue
 		}
@@ -60,7 +62,9 @@ func prepareFactCache(ctx context.Context, app *api.App, run *Run, row jobs.Row,
 		}
 		seeded[name] = files
 	}
-	os.MkdirAll(filepath.Join(run.Dir, rel), 0o700)
+	if err := os.MkdirAll(filepath.Join(run.Dir, rel), 0o700); err != nil {
+		return nil, err
+	}
 	env["ANSIBLE_CACHE_PLUGIN"] = "jsonfile"
 	env["ANSIBLE_CACHE_PLUGIN_CONNECTION"] = run.Path(filepath.ToSlash(rel))
 	env["ANSIBLE_CACHE_PLUGIN_TIMEOUT"] = fmt.Sprint(max(timeout, 0))
@@ -85,7 +89,9 @@ func saveFactCache(ctx context.Context, app *api.App, row jobs.Row, artifacts, i
 	track := logship.Takes(ctx, "awx.analytics.system_tracking", slog.LevelInfo)
 	var invName string
 	if track {
-		app.DB.QueryRow(ctx, "SELECT name FROM inventories WHERE id = $1", inv).Scan(&invName)
+		if err := app.DB.QueryRow(ctx, "SELECT name FROM inventories WHERE id = $1", inv).Scan(&invName); err != nil {
+			slog.Warn("reading the inventory's name for its facts' log", "inventory", inv, "err", err)
+		}
 	}
 	present := map[string]bool{}
 	for _, e := range entries {
@@ -98,8 +104,11 @@ func saveFactCache(ctx context.Context, app *api.App, row jobs.Row, artifacts, i
 		if !ok || bytes.Equal(b, seeded[host][e.Name()]) {
 			continue
 		}
-		app.DB.Exec(ctx, `UPDATE hosts SET ansible_facts = $3, ansible_facts_modified = now() WHERE inventory_id = $1 AND name = $2`,
-			inv, host, facts)
+		if _, err := app.DB.Exec(ctx, `UPDATE hosts SET ansible_facts = $3, ansible_facts_modified = now() WHERE inventory_id = $1 AND name = $2`,
+			inv, host, facts); err != nil {
+			slog.Error("saving a host's facts", "job", row.ID(), "inventory", inv, "host", host, "err", err)
+			continue
+		}
 		if track {
 			logFacts(ctx, inv, invName, host, row.ID(), facts)
 		}
@@ -107,8 +116,11 @@ func saveFactCache(ctx context.Context, app *api.App, row jobs.Row, artifacts, i
 	for host, files := range seeded {
 		for file := range files {
 			if !present[file] {
-				app.DB.Exec(ctx, `UPDATE hosts SET ansible_facts = '{}', ansible_facts_modified = now() WHERE inventory_id = $1 AND name = $2`,
-					inv, host)
+				if _, err := app.DB.Exec(ctx, `UPDATE hosts SET ansible_facts = '{}', ansible_facts_modified = now() WHERE inventory_id = $1 AND name = $2`,
+					inv, host); err != nil {
+					slog.Error("clearing a host's facts", "job", row.ID(), "inventory", inv, "host", host, "err", err)
+					break
+				}
 				if track {
 					logship.Emit(ctx, "awx.analytics.system_tracking", slog.LevelInfo, fmt.Sprintf("Facts cleared for inventory %s host %s", invName, host), nil)
 				}

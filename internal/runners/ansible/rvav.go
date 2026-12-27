@@ -56,7 +56,9 @@ func runRvavSource(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 	}
 	verify, set := cred.Inputs["verify_ssl"].(bool)
 	var addrs []string
-	app.Settings.Decode(ctx, RvavLocalAddressesSetting, &addrs)
+	if err := app.Settings.Decode(ctx, RvavLocalAddressesSetting, &addrs); err != nil {
+		return fail(fmt.Sprintf("The setting %s: %v", RvavLocalAddressesSetting, err))
+	}
 	allowed, _ := netguard.ParseAllowed(addrs)
 	client, err := rvavClient(netguard.Guard{Allowed: allowed, Setting: RvavLocalAddressesSetting}, in("ssl_ca_cert"), verify || !set)
 	if err != nil {

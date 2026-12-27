@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -282,5 +283,36 @@ func TestZipDirsSymlinkSwap(t *testing.T) {
 		if f != nil && f.Mode()&os.ModeSymlink == 0 && zipContent(t, f) == "OUTSIDE-SECRET" {
 			t.Fatal("the file outside the directory was sent")
 		}
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+func TestTransmitReportsErrors(t *testing.T) {
+	if err := Transmit(failingWriter{}, map[string]any{"ident": "1"}, ""); !errors.Is(err, io.ErrClosedPipe) || errors.Is(err, errPacking) {
+		t.Errorf("closed worker: %v", err)
+	}
+	err := Transmit(io.Discard, nil, t.TempDir(), Mount{Prefix: "project", Path: filepath.Join(t.TempDir(), "missing")})
+	if !errors.Is(err, errPacking) || !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("missing directory: %v", err)
+	}
+}
+
+func TestLimitedWriter(t *testing.T) {
+	var b bytes.Buffer
+	l := &limitedWriter{w: &b, n: 4}
+	for _, s := range []string{"ab", "cdef", "gh"} {
+		if n, err := l.Write([]byte(s)); n != len(s) || err != nil {
+			t.Errorf("write %q: %d, %v", s, n, err)
+		}
+	}
+	if b.String() != "abcd" {
+		t.Errorf("kept %q", b.String())
+	}
+	l = &limitedWriter{w: failingWriter{}, n: 1}
+	if _, err := l.Write([]byte("ab")); !errors.Is(err, io.ErrClosedPipe) {
+		t.Errorf("a failed write is lost: %v", err)
 	}
 }

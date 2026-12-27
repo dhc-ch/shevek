@@ -84,9 +84,15 @@ func ImportFile(ctx context.Context, app *api.App, o FileImport, log io.Writer) 
 	found := 0
 	for rows.Next() {
 		found++
-		rows.Scan(&invID, &invName, &org)
+		if err := rows.Scan(&invID, &invName, &org); err != nil {
+			rows.Close()
+			return 0, err
+		}
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
 	switch found {
 	case 0:
 		return fail("Inventory with %s = %v cannot be found", field, arg)
@@ -107,7 +113,9 @@ func ImportFile(ctx context.Context, app *api.App, o FileImport, log io.Writer) 
 		if err != nil {
 			return 0, err
 		}
-		app.DB.Exec(ctx, "UPDATE unified_job_templates SET name = $2 WHERE id = $1", sourceID, fmt.Sprintf("%s (%s - %d)", filepath.Base(src), invName, sourceID))
+		if _, err := app.DB.Exec(ctx, "UPDATE unified_job_templates SET name = $2 WHERE id = $1", sourceID, fmt.Sprintf("%s (%s - %d)", filepath.Base(src), invName, sourceID)); err != nil {
+			return 0, err
+		}
 	}
 
 	args, _ := json.Marshal(o.Args)
@@ -120,7 +128,9 @@ func ImportFile(ctx context.Context, app *api.App, o FileImport, log io.Writer) 
 		}
 	}
 	var name string
-	app.DB.QueryRow(ctx, "SELECT name FROM unified_job_templates WHERE id = $1", sourceID).Scan(&name)
+	if err := app.DB.QueryRow(ctx, "SELECT name FROM unified_job_templates WHERE id = $1", sourceID).Scan(&name); err != nil {
+		return 0, err
+	}
 	updateID, err := jobs.Create(ctx, app, app.DB, map[string]any{
 		"type": "inventory_update", "name": name, "unified_job_template_id": sourceID, "organization_id": org, "inventory_id": invID,
 		"source": "file", "source_path": src, "overwrite": o.Overwrite, "overwrite_vars": o.OverwriteVars,
@@ -131,8 +141,22 @@ func ImportFile(ctx context.Context, app *api.App, o FileImport, log io.Writer) 
 	if err != nil {
 		return 0, err
 	}
+	finish := func(status, explanation string) error {
+		failed := status != "successful"
+		if _, err := app.DB.Exec(ctx, `UPDATE unified_jobs SET status = $2, failed = $3, finished = now(), modified = now(), event_processing_finished = true,
+			elapsed = coalesce(extract(epoch FROM now() - started), 0), job_explanation = $4 WHERE id = $1`, updateID, status, failed, explanation); err != nil {
+			return fmt.Errorf("recording the end of inventory update %d: %w", updateID, err)
+		}
+		if _, err := app.DB.Exec(ctx, `UPDATE unified_job_templates SET last_job_id = $2, last_job_failed = $3, last_job_run = now(), status = $4,
+			current_job_id = NULL WHERE id = $1`, sourceID, updateID, failed, status); err != nil {
+			return fmt.Errorf("recording the inventory source's status: %w", err)
+		}
+		return nil
+	}
 	var created time.Time
-	app.DB.QueryRow(ctx, "SELECT created FROM unified_jobs WHERE id = $1", updateID).Scan(&created)
+	if err := app.DB.QueryRow(ctx, "SELECT created FROM unified_jobs WHERE id = $1", updateID).Scan(&created); err != nil {
+		return updateID, errors.Join(err, finish("error", err.Error()))
+	}
 	out := jobs.NewOutput(app.DB, updateID, created, nil, nil, nil)
 	out.Kind = "inventory_update"
 	out.RateLimit = app.Settings.Int(ctx, "JOB_EVENT_MAX_RATE")
@@ -143,10 +167,10 @@ func ImportFile(ctx context.Context, app *api.App, o FileImport, log io.Writer) 
 	}
 	begin := time.Now()
 	status, explanation := "successful", ""
-	stats, err := loadAndImport(ctx, app, invID, sourceID, src, o, say)
-	if err != nil {
-		status, explanation = "failed", err.Error()
-		say("Inventory import failed: %v", err)
+	stats, importErr := loadAndImport(ctx, app, invID, sourceID, src, o, say)
+	if importErr != nil {
+		status, explanation = "failed", importErr.Error()
+		say("Inventory import failed: %v", importErr)
 	} else {
 		say("Loaded %d groups, %d hosts", stats.Groups, stats.Hosts)
 		say("Inventory import completed for %s in %.1fs", name, time.Since(begin).Seconds())
@@ -154,15 +178,7 @@ func ImportFile(ctx context.Context, app *api.App, o FileImport, log io.Writer) 
 	if err := out.Close(); err != nil {
 		fmt.Fprintf(log, "Could not store the output: %v\n", err)
 	}
-	failed := status != "successful"
-	app.DB.Exec(ctx, `UPDATE unified_jobs SET status = $2, failed = $3, finished = now(), modified = now(), event_processing_finished = true,
-		elapsed = coalesce(extract(epoch FROM now() - started), 0), job_explanation = $4 WHERE id = $1`, updateID, status, failed, explanation)
-	app.DB.Exec(ctx, `UPDATE unified_job_templates SET last_job_id = $2, last_job_failed = $3, last_job_run = now(), status = $4,
-		current_job_id = NULL WHERE id = $1`, sourceID, updateID, failed, status)
-	if err != nil {
-		return updateID, err
-	}
-	return updateID, nil
+	return updateID, errors.Join(importErr, finish(status, explanation))
 }
 
 func loadAndImport(ctx context.Context, app *api.App, invID, sourceID int64, src string, o FileImport, say func(string, ...any)) (*ImportStats, error) {

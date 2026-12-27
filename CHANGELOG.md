@@ -5,7 +5,10 @@ says what a version number promises.
 
 ## 0.2.0 - unreleased
 
-Nothing yet.
+- **Fixed:** a job stops and says why when Shevek can't read something it needs: its credentials,
+  its instance group, its launch passwords or its project's files. Before, it could go on without
+  it, and a job of a container group could run on the server's own node. What a job can do without,
+  such as saving a host's facts, is logged when it fails.
 
 ## 0.1.0 - 2026-12-26
 

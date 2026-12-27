@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -65,13 +66,16 @@ func NewRunFor(ctx context.Context, app *api.App, ident string, row jobs.Row) (*
 		var container bool
 		var podSpec string
 		var credID *int64
-		app.DB.QueryRow(ctx, "SELECT is_container_group, pod_spec_override, credential_id FROM instance_groups WHERE id = $1", ig).Scan(&container, &podSpec, &credID)
+		// Without its group, a job meant for a pod would run on this node.
+		if err := app.DB.QueryRow(ctx, "SELECT is_container_group, pod_spec_override, credential_id FROM instance_groups WHERE id = $1", ig).Scan(&container, &podSpec, &credID); err != nil {
+			return nil, fmt.Errorf("reading the job's instance group: %w", err)
+		}
 		if container {
-			req := &agent.PodRequest{JobID: row.ID(), PodSpec: podSpec, ServiceURL: app.Cfg.ServiceURL, ShimImage: app.Cfg.ShimImage}
+			req := &agent.PodRequest{JobID: row.ID(), PodSpec: podSpec, ServiceURL: app.Cfg.ServiceURL, ShimImage: app.Cfg.ShimImage,
+				InstallID: app.Settings.String(ctx, "INSTALL_UUID")}
 			if app.Settings.Bool(ctx, "AWX_MOUNT_ISOLATED_PATHS_ON_K8S") {
 				req.MountPaths = showPaths(ctx, app)
 			}
-			app.DB.QueryRow(ctx, "SELECT value #>> '{}' FROM settings WHERE key = 'INSTALL_UUID'").Scan(&req.InstallID)
 			if credID != nil {
 				cred, err := resources.ResolveCredential(ctx, app, *credID)
 				if err != nil {
@@ -213,13 +217,21 @@ func (l *localWorker) Stdin() io.WriteCloser { return l.stdin }
 func (l *localWorker) Stdout() io.Reader     { return l.stdout }
 func (l *localWorker) Kill() {
 	if l.jobUser && l.cmd.Process != nil {
-		l.cmd.Process.Signal(syscall.SIGTERM)
 		p := l.cmd.Process
-		time.AfterFunc(30*time.Second, func() { p.Kill() })
+		logStop(p, p.Signal(syscall.SIGTERM))
+		time.AfterFunc(30*time.Second, func() { logStop(p, p.Kill()) })
 		return
 	}
 	runnercmd.Kill(l.spec, l.cmd)
 }
+
+// logStop reports a worker that could not be stopped, and may still run.
+func logStop(p *os.Process, err error) {
+	if err != nil && !errors.Is(err, os.ErrProcessDone) {
+		slog.Error("stopping a job's worker", "pid", p.Pid, "err", err)
+	}
+}
+
 func (l *localWorker) Wait() (string, error) {
 	err := l.cmd.Wait()
 	l.cleanup()
@@ -323,6 +335,10 @@ func (r *Run) Execute(ctx context.Context, app *api.App, out *jobs.Output) (oc *
 		ctx, cancel = context.WithTimeout(ctx, r.Timeout)
 		defer cancel()
 	}
+	artifacts := filepath.Join(r.base, "artifacts")
+	if err := os.MkdirAll(artifacts, 0o700); err != nil {
+		return nil, err
+	}
 	w, args, err := r.startWorker(ctx, app)
 	if err != nil {
 		switch {
@@ -333,10 +349,10 @@ func (r *Run) Execute(ctx context.Context, app *api.App, out *jobs.Output) (oc *
 		}
 		return nil, err
 	}
-	oc = &Outcome{Status: "error", Artifacts: filepath.Join(r.base, "artifacts"), Args: args}
-	os.MkdirAll(oc.Artifacts, 0o700)
+	oc = &Outcome{Status: "error", Artifacts: artifacts, Args: args}
+	sent := make(chan error, 1)
 	go func() {
-		Transmit(w.Stdin(), r.Kwargs, r.Dir, r.Mounts...)
+		sent <- Transmit(w.Stdin(), r.Kwargs, r.Dir, r.Mounts...)
 		w.Stdin().Close()
 	}()
 	// Events of a later execution in the same job continue the numbering.
@@ -368,30 +384,40 @@ func (r *Run) Execute(ctx context.Context, app *api.App, out *jobs.Output) (oc *
 		})
 		// ansible-runner can write after its eof message, and a remote worker
 		// ends only once its output is read.
-		io.Copy(io.Discard, w.Stdout())
+		_, _ = io.Copy(io.Discard, w.Stdout())
 	}()
 	var perr error
 	select {
 	case perr = <-done:
 	case <-ctx.Done():
 		w.Kill()
-		<-done
+		perr = <-done
 	}
 	diag, werr := w.Wait()
 	if d, ok := w.(interface{ ImageDigest() string }); ok {
 		oc.ImageDigest = d.ImageDigest()
+	}
+	var serr error
+	select {
+	case serr = <-sent:
+	default:
 	}
 	switch {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		oc.Status = "timeout"
 	case ctx.Err() != nil:
 		oc.Status = "canceled"
+	case errors.Is(serr, errPacking):
+		return oc, serr
 	case perr != nil:
 		return oc, perr
 	case oc.Status == "error" || oc.Status == "starting" || oc.Status == "running":
 		msg := diag
 		if werr != nil && msg == "" {
 			msg = werr.Error()
+		}
+		if serr != nil {
+			slog.Warn("sending a job to its worker", "run", r.Ident, "err", serr)
 		}
 		if msg != "" {
 			out.Emit(jobs.Event{Event: "error", Stdout: msg, Failed: true})
@@ -418,8 +444,11 @@ func (l *limitedWriter) Write(p []byte) (int, error) {
 		return len(p), nil
 	}
 	if len(p) > l.n {
-		l.w.Write(p[:l.n])
+		kept := p[:l.n]
 		l.n = 0
+		if n, err := l.w.Write(kept); err != nil {
+			return n, err
+		}
 		return len(p), nil
 	}
 	l.n -= len(p)
