@@ -3,6 +3,10 @@
 What changes for the people who install, use or call Shevek. [Versions](docs/upgrade.md#versions)
 says what a version number promises.
 
+## 0.3.0 - unreleased
+
+Nothing yet.
+
 ## 0.2.1 - 2026-12-27
 
 - **Fixed:** a job launched in the 2 minutes after a replica stopped, as in each upgrade in Kubernetes,
