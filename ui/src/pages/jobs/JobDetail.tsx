@@ -12,7 +12,7 @@ import { Cell, Crumbs, Elapsed, Empty, ErrorNote, KV, Loading, Maybe, Panel, Sta
 import { absolute, active, jobApi, jobPath, plural, shortSha, templatePath, typeLabel, userName } from '../../lib/format'
 import { JobPolicyDecisions } from '../../components/LaunchPolicies'
 import { useRelaunch } from '../../components/RelaunchDialog'
-import { canResume } from '../../lib/jobs'
+import { canResume, relaunchFormPath } from '../../lib/jobs'
 import { WorkflowJobGraph } from '../automation/workflow'
 import { DEFAULT_MAX_EVENTS, firstFailure, toGrid, toLines, useJobEvents } from './events'
 import { ChangesSummary, ChangesTab, hasChanges, useChanges } from './Changes'
@@ -56,6 +56,7 @@ function JobView({ type, job }: { type: string; job: Job }) {
   const running = active(job.status)
   const isWorkflow = type === 'workflow_job'
   const base = jobPath(job)
+  const changing = running ? null : relaunchFormPath({ ...job, type })
   const changes = useChanges(job)
   const summaries = useList<HostSummary>(type === 'job' ? `jobs/${job.id}/job_host_summaries/` : null, { page_size: 200, order_by: 'host_name' }, { refetchInterval: running ? 8000 : false })
   const failedHosts = (summaries.data?.results ?? []).filter((h) => h.failed || h.dark > 0)
@@ -115,6 +116,7 @@ function JobView({ type, job }: { type: string; job: Job }) {
               </button>
             )}
             <Menu label={tr('More actions')}>
+              {changing && <Link to={changing}>{tr('Relaunch with changes')}</Link>}
               {ujtType && job.unified_job_template && <Link to={templatePath({ id: job.unified_job_template, type: ujtType })}>{tr('Open template')}</Link>}
               {!isWorkflow && <a href={`/api/v2/${jobApi(type, job.id)}stdout/?format=txt_download`}>{tr('Download output')}</a>}
               <a href={`/api/v2/${jobApi(type, job.id)}`} target="_blank" rel="noreferrer">

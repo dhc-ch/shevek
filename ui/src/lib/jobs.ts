@@ -33,6 +33,20 @@ export function canResume(j: Pick<Job, 'type' | 'status'> & { is_sliced_job?: bo
   return j.type === 'workflow_job' && !j.is_sliced_job && ['failed', 'error', 'canceled'].includes(j.status)
 }
 
+/** The page that relaunches a finished job with changes: its template's launch
+ * form. Null for a job without a template that asks for anything. */
+export function relaunchFormPath(j: Pick<Job, 'id' | 'type' | 'unified_job_template'> & { is_sliced_job?: boolean }): string | null {
+  if ((j.type !== 'job' && j.type !== 'workflow_job') || !j.unified_job_template) return null
+  const kind = j.type === 'workflow_job' && !j.is_sliced_job ? 'workflow' : 'job'
+  return `/launch/${kind}/${j.unified_job_template}?job=${j.type}/${j.id}`
+}
+
+/** The job a launch form's ?job= names, or null. */
+export function relaunchedJob(param: string | null): { type: string; id: number } | null {
+  const m = /^(job|workflow_job)\/(\d+)$/.exec(param ?? '')
+  return m && { type: m[1], id: Number(m[2]) }
+}
+
 const passwordLabels: Record<string, string> = {
   ssh_password: 'SSH password',
   ssh_key_unlock: 'SSH key passphrase',

@@ -11,7 +11,7 @@ may. The tools are of two kinds:
   schemas come from the resource's fields, with their types, choices and limits.
 - **Task tools**, for what takes several calls or reads awkwardly through the API: what a
   launch asks, launching with prompts, why a job failed, its output around the failure, what
-  changed since the last good run, relaunching on the failed hosts or from the failed steps, deciding approvals, a
+  changed since the last good run, relaunching on the failed hosts, from the failed steps or with some values changed, deciding approvals, a
   host's details, facts and history, system health, recent failures, reports, a user's roles,
   attaching credentials, instance groups, labels and notifications to a template, linking a
   workflow's nodes, reading and writing a survey, credential tests, backtests, settings, an image's contents, a collection's versions, an event

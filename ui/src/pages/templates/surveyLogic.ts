@@ -59,6 +59,20 @@ export function visibleQuestions<Q extends Conditional>(questions: Q[], values: 
   return out
 }
 
+/** Splits a job's variables into its survey's answers and the others. Computed
+ * answers are in neither: the server computes them again. */
+export function splitVars(questions: { variable: string; value_from?: string }[], vars: Record<string, unknown>): { answers: Record<string, unknown>; others: Record<string, unknown> } {
+  const byName = new Map(questions.map((q) => [q.variable, q]))
+  const answers: Record<string, unknown> = {}
+  const others: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(vars)) {
+    const q = byName.get(k)
+    if (!q) others[k] = v
+    else if (!q.value_from) answers[k] = v
+  }
+  return { answers, others }
+}
+
 /** The error for a text answer that does not match the question's pattern
  * (which must match the whole answer), or null. */
 export function patternError(q: { pattern?: string; pattern_hint?: string }, v: string): string | null {

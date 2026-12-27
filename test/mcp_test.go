@@ -732,6 +732,15 @@ func TestMCPJobTools(t *testing.T) {
 	if rj := waitJob(t, a, fmt.Sprintf("jobs/%v/", again["id"])); rj.Body["limit"] != "h2" {
 		t.Errorf("relaunch on the failed hosts: limit %v", rj.Body["limit"])
 	}
+	asks := f.template(t, "site.yml", map[string]any{"ask_variables_on_launch": true, "ask_limit_on_launch": true, "ask_verbosity_on_launch": true})
+	changing := must(t, a.post(fmt.Sprintf("job_templates/%d/launch/", asks), map[string]any{"limit": "h1", "extra_vars": map[string]any{"color": "blue", "size": 2}}), 201).id()
+	again = mcpJSON(t, s, "relaunch_job", map[string]any{"id": changing, "verbosity": 1, "extra_vars": map[string]any{"color": "red"}})
+	if rj := must(t, a.get(fmt.Sprintf("jobs/%v/", again["id"])), 200); rj.Body["limit"] != "h1" || rj.Body["verbosity"] != 1.0 {
+		t.Errorf("relaunch with changes: %v", rj.Body)
+	} else if v := jobVars(t, rj.Body); v["color"] != "red" || v["size"] != 2.0 {
+		t.Errorf("relaunch with one variable changed: %v", v)
+	}
+	mcpFails(t, s, "relaunch_job", map[string]any{"id": changing, "job_tags": "x"}, "not configured to prompt")
 	monitoring := mcpSession(t, "/api/mcp/system_monitoring/", newToken(t, a, "read"))
 	fails := mcpJSON(t, monitoring, "list_recent_failures", map[string]any{"hours": 1})
 	if fails["count"].(float64) < 1 {

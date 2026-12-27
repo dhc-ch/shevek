@@ -40,6 +40,12 @@ has an **Explanation**. See [Troubleshooting](troubleshooting.md).
 - **Relaunch on N failed hosts** starts it on those hosts only.
 - **Relaunch from where it stopped**, on a workflow, starts the step that failed and those after it.
   See [Go on after a failure](workflows.md#go-on-after-a-failure).
+- **Relaunch with changes**, under **More actions**, opens the launch form filled in with the values
+  the job ran with: its inventory, limit, answers, variables, credentials. Change what you need, then
+  select **Relaunch**. You can change what the template asks for at launch; the rest stays the job's.
+
+A password that someone else typed isn't kept when you change something: its field is empty, for you
+to type one.
 
 If the job used a password that Shevek doesn't store, it asks for it again.
 

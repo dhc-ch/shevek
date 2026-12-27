@@ -71,7 +71,9 @@ Conditions are checked before the loop starts, so a node can have both.
 - **A nested workflow** goes on from its own failed step in the same way.
 
 It uses the steps, the links and the variables the workflow had when it was launched. For what has
-changed in its template since, launch it again.
+changed in its template since, launch it again, or use **Relaunch with changes**: it opens the launch
+form with the values the workflow ran with, and runs the whole template as it is now
+([API](api.md#relaunch-with-changes)).
 
 **Approvals** already given are kept, so only someone who can approve them can relaunch from after
 one: what follows may have changed since it was approved. Anyone else relaunches the whole workflow,

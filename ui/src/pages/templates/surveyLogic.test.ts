@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askedQuestions, describeSource, earlierAnswers, patternError, visibleQuestions } from './surveyLogic'
+import { askedQuestions, describeSource, earlierAnswers, patternError, splitVars, visibleQuestions } from './surveyLogic'
 
 const qs = [
   { variable: 'env', default: 'dev' },
@@ -68,5 +68,16 @@ describe('choice sources', () => {
     expect(earlierAnswers(survey, 'vlan', { pin: 's3cret', ticket: 'CHG-1', late: 'x' })).toEqual({ site: 'dc1' })
     expect(earlierAnswers(survey, 'vlan', { site: 'dc2', ticket: 'CHG-1', vlan: '100' })).toEqual({ site: 'dc2', ticket: 'CHG-1' })
     expect(earlierAnswers(survey, 'site', { site: 'dc2' })).toEqual({})
+  })
+})
+
+describe('a job\'s variables', () => {
+  it('are its answers, without computed ones, and the others', () => {
+    const questions = [{ variable: 'env' }, { variable: 'pw' }, { variable: 'run_id', value_from: 'answers.env' }, { variable: 'unanswered' }]
+    expect(splitVars(questions, { env: 'prod', pw: '$encrypted$', run_id: 'prod', color: 'red' })).toEqual({
+      answers: { env: 'prod', pw: '$encrypted$' },
+      others: { color: 'red' },
+    })
+    expect(splitVars([], { constructor: 1 })).toEqual({ answers: {}, others: { constructor: 1 } })
   })
 })

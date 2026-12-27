@@ -7,8 +7,8 @@ Shevek does what AWX 24.6 does, apart from the gaps listed in [parity.md](parity
 ## Next: v0.2.0
 
 What people have asked AWX for, for years ([milestone](https://github.com/dhc-ch/shevek/milestone/5)):
-
-- [Relaunch a job with some values changed](https://github.com/dhc-ch/shevek/issues/45)
+one executable to install, a workflow that goes on from where it stopped, and relaunching a job with
+some values changed. All three are done, and come with the release.
 
 ## Later
 

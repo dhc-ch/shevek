@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -13,6 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/dhc-ch/shevek/internal/api"
+	"github.com/dhc-ch/shevek/internal/vars"
 )
 
 // A unified job type's events and the events' field naming it.
@@ -249,9 +251,11 @@ func jobTools() []*tool {
 				}
 				return c.get(fmt.Sprintf("%s/%d/changes/", path, id), nil)
 			}),
-		writeTool("relaunch_job", "Relaunch a job", "Run a job again with the same settings: on all its hosts, or only on those that failed; a workflow job, whole or from the steps that failed.",
-			changes("", true, false), object([]string{"id"}, prop{"id", integer("The job's id.")}, prop{"hosts", enum("For a playbook job, all (the default) or failed: only the hosts that failed.", "all", "failed")},
-				prop{"nodes", enum("For a workflow job, all (the default) or failed: from the steps that failed, without running the others again.", "all", "failed")}),
+		writeTool("relaunch_job", "Relaunch a job", "Run a job again with the same settings: on all its hosts, or only on those that failed; a workflow job, whole or from the steps that failed. Give the values to change, among those its template asks for at launch: the others stay the job's.",
+			changes("", true, false), object([]string{"id"}, append([]prop{{"id", integer("The job's id.")},
+				{"hosts", enum("For a playbook job, all (the default) or failed: only the hosts that failed.", "all", "failed")},
+				{"nodes", enum("For a workflow job, all (the default) or failed: from the steps that failed, without running the others again.", "all", "failed")},
+				{"extra_vars", anyValue("The variables and survey answers to change: an object. The others stay the job's.")}}, launchProps[2:]...)...),
 			func(c *call, args map[string]any) (any, error) {
 				id, err := idArg(args, "id")
 				if err != nil {
@@ -273,6 +277,16 @@ func jobTools() []*tool {
 						return nil, errors.New("Only a workflow job relaunches from its failed steps.")
 					}
 					body["nodes"] = n
+				}
+				for _, p := range launchProps[1:] {
+					if v, ok := args[p.name]; ok {
+						body[p.name] = v
+					}
+				}
+				if changed, ok := body["extra_vars"].(map[string]any); ok {
+					if body["extra_vars"], err = c.relaunchVars(path, id, changed); err != nil {
+						return nil, err
+					}
 				}
 				return c.do("POST", fmt.Sprintf("%s/%d/relaunch/", path, id), nil, body)
 			}),
@@ -318,6 +332,23 @@ func templateArgs(args map[string]any) (string, int64, error) {
 		return "workflow_job_templates", id, nil
 	}
 	return "", 0, errors.New("template_type is job_template or workflow_job_template.")
+}
+
+// relaunchVars are a job's variables with those changed: the API replaces
+// them all. Its secrets are masked, which keeps them.
+func (c *call) relaunchVars(path string, id int64, changed map[string]any) (map[string]any, error) {
+	info, err := c.getObj(fmt.Sprintf("%s/%d/relaunch/", path, id), nil)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]any{}
+	if d, ok := info["defaults"].(map[string]any); ok {
+		if out, err = vars.Parse(fmt.Sprint(d["extra_vars"])); err != nil {
+			return nil, err
+		}
+	}
+	maps.Copy(out, changed)
+	return out, nil
 }
 
 func approvalTool(verb string) *tool {

@@ -11,6 +11,10 @@ says what a version number promises.
 - **Relaunch a workflow from where it stopped:** the steps that succeeded aren't run again, and what they
   published is there for the next ones.
   [How it works](https://github.com/dhc-ch/shevek/blob/main/docs/workflows.md#relaunching-from-where-it-stopped).
+- **Relaunch a job with changes:** **Relaunch with changes**, on a finished job or workflow, opens the
+  launch form filled in with the values it ran with. In the API, a relaunch takes the fields of a launch:
+  those that the template doesn't ask for, which were ignored, are now refused.
+  [How it works](https://github.com/dhc-ch/shevek/blob/main/docs/api.md#relaunch-with-changes).
 - **As in AWX,** the job of a step can't be deleted while its workflow runs.
 - **Fixed:** a template whose own variables include `ansible_*` ones can be launched from the launch
   form when it asks for variables. Jinja in a template's own variables works there too, and in a

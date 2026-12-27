@@ -2,11 +2,9 @@ package resources
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
-	"slices"
 	"sort"
 	"strings"
 
@@ -127,7 +125,12 @@ func templateSurvey(c *Ctx, id int64) map[string]any {
 func handleLaunch(c *Ctx, w http.ResponseWriter, r *http.Request, jt Obj) {
 	id, _ := api.ID(jt["id"])
 	if r.Method == "GET" {
-		api.WriteJSON(w, 200, launchInfo(c, jt))
+		info, err := launchInfo(c, jt)
+		if err != nil {
+			api.WriteError(w, err)
+			return
+		}
+		api.WriteJSON(w, 200, info)
 		return
 	}
 	body, err := api.ReadBody(r)
@@ -292,14 +295,18 @@ func refuseUnprompted(c *Ctx, tpl Obj, ignored Obj) error {
 				if len(names) == 0 {
 					continue
 				}
-				sort.Strings(names)
-				fe.Add(field, fmt.Sprintf("Variables %s are not allowed on launch. Check the Prompt on launch setting on the template to include Extra Variables.", strings.Join(names, ", ")))
+				fe.Add(field, unpromptedVars(names))
 				continue
 			}
 		}
 		fe.Add(field, "Field is not configured to prompt on launch.")
 	}
 	return fe.Err()
+}
+
+func unpromptedVars(names []string) string {
+	sort.Strings(names)
+	return fmt.Sprintf("Variables %s are not allowed on launch. Check the Prompt on launch setting on the template to include Extra Variables.", strings.Join(names, ", "))
 }
 
 // sameAsTemplate reports whether an unprompted launch field only repeats the
@@ -430,7 +437,33 @@ func plainNumbers(v any) any {
 	return v
 }
 
-func launchInfo(c *Ctx, jt Obj) Obj {
+// credentialDefaults are credentials as launch defaults show them.
+func credentialDefaults(c *Ctx, creds []int64) ([]Obj, error) {
+	out := []Obj{}
+	for _, cid := range creds {
+		var name string
+		var typeID int64
+		if err := c.DB().QueryRow(c, "SELECT name, credential_type_id FROM credentials WHERE id = $1", cid).Scan(&name, &typeID); err != nil {
+			return nil, err
+		}
+		out = append(out, Obj{"id": cid, "name": name, "credential_type": typeID, "passwords_needed": passwordsNeeded(c, []int64{cid})})
+	}
+	return out, nil
+}
+
+// named is an object as launch defaults show it, without id or name when
+// there is none.
+func named(c *Ctx, table string, v any) (Obj, error) {
+	id, ok := api.ID(v)
+	if !ok {
+		return Obj{"id": nil, "name": nil}, nil
+	}
+	var name string
+	err := c.DB().QueryRow(c, "SELECT name FROM "+table+" WHERE id = $1", id).Scan(&name)
+	return Obj{"id": id, "name": name}, err
+}
+
+func launchInfo(c *Ctx, jt Obj) (Obj, error) {
 	id, _ := api.ID(jt["id"])
 	creds := templateCredentials(c, id)
 	needed := passwordsNeeded(c, creds)
@@ -445,30 +478,24 @@ func launchInfo(c *Ctx, jt Obj) Obj {
 		}
 	}
 	_, hasInv := api.ID(jt["inventory"])
-	credObjs := []Obj{}
-	for _, cid := range creds {
-		var name string
-		var typeID int64
-		c.DB().QueryRow(c, "SELECT name, credential_type_id FROM credentials WHERE id = $1", cid).Scan(&name, &typeID)
-		credObjs = append(credObjs, Obj{"id": cid, "name": name, "credential_type": typeID, "passwords_needed": passwordsNeeded(c, []int64{cid})})
+	credObjs, err := credentialDefaults(c, creds)
+	if err != nil {
+		return nil, err
+	}
+	inventory, err := named(c, "inventories", jt["inventory"])
+	if err != nil {
+		return nil, err
 	}
 	defaults := Obj{
-		"extra_vars": jt["extra_vars"], "diff_mode": jt["diff_mode"], "limit": jt["limit"], "job_tags": jt["job_tags"],
+		"inventory": inventory, "extra_vars": jt["extra_vars"], "diff_mode": jt["diff_mode"], "limit": jt["limit"], "job_tags": jt["job_tags"],
 		"skip_tags": jt["skip_tags"], "job_type": jt["job_type"], "verbosity": jt["verbosity"], "scm_branch": jt["scm_branch"],
 		"forks": jt["forks"], "job_slice_count": jt["job_slice_count"], "timeout": jt["timeout"], "start_at_task": jt["start_at_task"], "credentials": credObjs,
 		"labels": []Obj{}, "instance_groups": []Obj{},
 	}
-	if inv, ok := api.ID(jt["inventory"]); ok {
-		var name string
-		c.DB().QueryRow(c, "SELECT name FROM inventories WHERE id = $1", inv).Scan(&name)
-		defaults["inventory"] = Obj{"id": inv, "name": name}
-	} else {
-		defaults["inventory"] = Obj{"id": nil, "name": nil}
-	}
-	if ee, ok := api.ID(jt["execution_environment"]); ok {
-		var name string
-		c.DB().QueryRow(c, "SELECT name FROM execution_environments WHERE id = $1", ee).Scan(&name)
-		defaults["execution_environment"] = Obj{"id": ee, "name": name}
+	if _, ok := api.ID(jt["execution_environment"]); ok {
+		if defaults["execution_environment"], err = named(c, "execution_environments", jt["execution_environment"]); err != nil {
+			return nil, err
+		}
 	}
 	info := Obj{
 		"can_start_without_user_input": len(needed) == 0 && len(varsNeeded) == 0 && hasInv,
@@ -483,7 +510,7 @@ func launchInfo(c *Ctx, jt Obj) Obj {
 	for _, f := range askFields {
 		info[f] = jt[f]
 	}
-	return info
+	return info, nil
 }
 
 // LaunchOverrides lets callers (schedules, workflows, relaunch) bypass prompt checks.
@@ -491,6 +518,11 @@ type LaunchOverrides struct {
 	LaunchType string
 	// Trusted prompts are applied regardless of ask_*_on_launch (saved prompts of schedules/workflow nodes).
 	Trusted Obj
+	// CheckVars has the variables checked as a launch's are, Trusted or
+	// not: someone typed them (a relaunch with changes). KeptVars are then
+	// those the job gets besides, which its template doesn't ask for.
+	CheckVars bool
+	KeptVars  map[string]any
 	// ExtraJob sets columns on the created job (e.g. schedule_id, workflow references).
 	ExtraJob map[string]any
 	// Credentials replaces the credential set entirely (relaunch).
@@ -516,13 +548,16 @@ type LaunchOverrides struct {
 
 func (ov *LaunchOverrides) checking() bool { return ov != nil && ov.PolicyCheck != nil }
 
+// trustsVars says whether the variables are taken whatever the template asks for.
+func (ov *LaunchOverrides) trustsVars() bool { return ov != nil && ov.Trusted != nil && !ov.CheckVars }
+
 // surveyContext is what a launch's survey is applied with.
 func (ov *LaunchOverrides) surveyContext(c *Ctx, tpl Obj, inv int64) SurveyContext {
 	sc := SurveyContext{Template: tpl, Inventory: inv}
 	if ov == nil {
 		return sc
 	}
-	sc.Trusted = ov.Trusted != nil
+	sc.Trusted = ov.trustsVars()
 	if ov.UserID != 0 {
 		sc.User = userEnv(c, ov.UserID)
 	}
@@ -688,7 +723,7 @@ func LaunchJobTemplate(c *Ctx, jt Obj, body Obj, launchType string, ov *LaunchOv
 			launchVars = p
 		}
 	}
-	if ov == nil {
+	if ov == nil || ov.CheckVars {
 		if err := refuseAnsibleVars(c, "extra_vars", changedVars(base, launchVars)); err != nil {
 			return 0, nil, err
 		}
@@ -718,7 +753,7 @@ func LaunchJobTemplate(c *Ctx, jt Obj, body Obj, launchType string, ov *LaunchOv
 			if surveyVars[k] {
 				continue
 			}
-			if boolv(jt["ask_variables_on_launch"]) || (ov != nil && ov.Trusted != nil) {
+			if boolv(jt["ask_variables_on_launch"]) || ov.trustsVars() {
 				if !repeatsVar(base, k, v) {
 					base[k] = v
 					launchVarNames = append(launchVarNames, k)
@@ -733,7 +768,7 @@ func LaunchJobTemplate(c *Ctx, jt Obj, body Obj, launchType string, ov *LaunchOv
 			}
 		}
 	} else if len(launchVars) > 0 {
-		if boolv(jt["ask_variables_on_launch"]) || (ov != nil && ov.Trusted != nil) {
+		if boolv(jt["ask_variables_on_launch"]) || ov.trustsVars() {
 			for k, v := range changedVars(base, launchVars) {
 				base[k] = v
 				launchVarNames = append(launchVarNames, k)
@@ -743,6 +778,12 @@ func LaunchJobTemplate(c *Ctx, jt Obj, body Obj, launchType string, ov *LaunchOv
 		}
 	}
 
+	if ov != nil {
+		for k, v := range ov.KeptVars {
+			base[k] = v
+			launchVarNames = append(launchVarNames, k)
+		}
+	}
 	surveyPasswords = secretVars(c, surveyPasswords, base, nil)
 
 	if err := refuseUnprompted(c, jt, ignored); err != nil {
@@ -837,6 +878,9 @@ func LaunchJobTemplate(c *Ctx, jt Obj, body Obj, launchType string, ov *LaunchOv
 		"start_args":               encSA,
 		"webhook_service":          jt["webhook_service"],
 	}
+	if ov == nil && launchType == "manual" && len(surveyPasswords) > 0 {
+		values["secrets_user_id"] = nullID(c.User.UserID)
+	}
 	if ov != nil {
 		if ov.LaunchType != "" {
 			values["launch_type"] = ov.LaunchType
@@ -921,149 +965,4 @@ func LaunchJobTemplate(c *Ctx, jt Obj, body Obj, launchType string, ov *LaunchOv
 		return 0, nil, err
 	}
 	return jobID, ignored, nil
-}
-
-// addLaunchChoices adds to a relaunch's prompts the labels and instance
-// groups its original job was launched with: the job's labels the template
-// does not have (now), and the instance groups chosen at launch, in order.
-// As prompts, they are checked like a launch's (see checkPromptedLabelsAndGroups).
-func addLaunchChoices(c *Ctx, trusted Obj, job, template int64) {
-	ids := func(sql string, args ...any) []any {
-		rows, err := c.DB().Query(c, sql, args...)
-		if err != nil {
-			return nil
-		}
-		defer rows.Close()
-		var out []any
-		for rows.Next() {
-			var id int64
-			if rows.Scan(&id) == nil {
-				out = append(out, id)
-			}
-		}
-		return out
-	}
-	if l := ids(`SELECT label_id FROM unified_job_labels WHERE unified_job_id = $1 AND label_id NOT IN
-		(SELECT label_id FROM unified_job_template_labels WHERE unified_job_template_id = $2) ORDER BY label_id`, job, template); len(l) > 0 {
-		trusted["labels"] = l
-	}
-	if g := ids("SELECT instance_group_id FROM instance_group_links WHERE content_type = 'unifiedjob' AND object_id = $1 ORDER BY position", job); len(g) > 0 {
-		trusted["instance_groups"] = g
-	}
-}
-
-// checkReplayedCredentials requires, to run a job again with its credentials,
-// the use of those that aren't its template's: whoever launched it chose
-// them, and had to be allowed to.
-func checkReplayedCredentials(c *Ctx, template int64, creds []int64) error {
-	own := templateCredentials(c, template)
-	for _, id := range creds {
-		if slices.Contains(own, id) {
-			continue
-		}
-		if err := api.RequirePermID(c, "credentials", "credentials", id, "use"); err != nil {
-			if errors.Is(err, api.ErrForbidden) {
-				return &api.Error{Status: http.StatusForbidden, Body: Obj{"detail": "Job was launched with a credential you do not have access to."}}
-			}
-			return err
-		}
-	}
-	return nil
-}
-
-// handleRelaunch implements /jobs/N/relaunch/.
-func handleRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job Obj) {
-	jid, _ := api.ID(job["id"])
-	var creds []int64
-	rows, err := c.DB().Query(c, "SELECT credential_id FROM unified_job_credentials WHERE unified_job_id = $1", jid)
-	if err == nil {
-		for rows.Next() {
-			var id int64
-			rows.Scan(&id)
-			creds = append(creds, id)
-		}
-		rows.Close()
-	}
-	var failedHosts []string
-	rows, err = c.DB().Query(c, "SELECT host_name FROM job_host_summaries WHERE job_id = $1 AND failed ORDER BY host_name", jid)
-	if err == nil {
-		for rows.Next() {
-			var h string
-			rows.Scan(&h)
-			failedHosts = append(failedHosts, h)
-		}
-		rows.Close()
-	}
-	total := countQuery(c, "SELECT count(*) FROM job_host_summaries WHERE job_id = $1", jid)
-	if r.Method == "GET" {
-		api.WriteJSON(w, 200, Obj{"passwords_needed_to_start": nonNil(passwordsNeeded(c, creds)),
-			"retry_counts": Obj{"all": total, "failed": len(failedHosts)}})
-		return
-	}
-	jtID, ok := api.ID(job["job_template"])
-	if !ok {
-		api.WriteError(w, api.BadRequest("Job Template for this job has been deleted."))
-		return
-	}
-	jt, err := api.Get(c, api.Lookup("job_templates"), jtID)
-	if err != nil {
-		api.WriteError(w, api.BadRequest("Job Template for this job has been deleted."))
-		return
-	}
-	can, err := api.HasPerm(c, api.Lookup("job_templates"), jt, "execute")
-	if err != nil {
-		api.WriteError(w, err)
-		return
-	}
-	if !can {
-		api.WriteError(w, api.ErrForbidden)
-		return
-	}
-	if err := checkReplayedCredentials(c, jtID, creds); err != nil {
-		api.WriteError(w, err)
-		return
-	}
-	body, err := api.ReadBody(r)
-	if err != nil {
-		api.WriteError(w, err)
-		return
-	}
-	body = normalizeObj(body)
-	limit := job["limit"]
-	if str(body["hosts"]) == "failed" {
-		if len(failedHosts) == 0 {
-			api.WriteError(w, api.FieldError("hosts", "No failed hosts to relaunch on."))
-			return
-		}
-		limit = strings.Join(failedHosts, ",")
-	}
-	// Relaunch reproduces the original job's settings.
-	ev, _ := vars.Parse(str(job["extra_vars"]))
-	trusted := Obj{"inventory": job["inventory"], "limit": limit, "job_tags": job["job_tags"], "skip_tags": job["skip_tags"],
-		"job_type": job["job_type"], "verbosity": job["verbosity"], "diff_mode": job["diff_mode"], "scm_branch": job["scm_branch"],
-		"forks": job["forks"], "timeout": job["timeout"], "execution_environment": job["execution_environment"]}
-	addLaunchChoices(c, trusted, jid, jtID)
-	// The original launch's variables are replayed, so those it got at launch
-	// are checked again; template variables are the template's own.
-	tplVars, _ := vars.Parse(str(jt["extra_vars"]))
-	launched := map[string]any{}
-	for k, v := range ev {
-		if _, own := tplVars[k]; !own {
-			launched[k] = v
-		}
-	}
-	if err := refuseAnsibleVars(c, "extra_vars", launched); err != nil {
-		api.WriteError(w, err)
-		return
-	}
-	// The body only brings passwords: everything else is the original job's.
-	launchBody := passwordFields(body)
-	launchBody["extra_vars"] = ev
-	newID, _, err := LaunchJobTemplate(withJobSecrets(c, jid), answeredTemplate(jt, ev), launchBody, "relaunch", &LaunchOverrides{Trusted: trusted, Credentials: creds,
-		ExtraJob: map[string]any{"job_slice_number": job["job_slice_number"], "job_slice_count": job["job_slice_count"]}})
-	if err != nil {
-		api.WriteError(w, err)
-		return
-	}
-	writeLaunched(c, w, newID, nil)
 }

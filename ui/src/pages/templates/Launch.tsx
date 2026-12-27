@@ -1,19 +1,19 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { isValidElement, useMemo, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api } from '../../api/client'
 import { useInvalidate, useList, useObject } from '../../api/hooks'
 import type { Base, Job, Ref, Template } from '../../api/types'
 import { useOrg } from '../../app/context'
 import { Check, FormError, Lookup, MultiLookup, parseVars, SecretInput, VarsEditor, varsError, varsText } from '../../components/form'
 import { Icon } from '../../components/icons'
-import { Empty, Loading, Panel, Status, useDebounced } from '../../components/ui'
-import { ago, duration, jobPath, plural, shortSha, statusKind } from '../../lib/format'
+import { Crumbs, Empty, Loading, Panel, Status, useDebounced } from '../../components/ui'
+import { ago, duration, jobApi, jobPath, plural, shortSha, statusKind } from '../../lib/format'
 import { usePref } from '../../lib/prefs'
 import { SurveyFields, useSurveyChoices, validateSurvey, type Survey } from './SurveyEditor'
-import { visibleQuestions } from './surveyLogic'
+import { splitVars, visibleQuestions } from './surveyLogic'
 import { resOf, type Kind } from './TemplateDetail'
-import { passwordLabel } from '../../lib/jobs'
+import { passwordLabel, relaunchedJob } from '../../lib/jobs'
 import type { CheckDecision } from '../../lib/launchPolicies'
 import { PolicyWarning } from '../../components/LaunchPolicies'
 import { asIs, tr } from '../../lib/i18n'
@@ -38,15 +38,19 @@ export function LaunchPage({ operator = false }: { operator?: boolean }) {
   const tpl = useObject<Template>(`${res}/${id}/`)
   const info = useObject<LaunchInfo>(`${res}/${id}/launch/`)
   const survey = useObject<Survey>(info.data?.survey_enabled ? `${res}/${id}/survey_spec/` : null)
+  const [params] = useSearchParams()
+  const again = relaunchedJob(params.get('job'))
+  const ran = useObject<Pick<LaunchInfo, 'defaults' | 'passwords_needed_to_start'>>(again ? `${jobApi(again.type, again.id)}relaunch/` : null)
+  const error = tpl.error ?? info.error ?? ran.error
   const body =
-    tpl.isPending || info.isPending || (info.data?.survey_enabled && survey.isPending) ? (
+    tpl.isPending || info.isPending || (info.data?.survey_enabled && survey.isPending) || (again && ran.isPending) ? (
       <Loading />
-    ) : tpl.error || info.error ? (
+    ) : error ? (
       <div className="page-body">
-        <FormError error={tpl.error ?? info.error} />
+        <FormError error={error} />
       </div>
     ) : (
-      <LaunchForm key={`${kind}-${id}`} kind={kind} tpl={tpl.data!} info={info.data!} survey={survey.data ?? null} operator={operator} />
+      <LaunchForm key={`${kind}-${id}-${again?.id}`} kind={kind} tpl={tpl.data!} info={{ ...info.data!, ...ran.data }} survey={survey.data ?? null} operator={operator} again={again} />
     )
   if (!operator) return <div className="page ground">{body}</div>
   return (
@@ -152,13 +156,25 @@ export function RunHome() {
   )
 }
 
-function LaunchForm({ kind, tpl, info, survey, operator }: { kind: Kind; tpl: Template; info: LaunchInfo; survey: Survey | null; operator: boolean }) {
+interface LaunchFormProps {
+  kind: Kind
+  tpl: Template
+  info: LaunchInfo
+  survey: Survey | null
+  operator: boolean
+  /** The job to relaunch with changes: info has the values it ran with. */
+  again: { type: string; id: number } | null
+}
+
+function LaunchForm({ kind, tpl, info, survey, operator, again }: LaunchFormProps) {
   const res = resOf(kind)
   const nav = useNavigate()
   const invalidate = useInvalidate()
   const d = info.defaults ?? {}
   const asks = (f: string) => !!info[`ask_${f}_on_launch`]
-  const [answers, setAnswers] = useState<Record<string, unknown>>({})
+  const questions = survey?.spec ?? []
+  const [ran] = useState(() => (again ? splitVars(questions, parseVars(d.extra_vars)) : null))
+  const [answers, setAnswers] = useState<Record<string, unknown>>(ran?.answers ?? {})
   const [inventory, setInventory] = useState<Ref | null>(d.inventory?.id ? d.inventory : null)
   const [credentials, setCredentials] = useState<Ref[]>(d.credentials ?? [])
   const [ee, setEe] = useState<Ref | null>(d.execution_environment?.id ? d.execution_environment : null)
@@ -176,7 +192,7 @@ function LaunchForm({ kind, tpl, info, survey, operator }: { kind: Kind; tpl: Te
     skip_tags: d.skip_tags ?? '',
     start_at_task: d.start_at_task ?? '',
     diff_mode: d.diff_mode ?? false,
-    extra_vars: varsText(d.extra_vars ?? ''),
+    extra_vars: varsText(ran?.others ?? d.extra_vars ?? ''),
   })
   const [passwords, setPasswords] = useState<Record<string, string>>({})
   // Operators see what a run needs; the template's owners also get the
@@ -186,7 +202,6 @@ function LaunchForm({ kind, tpl, info, survey, operator }: { kind: Kind; tpl: Te
   const [busy, setBusy] = useState(false)
   const set = (k: string, v: unknown) => setFields((p) => ({ ...p, [k]: v }))
 
-  const questions = survey?.spec ?? []
   const dynamic = useSurveyChoices(res, tpl.id, questions, asks('inventory') ? inventory?.id : null, answers)
   const surveyErrors = validateSurvey(questions, answers, dynamic)
   const shownQuestions = visibleQuestions(questions, answers)
@@ -221,6 +236,7 @@ function LaunchForm({ kind, tpl, info, survey, operator }: { kind: Kind; tpl: Te
     add(invVars.data ?? {}, inventory ? tr('inventory {name}', { name: inventory.name }) : tr('inventory'))
     add(parseVars(varsText(tpl.extra_vars)), tr('template'))
     if (asks('variables')) add(parseVars(fields.extra_vars), tr('launch variables'))
+    else if (again) add(ran?.others ?? {}, tr('job #{id}', { id: again.id }))
     const secret = new Set(questions.filter((q) => q.type === 'password').map((q) => q.variable))
     const surveyVals: Record<string, unknown> = {}
     for (const q of visibleQuestions(questions, answers)) {
@@ -244,10 +260,11 @@ function LaunchForm({ kind, tpl, info, survey, operator }: { kind: Kind; tpl: Te
       const v = answers[q.variable] ?? q.default
       if (v !== undefined && v !== '') extra[q.variable] = q.type === 'multiselect' && typeof v === 'string' ? v.split('\n').filter(Boolean) : v
     }
-    if (Object.keys(extra).length) payload.extra_vars = extra
-    if (asks('inventory') && inventory) payload.inventory = inventory.id
+    // A relaunch keeps what it isn't given: what was emptied is sent too.
+    if (Object.keys(extra).length || (again && (questions.length > 0 || asks('variables')))) payload.extra_vars = extra
+    if (asks('inventory') && (inventory || again)) payload.inventory = inventory?.id ?? null
     if (asks('credential')) payload.credentials = credentials.map((c) => c.id)
-    if (asks('execution_environment') && ee) payload.execution_environment = ee.id
+    if (asks('execution_environment') && (ee || again)) payload.execution_environment = ee?.id ?? null
     if (asks('labels')) payload.labels = labels.map((l) => l.id)
     if (asks('instance_groups')) payload.instance_groups = igs.map((g) => g.id)
     for (const f of ['limit', 'scm_branch', 'job_type', 'verbosity', 'forks', 'timeout', 'job_slice_count', 'diff_mode']) if (asks(f)) payload[f] = fields[f]
@@ -256,10 +273,11 @@ function LaunchForm({ kind, tpl, info, survey, operator }: { kind: Kind; tpl: Te
     if (asks('start_at_task')) payload.start_at_task = fields.start_at_task
     return payload
   }
+  const target = again ? `${jobApi(again.type, again.id)}relaunch` : `${res}/${tpl.id}/launch`
   const checkBody = useDebounced(JSON.stringify(payloadOf()), 500)
   const check = useQuery({
-    queryKey: [`${res}/${tpl.id}/launch_check/`, checkBody],
-    queryFn: () => api.post<{ launch_policies: CheckDecision[]; refused: boolean }>(`${res}/${tpl.id}/launch_check/`, JSON.parse(checkBody)),
+    queryKey: [`${target}_check/`, checkBody],
+    queryFn: () => api.post<{ launch_policies: CheckDecision[]; refused: boolean }>(`${target}_check/`, JSON.parse(checkBody)),
     placeholderData: keepPreviousData,
     retry: false,
   })
@@ -272,7 +290,7 @@ function LaunchForm({ kind, tpl, info, survey, operator }: { kind: Kind; tpl: Te
     setError(null)
     const payload = { ...payloadOf(), ...passwords }
     try {
-      const r = await api.post<{ id: number; type?: string; job?: number; workflow_job?: number }>(`${res}/${tpl.id}/launch/`, payload)
+      const r = await api.post<{ id: number; type?: string; job?: number; workflow_job?: number }>(`${target}/`, payload)
       invalidate('unified_jobs', 'unified_job_templates')
       nav(jobPath({ id: r.workflow_job ?? r.job ?? r.id, type: r.type ?? (kind === 'workflow' ? 'workflow_job' : 'job') }))
     } catch (e) {
@@ -360,12 +378,15 @@ function LaunchForm({ kind, tpl, info, survey, operator }: { kind: Kind; tpl: Te
   const isEssential = (p: ReactNode) => isValidElement(p) && essentialKeys.has(String(p.key))
   const advanced = prompts.filter((p) => !isEssential(p))
   const hostCount = inv.data?.total_hosts as number | undefined
-  const launchLabel = kind === 'workflow' ? tr('Launch workflow') : hostCount !== undefined ? tr('Launch on {hosts}', { hosts: fields.limit && asks('limit') ? tr('limited hosts') : plural(hostCount, 'host') }) : tr('Launch')
+  const launchLabel = again ? tr('Relaunch') : kind === 'workflow' ? tr('Launch workflow') : hostCount !== undefined ? tr('Launch on {hosts}', { hosts: fields.limit && asks('limit') ? tr('limited hosts') : plural(hostCount, 'host') }) : tr('Launch')
   const approvals = (nodes.data?.results ?? []).filter((n) => n.summary_fields?.unified_job_template?.unified_job_type === 'workflow_approval').length
 
   return (
     <main className="page-body" style={{ padding: '20px 28px 32px' }}>
-      {!operator && (
+      {again && (
+        <Crumbs items={[{ label: tr('Jobs'), to: '/jobs' }, { label: tr('#{id}', { id: again.id }), to: jobPath(again) }, { label: tr('Relaunch with changes') }]} />
+      )}
+      {!operator && !again && (
         <div className="crumbs">
           <Link to="/templates">{tr('Templates')}</Link>
           <span aria-hidden="true">/</span>
@@ -388,7 +409,11 @@ function LaunchForm({ kind, tpl, info, survey, operator }: { kind: Kind; tpl: Te
             <h1 id="launch-title" style={{ fontSize: 18 }}>
               {tpl.name}
             </h1>
-            <p className="subtitle">{tpl.description || (kind === 'workflow' ? tr('Workflow') : tr('Runs {playbook}', { playbook: tpl.playbook }))}</p>
+            <p className="subtitle">
+              {again
+                ? tr('Filled in with the values job #{id} ran with. What you don\'t change stays the same.', { id: again.id })
+                : tpl.description || (kind === 'workflow' ? tr('Workflow') : tr('Runs {playbook}', { playbook: tpl.playbook }))}
+            </p>
           </div>
           <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 20 }}>
             <FormError error={error} />

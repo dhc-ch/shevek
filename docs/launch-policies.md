@@ -133,14 +133,15 @@ A new policy's editor starts from any of them.
 
 ## Before launching
 
-- **The launch page** asks the policies as the answers change, and its **What will happen**
+- **The launch page**, also for a relaunch with changes, asks the policies as the answers change, and its **What will happen**
   panel says which policies refuse the launch and why, and which in shadow mode would.
 - **The portal's** request page says that a launch policy refuses the request, with its message,
   and won't send it.
 - **`POST job_templates/N/launch_check/`** and **`workflow_job_templates/N/launch_check/`**,
   with the body of a launch, return each policy's decision, `{"launch_policies": [...],
   "refused": true}`, and record nothing. They take the right to launch the template, and
-  leave out missing survey answers and passwords.
+  leave out missing survey answers and passwords. **`jobs/N/relaunch_check/`** and
+  **`workflow_jobs/N/relaunch_check/`** do the same for a relaunch.
 
 ## Decisions
 

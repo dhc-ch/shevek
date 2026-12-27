@@ -221,12 +221,13 @@ func relaunchWorkflowJob(c *Ctx, job Obj, plan *resumePlan, launchType string, o
 		values["created_by_id"], values["modified_by_id"] = c.User.UserID, c.User.UserID
 	}
 	var secretAnswers map[string]any
+	var secretsUser *int64
 	var templateBranch string
-	if err := c.DB().QueryRow(c, `SELECT j.survey_passwords, coalesce(t.scm_branch, '') FROM unified_jobs j
-		LEFT JOIN unified_job_templates t ON t.id = j.unified_job_template_id WHERE j.id = $1`, jid).Scan(&secretAnswers, &templateBranch); err != nil {
+	if err := c.DB().QueryRow(c, `SELECT j.survey_passwords, j.secrets_user_id, coalesce(t.scm_branch, '') FROM unified_jobs j
+		LEFT JOIN unified_job_templates t ON t.id = j.unified_job_template_id WHERE j.id = $1`, jid).Scan(&secretAnswers, &secretsUser, &templateBranch); err != nil {
 		return 0, err
 	}
-	values["survey_passwords"] = secretAnswers
+	values["survey_passwords"], values["secrets_user_id"] = secretAnswers, secretsUser
 	var verdict *policyVerdict
 	if !boolv(job["is_bulk_job"]) {
 		facts := &launchFacts{typ: "workflow_job", cols: values, templateCT: "workflowjobtemplate",

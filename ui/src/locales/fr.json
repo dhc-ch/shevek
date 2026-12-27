@@ -1480,6 +1480,8 @@
   "Failed on {count} of {count2}": "En échec sur {count} sur {count2}",
   "Relaunch on": "Relancer sur",
   "Relaunch from where it stopped": "Reprendre là où il s’est arrêté",
+  "Relaunch with changes": "Relancer avec des modifications",
+  "Filled in with the values job #{id} ran with. What you don't change stays the same.": "Rempli avec les valeurs de la tâche n°{id}. Ce que vous ne modifiez pas reste identique.",
   "The steps that succeeded are not run again": "Les étapes réussies ne sont pas relancées",
   "{n} failed hosts": {
     "one": "{n} hôte en échec",

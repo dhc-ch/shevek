@@ -41,9 +41,13 @@ func LaunchWorkflowJobTemplate(c *Ctx, wf Obj, body Obj, launchType string, ov *
 	}
 	inv := wf["inventory"]
 	if v, ok := accepted["inventory"]; ok {
+		own, _ := api.ID(wf["inventory"])
 		if invID, ok := api.ID(v); ok {
-			if err := api.RequirePermID(c, "inventory", "inventories", invID, "use"); err != nil {
-				return 0, nil, err
+			// Executing the template allows its own inventory.
+			if invID != own {
+				if err := api.RequirePermID(c, "inventory", "inventories", invID, "use"); err != nil {
+					return 0, nil, err
+				}
 			}
 			inv = invID
 		} else if v != nil {
@@ -63,8 +67,7 @@ func LaunchWorkflowJobTemplate(c *Ctx, wf Obj, body Obj, launchType string, ov *
 		}
 		launchVars = p
 	}
-	trusted := ov != nil && ov.Trusted != nil
-	if ov == nil {
+	if ov == nil || ov.CheckVars {
 		if err := refuseAnsibleVars(c, "extra_vars", changedVars(base, launchVars)); err != nil {
 			return 0, nil, err
 		}
@@ -93,7 +96,7 @@ func LaunchWorkflowJobTemplate(c *Ctx, wf Obj, body Obj, launchType string, ov *
 		if surveyVars[k] {
 			continue
 		}
-		if boolv(wf["ask_variables_on_launch"]) || trusted {
+		if boolv(wf["ask_variables_on_launch"]) || ov.trustsVars() {
 			base[k] = v
 		} else {
 			ev, _ := ignored["extra_vars"].(map[string]any)
@@ -102,6 +105,11 @@ func LaunchWorkflowJobTemplate(c *Ctx, wf Obj, body Obj, launchType string, ov *
 			}
 			ev[k] = v
 			ignored["extra_vars"] = ev
+		}
+	}
+	if ov != nil {
+		for k, v := range ov.KeptVars {
+			base[k] = v
 		}
 	}
 	surveyPasswords = secretVars(c, surveyPasswords, base, nil)
@@ -133,6 +141,9 @@ func LaunchWorkflowJobTemplate(c *Ctx, wf Obj, body Obj, launchType string, ov *
 		"allow_simultaneous":      wf["allow_simultaneous"],
 		"survey_passwords":        surveyPasswords,
 		"webhook_service":         wf["webhook_service"],
+	}
+	if ov == nil && launchType == "manual" && len(surveyPasswords) > 0 {
+		values["secrets_user_id"] = nullID(c.User.UserID)
 	}
 	if ov != nil {
 		if ov.LaunchType != "" {
@@ -333,104 +344,6 @@ func writeLaunched(c *Ctx, w http.ResponseWriter, id int64, extra Obj) {
 		out[k] = v
 	}
 	api.WriteJSON(w, 201, out)
-}
-
-func handleWorkflowRelaunch(c *Ctx, w http.ResponseWriter, r *http.Request, job Obj) {
-	jid, _ := api.ID(job["id"])
-	if r.Method == "GET" {
-		// Only a sliced job replays a template that may ask for passwords.
-		needed := []string{}
-		if boolv(job["is_sliced_job"]) {
-			var first int64
-			c.DB().QueryRow(c, "SELECT job_id FROM workflow_job_nodes WHERE workflow_job_id = $1 AND job_id IS NOT NULL ORDER BY id LIMIT 1", jid).Scan(&first)
-			needed = nonNil(passwordsNeeded(c, jobCredentialIDs(c, first)))
-		}
-		api.WriteJSON(w, 200, Obj{"passwords_needed_to_start": needed})
-		return
-	}
-	ujt, hasTemplate := api.ID(job["unified_job_template"])
-	switch {
-	case !hasTemplate && boolv(job["is_bulk_job"]):
-		// A bulk job has no template: as in AWX, only superusers relaunch it.
-		if !c.User.Superuser {
-			api.WriteError(w, api.ErrForbidden)
-			return
-		}
-	case !hasTemplate:
-		api.WriteError(w, api.BadRequest("Cannot relaunch workflow job: its template has been deleted."))
-		return
-	default:
-		if ok, err := ujtPerm(c, ujt, "execute"); err != nil || !ok {
-			api.WriteError(w, api.ErrForbidden)
-			return
-		}
-	}
-	body, err := api.ReadBody(r)
-	if err != nil {
-		api.WriteError(w, err)
-		return
-	}
-	body = normalizeObj(body)
-	failedOnly := false
-	switch v := body["nodes"]; v {
-	case nil, "", "all":
-	case "failed":
-		failedOnly = true
-	default:
-		api.WriteError(w, api.FieldError("nodes", fmt.Sprintf("\"%v\" is not a valid choice: all or failed.", v)))
-		return
-	}
-	if hasTemplate && boolv(job["is_sliced_job"]) && !failedOnly {
-		jt, err := api.Get(c, api.Lookup("job_templates"), ujt)
-		if err != nil {
-			api.WriteError(w, api.BadRequest("Job template for this sliced job has been deleted."))
-			return
-		}
-		// Slices share one launch configuration: relaunch the first slice's settings.
-		var first int64
-		c.DB().QueryRow(c, "SELECT job_id FROM workflow_job_nodes WHERE workflow_job_id = $1 AND job_id IS NOT NULL ORDER BY id LIMIT 1", jid).Scan(&first)
-		slice, err := api.Get(c, api.Lookup("jobs"), first)
-		if err != nil {
-			api.WriteError(w, api.BadRequest("Slices of this job have been deleted."))
-			return
-		}
-		creds := jobCredentialIDs(c, first)
-		if err := checkReplayedCredentials(c, ujt, creds); err != nil {
-			api.WriteError(w, err)
-			return
-		}
-		ev, _ := vars.Parse(str(slice["extra_vars"]))
-		trusted := Obj{"inventory": slice["inventory"], "limit": slice["limit"], "job_tags": slice["job_tags"], "skip_tags": slice["skip_tags"],
-			"job_type": slice["job_type"], "verbosity": slice["verbosity"], "diff_mode": slice["diff_mode"], "scm_branch": slice["scm_branch"],
-			"forks": slice["forks"], "timeout": slice["timeout"], "execution_environment": slice["execution_environment"], "job_slice_count": slice["job_slice_count"]}
-		addLaunchChoices(c, trusted, first, ujt)
-		launchBody := passwordFields(body)
-		launchBody["extra_vars"] = ev
-		newID, _, err := LaunchJobTemplate(withJobSecrets(c, first), answeredTemplate(jt, ev), launchBody, "relaunch", &LaunchOverrides{Trusted: trusted, Credentials: creds})
-		if err != nil {
-			api.WriteError(w, err)
-			return
-		}
-		writeLaunched(c, w, newID, nil)
-		return
-	}
-	var plan *resumePlan
-	if failedOnly {
-		var err error
-		if plan, err = planResume(c, job); err == nil {
-			err = plan.checkApprovals(c)
-		}
-		if err != nil {
-			api.WriteError(w, err)
-			return
-		}
-	}
-	newID, err := relaunchWorkflowJob(c, job, plan, "relaunch", nil)
-	if err != nil {
-		api.WriteError(w, err)
-		return
-	}
-	writeLaunched(c, w, newID, nil)
 }
 
 func jobCredentialIDs(c *Ctx, job int64) []int64 {

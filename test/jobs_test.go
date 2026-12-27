@@ -659,13 +659,10 @@ func TestLaunchRefusesAnsibleVars(t *testing.T) {
 		"rrule": "DTSTART:20300101T000000Z RRULE:FREQ=DAILY", "extra_data": evil}), "extra_data")
 	refused(a.post("ad_hoc_commands/", map[string]any{"inventory": f.inv, "module_name": "ping", "extra_vars": "ansible_connection: local"}), "extra_vars")
 
-	// Relaunch replays the original job; its body only brings passwords.
-	plain := f.template(t, "site.yml", nil)
-	first := must(t, a.post(fmt.Sprintf("job_templates/%d/launch/", plain), map[string]any{}), 201).id()
-	again := must(t, a.post(fmt.Sprintf("jobs/%d/relaunch/", first), map[string]any{"extra_vars": evil, "limit": "h1"}), 201).id()
-	job := must(t, a.get(fmt.Sprintf("jobs/%d/", again)), 200)
-	if strings.Contains(fmt.Sprint(job.Body["extra_vars"]), "ansible_") || job.Body["limit"] != "" {
-		t.Fatalf("relaunch took fields from its body: extra_vars=%v limit=%v", job.Body["extra_vars"], job.Body["limit"])
+	// Relaunches, whether the template asks for variables or not.
+	for _, tpl := range []int64{jt, f.template(t, "site.yml", nil)} {
+		first := must(t, a.post(fmt.Sprintf("job_templates/%d/launch/", tpl), map[string]any{}), 201).id()
+		refused(a.post(fmt.Sprintf("jobs/%d/relaunch/", first), map[string]any{"extra_vars": evil}), "extra_vars")
 	}
 
 	// The template's own ansible_* variables are its editors' choice.

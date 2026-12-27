@@ -567,7 +567,8 @@ func registerJobTemplates() {
 				return fmt.Sprintf("t.id IN (SELECT label_id FROM unified_job_labels WHERE unified_job_id = %s)", arg(pid))
 			}},
 	)
-	jobsRes.Actions = append(jobsRes.Actions, &api.Action{Name: "relaunch", Methods: []string{"GET", "POST"}, Handler: handleRelaunch})
+	jobsRes.Actions = append(jobsRes.Actions, &api.Action{Name: "relaunch", Methods: []string{"GET", "POST"}, Handler: handleRelaunch},
+		&api.Action{Name: "relaunch_check", Methods: []string{"POST"}, Handler: relaunchCheckView(relaunchPlaybook)})
 	registerEventResource("job_events", "job_event", "job", "job")
 
 	api.Register(&Resource{
