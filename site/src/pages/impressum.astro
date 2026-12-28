@@ -1,0 +1,22 @@
+---
+import Site from '../layouts/Site.astro'
+import { repo } from '../lib/links'
+---
+
+<Site title="Impressum | Shevek" description="Who is behind Shevek and this website, and how to contact them.">
+  <div class="page" slot="hero">
+    <h1>Impressum</h1>
+    <p>Legal notice: who is behind Shevek and this website.</p>
+  </div>
+
+  <section>
+    <div class="w two">
+      <h2>Contact</h2>
+      <div class="stackd">
+        <p>Damien Hauser<br />Switzerland</p>
+        <p>Email: <a href="mailto:info@shevek.ch">info@shevek.ch</a></p>
+        <p>Shevek is a free, open source project. For questions and ideas, use its <a href={`${repo}/discussions`}>discussions on GitHub</a>.</p>
+      </div>
+    </div>
+  </section>
+</Site>

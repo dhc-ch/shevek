@@ -6,7 +6,7 @@ import { launch, serve, site } from './serve.mjs'
 
 const axe = readFileSync(join(site, 'node_modules/axe-core/axe.min.js'), 'utf8')
 const { address, stop } = await serve()
-const pages = ['', 'awx/', 'from-awx/', 'portal/', 'events/', 'collections/', 'docs/', 'docs/install/', 'docs/guide/first-job/']
+const pages = ['', 'awx/', 'from-awx/', 'portal/', 'events/', 'collections/', 'impressum/', 'docs/', 'docs/install/', 'docs/guide/first-job/']
 const browser = await launch()
 let failed = 0
 const check = async (path, colorScheme, viewport) => {
