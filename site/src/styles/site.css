@@ -38,6 +38,7 @@ nav a:hover{text-decoration:underline}
 .grid button[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
 .failed::before{content:"";display:block;width:12px;height:12px;background:#fff;margin:auto;transform:rotate(45deg)}
 .why{min-height:148px;margin-top:20px;padding:18px 20px 24px 0;border-top:1px solid #383d43;font-size:16px}
+@media(min-width:1441px){.job{margin-right:0;padding-right:28px;border-radius:14px 14px 0 0}.job .grid,.job .why{padding-right:0}}
 .why strong{display:block;font-size:18px}.why code{display:block;margin-top:8px;color:#ffc2ad;font-size:14px}
 section{padding-block:clamp(56px,8vw,104px)}
 .try{background:var(--deep);color:#f1f3ea}
@@ -48,7 +49,7 @@ section{padding-block:clamp(56px,8vw,104px)}
 .cmd>div{display:flex;justify-content:space-between;align-items:center}
 .cmd button{min-height:44px;padding:0 16px;border-radius:7px;border:1.5px solid #6d7378;background:none;color:inherit;font:500 15px "Schibsted Grotesk",sans-serif;cursor:pointer}
 .cmd button:hover{border-color:#c8f03c}
-pre{margin:0;overflow-x:auto;background:#24272b;border-radius:7px;padding:18px;font-size:14px;line-height:1.7}
+pre{margin:0;overflow-x:auto;color-scheme:dark;background:#24272b;border-radius:7px;padding:18px;font-size:14px;line-height:1.7}
 .cmd p{font-size:16px;color:#c9cdc2}
 .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);align-items:start}
 .stackd{display:grid;gap:18px}
