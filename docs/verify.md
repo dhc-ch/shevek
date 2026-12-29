@@ -9,7 +9,7 @@ You need [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 
 the identity that must have signed it:
 
 ```sh
-version=0.2.1
+version=0.2.2
 signer=(
   --certificate-identity "https://github.com/dhc-ch/shevek/.github/workflows/release.yml@refs/tags/v$version"
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
