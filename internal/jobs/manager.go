@@ -452,7 +452,7 @@ func (m *Manager) run(parent context.Context, id int64) {
 	}
 	sp := spec(row.Str("type"))
 	if sp == nil || sp.Runner == nil {
-		m.finish(context.Background(), stopping, row, Result{Status: "error", Explanation: "No runner for job type " + row.Str("type")})
+		_ = m.finish(context.Background(), stopping, row, Result{Status: "error", Explanation: "No runner for job type " + row.Str("type")})
 		return
 	}
 	ctx, span := tracing.StartSpan(tracing.WithTraceparent(ctx, row.Str("trace_parent"), ""), "job "+row.Str("type"), attribute.Int64("awx.job.id", id), attribute.String("awx.job.type", row.Str("type")),
@@ -495,7 +495,7 @@ func (m *Manager) run(parent context.Context, id int64) {
 			res.Explanation = "Job was canceled."
 		}
 	}
-	m.finish(context.Background(), stopping, row, res)
+	_ = m.finish(context.Background(), stopping, row, res)
 }
 
 func (m *Manager) hostIDs(ctx context.Context, row Row) map[string]int64 {
@@ -847,7 +847,7 @@ func (m *Manager) FailOrphans(ctx context.Context) {
 	rows.Close()
 	for _, id := range ids {
 		if row, err := LoadRow(ctx, m.App, id); err == nil {
-			m.finish(ctx, briefly, row, Result{Status: "failed", Explanation: "Task was marked as running at system start up. The system must have not shut down properly, so it has been marked as failed."})
+			_ = m.finish(ctx, briefly, row, Result{Status: "failed", Explanation: "Task was marked as running at system start up. The system must have not shut down properly, so it has been marked as failed."})
 		}
 	}
 }
@@ -881,7 +881,7 @@ func (m *Manager) FailUntracked(ctx context.Context) {
 	m.mu.Unlock()
 	for _, id := range lost {
 		if row, err := LoadRow(ctx, m.App, id); err == nil {
-			m.finish(ctx, briefly, row, Result{Status: "failed", Explanation: "Task was marked as running but was not present in the job queue, so it has been marked as failed."})
+			_ = m.finish(ctx, briefly, row, Result{Status: "failed", Explanation: "Task was marked as running but was not present in the job queue, so it has been marked as failed."})
 		}
 	}
 }
@@ -954,7 +954,7 @@ func (m *Manager) reap(ctx context.Context) {
 	}
 	for _, id := range ids {
 		if row, err := LoadRow(ctx, m.App, id); err == nil {
-			m.finish(ctx, briefly, row, Result{Status: "failed", Explanation: "Job terminated due to node loss: " + row.Str("controller_node") + " stopped responding."})
+			_ = m.finish(ctx, briefly, row, Result{Status: "failed", Explanation: "Job terminated due to node loss: " + row.Str("controller_node") + " stopped responding."})
 		}
 	}
 }
