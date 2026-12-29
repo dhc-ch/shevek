@@ -13,6 +13,10 @@ What people have asked AWX for, for years, and Shevek doesn't have yet:
 - [Credentials for a whole workflow](https://github.com/dhc-ch/shevek/issues/48)
 - [Vault credentials for inventories kept in Git](https://github.com/dhc-ch/shevek/issues/49)
 
+And one that AWX doesn't have:
+
+- [Jobs that sign in to Vault and clouds as themselves, without a stored secret](https://github.com/dhc-ch/shevek/issues/53)
+
 The rest is what Shevek's first users need. Ask for it in an
 [issue](https://github.com/dhc-ch/shevek/issues), or start a
 [discussion](https://github.com/dhc-ch/shevek/discussions).
