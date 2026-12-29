@@ -15,7 +15,8 @@ policies, `max_concurrent_jobs` and `max_forks`. `shevek list-instances` shows t
 their groups and heartbeats.
 
 A node that is stopped, as each replica is in an upgrade, says so at once: it becomes
-**unavailable** and gets no more jobs.
+**unavailable** and gets no more jobs. Those it is running go on for as long as its process is left
+running.
 
 A control node sends a heartbeat every 15 seconds. When one has been silent for 2 minutes, the
 dispatching node fails the jobs it was running and marks it lost, as AWX does: **unavailable**,
@@ -32,3 +33,10 @@ port, any node can take its connection. Container groups run each job in a pod.
 
 The database is the one shared piece: use a PostgreSQL with failover, such as a managed
 service, Patroni or CloudNativePG. Nodes reconnect when it comes back.
+
+While the database is away, nothing starts, but the playbooks that are running go on. Their output
+and their result wait in their node's memory, and are saved once the database answers. A job keeps up
+to 32 MB of output this way: past that, the rest is lost, and a job that succeeds ends in error. A job
+that was only starting, or a project or inventory update, can fail, as it needs the database while it
+runs. After an outage, each node has 30 seconds to send a heartbeat before the dispatching node fails
+its jobs.

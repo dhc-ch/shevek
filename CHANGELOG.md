@@ -5,7 +5,15 @@ says what a version number promises.
 
 ## 0.3.0 - unreleased
 
-Nothing yet.
+- **Fixed:** jobs survive an outage of the database, such as a restart or a failover of PostgreSQL.
+  [What happens during one](https://github.com/dhc-ch/shevek/blob/main/docs/high-availability.md). Before:
+  - a job that ended during the outage stayed "running" until Shevek restarted, and could hold back the
+    next jobs of its template;
+  - after more than 2 minutes, a job could be failed with "Job terminated due to node loss" while its
+    playbook was still running, then finish a second time, with its notifications;
+  - the output of the outage was lost, and a job that succeeded ended in error.
+- **Fixed:** a job that has a final status keeps it. A job failed because its node was lost no longer
+  becomes successful if that node comes back.
 
 ## 0.2.1 - 2026-12-27
 

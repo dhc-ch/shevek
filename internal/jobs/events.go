@@ -2,6 +2,8 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -49,7 +51,11 @@ type Output struct {
 	RateLimit int
 	// History, when set before the first Emit, keeps the job's task results
 	// on hosts.
-	History    *HostHistory
+	History *HostHistory
+	// Stopping, when closed, says that the node stops: Close then no longer
+	// waits for a database that is away. Set before Close; by default, it
+	// hardly waits.
+	Stopping   <-chan struct{}
 	db         *pgxpool.Pool
 	jobID      int64
 	jobCreated time.Time
@@ -67,6 +73,13 @@ type Output struct {
 	stopped chan struct{}
 	err     error
 
+	// The batches to store, oldest first: more than one only while the
+	// database is away. retrying is set once storing the first one failed.
+	// Only loop uses them.
+	held      []heldBatch
+	heldBytes int
+	retrying  bool
+
 	// The rate limit's token bucket, and how many counted events were
 	// folded: stored counters are the emitted ones less that, so they stay
 	// contiguous.
@@ -83,18 +96,33 @@ type Output struct {
 	hidden atomic.Pointer[map[string]bool]
 }
 
+// heldBatch is a batch of events to store, and its size in memory, measured
+// only while the database is away.
+type heldBatch struct {
+	events []Event
+	bytes  int
+}
+
+// heldMax bounds the events one job keeps in memory while the database is
+// away. Past it, new ones are lost.
+const heldMax = 32 << 20
+
+var errHeldMax = fmt.Errorf("the database was away for too long: more than %d MB of events were waiting", heldMax>>20)
+
 // foldMax bounds the output a folded event holds; past it, a new one starts.
 const foldMax = 64 << 10
 
 const (
 	flushEvery = 250 * time.Millisecond
 	flushSize  = 500
+	// retryEvery is the time between two attempts while the database is away.
+	retryEvery = 2 * time.Second
 )
 
 // NewOutput starts a writer. hostIDs maps inventory host names to ids for linking events.
 // onFlush is called with the highest stored counter after each batch is written.
 func NewOutput(db *pgxpool.Pool, jobID int64, jobCreated time.Time, hostIDs map[string]int64, publish func(Event), onFlush func(int)) *Output {
-	o := &Output{db: db, jobID: jobID, jobCreated: jobCreated, hostIDs: hostIDs, publish: publish, onFlush: onFlush,
+	o := &Output{db: db, jobID: jobID, jobCreated: jobCreated, hostIDs: hostIDs, publish: publish, onFlush: onFlush, Stopping: briefly,
 		flushed: make(chan struct{}, 1), done: make(chan struct{}), stopped: make(chan struct{})}
 	go o.loop()
 	return o
@@ -208,27 +236,82 @@ func (o *Output) Line(s string) {
 func (o *Output) loop() {
 	t := time.NewTicker(flushEvery)
 	defer t.Stop()
+	var retryAt time.Time
 	for {
 		select {
 		case <-t.C:
 		case <-o.flushed:
 		case <-o.done:
-			o.flush()
+			if err := whileAway(context.Background(), o.Stopping, "storing a job's events", o.jobID, o.flush); err != nil {
+				for _, b := range o.held {
+					o.lose(b.events, err)
+				}
+			}
 			close(o.stopped)
 			return
 		}
-		o.flush()
+		if time.Now().Before(retryAt) {
+			continue
+		}
+		if err := o.flush(); err != nil {
+			retryAt = time.Now().Add(retryEvery)
+		}
 	}
 }
 
-func (o *Output) flush() {
+// flush stores the events emitted since the last one. It returns an error
+// only while the database is away: the events then wait for the next flush.
+func (o *Output) flush() error {
 	o.mu.Lock()
 	batch := o.buf
 	o.buf = nil
 	o.mu.Unlock()
-	if len(batch) == 0 {
+	if len(batch) > 0 {
+		o.hold(batch)
+	}
+	for len(o.held) > 0 {
+		b := o.held[0]
+		err := o.store(b.events)
+		if databaseAway(err) {
+			if !o.retrying {
+				metrics.Sub.Add("callback_receiver_batch_events_errors", 1)
+				slog.Warn("the database is away: a job's events wait for it", "job", o.jobID, "err", err)
+			}
+			o.retrying = true
+			return err
+		}
+		if err != nil {
+			metrics.Sub.Add("callback_receiver_batch_events_errors", 1)
+			o.lose(b.events, err)
+		}
+		o.held, o.heldBytes, o.retrying = o.held[1:], o.heldBytes-b.bytes, false
+	}
+	return nil
+}
+
+func (o *Output) hold(batch []Event) {
+	b := heldBatch{events: batch}
+	if len(o.held) > 0 {
+		raw, _ := json.Marshal(batch)
+		b.bytes = len(raw)
+	}
+	if o.heldBytes+b.bytes > heldMax {
+		o.lose(batch, errHeldMax)
 		return
 	}
+	o.held, o.heldBytes = append(o.held, b), o.heldBytes+b.bytes
+}
+
+// lose gives up storing a batch: Close returns err.
+func (o *Output) lose(batch []Event, err error) {
+	slog.Error("writing job events", "job", o.jobID, "events", len(batch), "err", err)
+	metrics.Sub.Add("callback_receiver_events_in_memory", -float64(len(batch)))
+	o.mu.Lock()
+	o.err = err
+	o.mu.Unlock()
+}
+
+func (o *Output) store(batch []Event) error {
 	rows := make([][]any, len(batch))
 	for i, e := range batch {
 		data := e.EventData
@@ -238,28 +321,32 @@ func (o *Output) flush() {
 		rows[i] = []any{o.jobID, o.jobCreated, e.Created, e.Created, e.Counter, e.Event, data, e.Failed, e.Changed,
 			e.UUID, e.ParentUUID, e.HostID, e.HostName, e.Playbook, e.Play, e.Role, e.Task, e.Stdout, e.StartLine, e.EndLine, e.Verbosity}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), saveTimeout)
 	defer cancel()
 	start := time.Now()
-	defer metrics.Sub.Add("callback_receiver_events_in_memory", -float64(len(batch)))
-	_, err := o.db.CopyFrom(ctx, pgx.Identifier{"job_events"},
-		[]string{"job_id", "job_created", "created", "modified", "counter", "event", "event_data", "failed", "changed",
-			"uuid", "parent_uuid", "host_id", "host_name", "playbook", "play", "role", "task", "stdout", "start_line", "end_line", "verbosity"},
-		pgx.CopyFromRows(rows))
-	secs := time.Since(start).Seconds()
-	if err != nil {
-		metrics.Sub.Add("callback_receiver_batch_events_errors", 1)
-		slog.Error("writing job events", "job", o.jobID, "err", err)
-		o.mu.Lock()
-		o.err = err
-		o.mu.Unlock()
-		return
+	columns := eventColumns[1:]
+	var err error
+	if o.retrying {
+		err = pgx.BeginFunc(ctx, o.db, func(tx pgx.Tx) error {
+			if err := o.unstore(ctx, tx, batch); err != nil {
+				return err
+			}
+			_, err := tx.CopyFrom(ctx, pgx.Identifier{"job_events"}, columns, pgx.CopyFromRows(rows))
+			return err
+		})
+	} else {
+		_, err = o.db.CopyFrom(ctx, pgx.Identifier{"job_events"}, columns, pgx.CopyFromRows(rows))
 	}
+	if err != nil {
+		return err
+	}
+	secs := time.Since(start).Seconds()
 	o.mu.Lock()
 	o.total += len(batch)
 	total := o.total
 	o.mu.Unlock()
 	eventsWritten.With().Add(float64(len(batch)))
+	metrics.Sub.Add("callback_receiver_events_in_memory", -float64(len(batch)))
 	metrics.Sub.Add("callback_receiver_events_insert_db", float64(len(batch)))
 	metrics.Sub.Add("callback_receiver_events_insert_db_seconds", secs)
 	metrics.Sub.Observe("callback_receiver_batch_events_insert_db", float64(len(batch)))
@@ -276,6 +363,19 @@ func (o *Output) flush() {
 		}
 		o.onFlush(maxCounter)
 	}
+	return nil
+}
+
+// unstore deletes a batch that an attempt may have stored although it failed:
+// the connection can break after the commit, before its answer.
+func (o *Output) unstore(ctx context.Context, tx pgx.Tx, batch []Event) error {
+	counters, uuids := make([]int32, len(batch)), make([]string, len(batch))
+	for i, e := range batch {
+		counters[i], uuids[i] = int32(e.Counter), e.UUID
+	}
+	_, err := tx.Exec(ctx, `DELETE FROM job_events e USING unnest($3::int[], $4::text[]) AS u(counter, uuid)
+		WHERE e.job_id = $1 AND e.job_created = $2 AND e.counter = u.counter AND e.uuid = u.uuid`, o.jobID, o.jobCreated, counters, uuids)
+	return err
 }
 
 // logEvents sends stored events to the external log aggregator, as AWX's

@@ -100,7 +100,10 @@ func (m *Manager) dispatchPending(ctx context.Context) error {
 		ok, err := m.dispatchOne(ctx, row)
 		if err != nil {
 			slog.Error("dispatching job", "job", id, "err", err)
-			m.finish(ctx, row, Result{Status: "error", Explanation: err.Error()})
+			// Without the database, the job stays pending for the next pass.
+			if !databaseAway(err) {
+				m.finish(ctx, briefly, row, Result{Status: "error", Explanation: err.Error()})
+			}
 			continue
 		}
 		if ok {
@@ -138,7 +141,7 @@ func (m *Manager) dispatchOne(ctx context.Context, row Row) (bool, error) {
 	if !row.Bool("dependencies_processed") {
 		if m.Refusal != nil {
 			if why := m.Refusal(ctx, m, row); why != "" {
-				m.finish(ctx, row, Result{Status: "failed", Explanation: why})
+				m.finish(ctx, briefly, row, Result{Status: "failed", Explanation: why})
 				return false, nil
 			}
 		}
@@ -186,7 +189,7 @@ func (m *Manager) dispatchOne(ctx context.Context, row Row) (bool, error) {
 	drows.Close()
 	if failedDep.id != 0 {
 		b, _ := json.Marshal(map[string]any{"job_type": failedDep.typ, "job_name": failedDep.name, "job_id": fmt.Sprint(failedDep.id)})
-		m.finish(ctx, row, Result{Status: "failed", Explanation: "Previous Task Failed: " + string(b)})
+		m.finish(ctx, briefly, row, Result{Status: "failed", Explanation: "Previous Task Failed: " + string(b)})
 		return false, nil
 	}
 	if blocking > 0 {

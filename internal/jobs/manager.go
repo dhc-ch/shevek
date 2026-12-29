@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -51,6 +52,8 @@ type RunContext struct {
 	M   *Manager
 	Job Row
 	Out *Output
+	// stopping is closed when the node stops.
+	stopping <-chan struct{}
 }
 
 // Runner executes a job type.
@@ -129,6 +132,10 @@ type Manager struct {
 	// one marked lost whose heartbeats resume, or one deleted as lost.
 	Rejoin func(ctx context.Context, node string) error
 	leader bool
+	// silent is since when this leader has seen nodes silent (see reap), and
+	// untracked the jobs FailUntracked found once.
+	silent    map[string]time.Time
+	untracked map[int64]bool
 	// deps counts the dependency work of the current dispatcher pass.
 	deps struct {
 		jobs int
@@ -286,6 +293,7 @@ func (m *Manager) IsLeader() bool {
 func (m *Manager) dispatchLoop(ctx context.Context, lockConn *pgx.Conn) {
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
+	m.silent = nil
 	var lastMaint time.Time
 	for {
 		select {
@@ -419,9 +427,15 @@ func (m *Manager) run(parent context.Context, id int64) {
 		metrics.Sub.Add("dispatcher_pool_active_task_count", -1)
 	}()
 	// Shutting down the node does not kill jobs abruptly; they are reaped if the node never returns.
-	_ = parent
+	stopping := parent.Done()
 
-	row, err := LoadRow(ctx, m.App, id)
+	var row Row
+	err := whileAway(context.Background(), stopping, "loading a job", id, func() (err error) {
+		attempt, cancel := context.WithTimeout(context.Background(), saveTimeout)
+		defer cancel()
+		row, err = LoadRow(attempt, m.App, id)
+		return err
+	})
 	if err != nil {
 		slog.Error("loading job", "job", id, "err", err)
 		return
@@ -438,7 +452,7 @@ func (m *Manager) run(parent context.Context, id int64) {
 	}
 	sp := spec(row.Str("type"))
 	if sp == nil || sp.Runner == nil {
-		m.finish(context.Background(), row, Result{Status: "error", Explanation: "No runner for job type " + row.Str("type")})
+		m.finish(context.Background(), stopping, row, Result{Status: "error", Explanation: "No runner for job type " + row.Str("type")})
 		return
 	}
 	ctx, span := tracing.StartSpan(tracing.WithTraceparent(ctx, row.Str("trace_parent"), ""), "job "+row.Str("type"), attribute.Int64("awx.job.id", id), attribute.String("awx.job.type", row.Str("type")),
@@ -458,6 +472,7 @@ func (m *Manager) run(parent context.Context, id int64) {
 			m.Notify(context.Background(), chEvents, fmt.Sprintf("%s|%s|%d|%d", m.Node, row.Str("type"), id, maxCounter))
 		})
 	out.Kind = row.Str("type")
+	out.Stopping = stopping
 	out.RateLimit = m.App.Settings.Int(ctx, "JOB_EVENT_MAX_RATE")
 	if row.Str("type") == "job" && row.Int("unified_job_template_id") != 0 && m.App.Settings.Int(ctx, "HOST_HISTORY_DAYS") > 0 {
 		out.History = &HostHistory{Template: row.Int("unified_job_template_id"), Check: row.Str("job_type") == "check"}
@@ -469,7 +484,7 @@ func (m *Manager) run(parent context.Context, id int64) {
 				res = Result{Status: "error", Explanation: fmt.Sprint(p), Traceback: string(debug.Stack())}
 			}
 		}()
-		res = sp.Runner.Run(WithOutput(ctx, out), &RunContext{M: m, Job: row, Out: out})
+		res = sp.Runner.Run(WithOutput(ctx, out), &RunContext{M: m, Job: row, Out: out, stopping: stopping})
 	}()
 	if err := out.Close(); err != nil && res.Status == "successful" {
 		res = Result{Status: "error", Explanation: "Failed to store job events: " + err.Error()}
@@ -480,7 +495,7 @@ func (m *Manager) run(parent context.Context, id int64) {
 			res.Explanation = "Job was canceled."
 		}
 	}
-	m.finish(context.Background(), row, res)
+	m.finish(context.Background(), stopping, row, res)
 }
 
 func (m *Manager) hostIDs(ctx context.Context, row Row) map[string]int64 {
@@ -518,23 +533,64 @@ func (m *Manager) Complete(ctx context.Context, id int64, res Result) error {
 	if err != nil {
 		return err
 	}
-	m.finish(ctx, row, res)
-	return nil
+	return m.finish(ctx, briefly, row, res)
 }
 
-// finish records the final status of a job and updates its template.
-func (m *Manager) finish(ctx context.Context, row Row, res Result) {
+// finish records the final status of a job and of its template, then runs
+// what waits for it. While the database is away it tries again, briefly once
+// stopping is closed. A job that has a final status keeps it, and nothing
+// runs again: it was canceled, or failed with its node.
+func (m *Manager) finish(ctx context.Context, stopping <-chan struct{}, row Row, res Result) error {
 	id := row.ID()
 	if res.Status == "" {
 		res.Status = "error"
 	}
-	failed := res.Status != "successful"
-	// Before the job's own status: who waits for the job then finds its
-	// template or project up to date.
-	if ujt := row.Int("unified_job_template_id"); ujt != 0 {
-		m.DB().Exec(ctx, `UPDATE unified_job_templates SET last_job_id = $2, last_job_failed = $3, last_job_run = now(), status = $4,
-			current_job_id = CASE WHEN current_job_id = $2 THEN NULL ELSE current_job_id END WHERE id = $1`, ujt, id, failed, res.Status)
+	var saved, again bool
+	save := func() (err error) {
+		saved, err = m.save(ctx, row, res, again)
+		again = true
+		return err
 	}
+	err := whileAway(ctx, stopping, "saving a job's final status", id, save)
+	if err != nil && !databaseAway(err) && ctx.Err() == nil {
+		// PostgreSQL refuses the result itself, such as a text with a NUL.
+		slog.Error("saving a job's result", "job", id, "err", err)
+		res = Result{Status: "error", Explanation: "Could not save the job's result: " + err.Error()}
+		err = whileAway(ctx, stopping, "saving a job's final status", id, save)
+	}
+	if err != nil {
+		slog.Error("finishing job", "job", id, "err", err)
+		return err
+	}
+	if !saved {
+		slog.Warn("a job ended that already had a final status: it keeps it", "job", id, "result", res.Status)
+		return nil
+	}
+	jobsFinished.With(row.Str("type"), res.Status).Inc()
+	final, err := LoadRow(ctx, m.App, id)
+	if err != nil {
+		final = maps.Clone(row)
+		maps.Copy(final, res.Update)
+		final["status"], final["failed"], final["job_explanation"], final["finished"] = res.Status, res.Status != "successful", res.Explanation, time.Now()
+	}
+	if sp := spec(row.Str("type")); sp != nil && sp.Finished != nil {
+		sp.Finished(ctx, m, final)
+	}
+	for _, h := range m.FinishedHooks {
+		h(ctx, m, final)
+	}
+	m.publishStatus(ctx, final, res.Status)
+	m.Notify(ctx, chDispatch, "")
+	return nil
+}
+
+// save is one attempt of finish. The job and its template change together:
+// who waits for the job finds its template or project up to date. It returns
+// false when the job already had a final status; again says that an earlier
+// attempt failed.
+func (m *Manager) save(ctx context.Context, row Row, res Result, again bool) (saved bool, err error) {
+	id := row.ID()
+	failed := res.Status != "successful"
 	// Its events are all stored by now (or it never ran), as AWX reads
 	// event_processing_finished once a job has ended.
 	q := `UPDATE unified_jobs SET status = $2, failed = $3, finished = now(), modified = now(), event_processing_finished = true,
@@ -552,23 +608,30 @@ func (m *Manager) finish(ctx context.Context, row Row, res Result) {
 		args = append(args, v)
 		q += fmt.Sprintf(", %s = $%d", pgx.Identifier{k}.Sanitize(), len(args))
 	}
-	q += " WHERE id = $1"
-	if _, err := m.DB().Exec(ctx, q, args...); err != nil {
-		slog.Error("finishing job", "job", id, "err", err)
-	}
-	jobsFinished.With(row.Str("type"), res.Status).Inc()
-	final, err := LoadRow(ctx, m.App, id)
-	if err != nil {
-		final = row
-	}
-	if sp := spec(row.Str("type")); sp != nil && sp.Finished != nil {
-		sp.Finished(ctx, m, final)
-	}
-	for _, h := range m.FinishedHooks {
-		h(ctx, m, final)
-	}
-	m.publishStatus(ctx, final, res.Status)
-	m.Notify(ctx, chDispatch, "")
+	q += " WHERE id = $1 AND status NOT IN " + finalStatuses
+	ctx, cancel := context.WithTimeout(ctx, saveTimeout)
+	defer cancel()
+	err = pgx.BeginFunc(ctx, m.DB(), func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, q, args...)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			if !again {
+				return nil
+			}
+			// That attempt may have been saved, and only its answer lost.
+			return tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM unified_jobs WHERE id = $1 AND status = $2 AND job_explanation = $3)",
+				id, res.Status, res.Explanation).Scan(&saved)
+		}
+		saved = true
+		if ujt := row.Int("unified_job_template_id"); ujt != 0 {
+			_, err = tx.Exec(ctx, `UPDATE unified_job_templates SET last_job_id = $2, last_job_failed = $3, last_job_run = now(), status = $4,
+				current_job_id = CASE WHEN current_job_id = $2 THEN NULL ELSE current_job_id END WHERE id = $1`, ujt, id, failed, res.Status)
+		}
+		return err
+	})
+	return saved, err
 }
 
 func (m *Manager) publishStatus(ctx context.Context, row Row, status string) {
@@ -666,10 +729,12 @@ func (m *Manager) heartbeat(ctx context.Context) {
 	defer t.Stop()
 	for {
 		m.Beat(ctx, m.Node, m.App.Cfg.AutoDeprovisionInstances)
+		m.FailUntracked(ctx)
 		m.publishMetrics(ctx)
 		select {
 		case <-ctx.Done():
 			m.signOff()
+			m.beatWhileRunning(t.C)
 			return
 		case <-t.C:
 		}
@@ -693,6 +758,30 @@ func (m *Manager) signOff() {
 		return
 	}
 	m.Notify(ctx, chDispatch, "")
+}
+
+// beatWhileRunning keeps the heartbeats of a node that stops, without making
+// it ready again, until its last jobs end: silent, they would be failed.
+func (m *Manager) beatWhileRunning(tick <-chan time.Time) {
+	poll := time.NewTicker(100 * time.Millisecond)
+	defer poll.Stop()
+	for {
+		m.mu.Lock()
+		n := len(m.running)
+		m.mu.Unlock()
+		if n == 0 {
+			return
+		}
+		select {
+		case <-poll.C:
+		case <-tick:
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			if _, err := m.DB().Exec(ctx, "UPDATE instances SET last_seen = now() WHERE hostname = $1", m.Node); err != nil {
+				slog.Error("heartbeat", "node", m.Node, "err", err)
+			}
+			cancel()
+		}
+	}
 }
 
 // Beat is one heartbeat of node (this node's, every 15 s; tests beat for
@@ -758,7 +847,41 @@ func (m *Manager) FailOrphans(ctx context.Context) {
 	rows.Close()
 	for _, id := range ids {
 		if row, err := LoadRow(ctx, m.App, id); err == nil {
-			m.finish(ctx, row, Result{Status: "failed", Explanation: "Task was marked as running at system start up. The system must have not shut down properly, so it has been marked as failed."})
+			m.finish(ctx, briefly, row, Result{Status: "failed", Explanation: "Task was marked as running at system start up. The system must have not shut down properly, so it has been marked as failed."})
+		}
+	}
+}
+
+// FailUntracked fails, with AWX's explanation, the jobs that the database has
+// running on this node and that it doesn't run: an outage can hide the answer
+// to a claim, for example. It takes two calls in a row to fail one, as a job
+// that was just claimed isn't in m.running yet.
+func (m *Manager) FailUntracked(ctx context.Context) {
+	rows, err := m.DB().Query(ctx, "SELECT id FROM unified_jobs WHERE controller_node = $1 AND status = 'running' AND type <> ALL($2)", m.Node, Processless())
+	if err != nil {
+		return
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return
+	}
+	var lost []int64
+	m.mu.Lock()
+	found := map[int64]bool{}
+	for _, id := range ids {
+		if _, ok := m.running[id]; ok {
+			continue
+		}
+		found[id] = true
+		if m.untracked[id] {
+			lost = append(lost, id)
+		}
+	}
+	m.untracked = found
+	m.mu.Unlock()
+	for _, id := range lost {
+		if row, err := LoadRow(ctx, m.App, id); err == nil {
+			m.finish(ctx, briefly, row, Result{Status: "failed", Explanation: "Task was marked as running but was not present in the job queue, so it has been marked as failed."})
 		}
 	}
 }
@@ -792,28 +915,68 @@ func (m *Manager) requeue(ctx context.Context, where string, args ...any) {
 	}
 }
 
+// reapGrace is how long the leader itself sees a node silent before it fails
+// the node's jobs: two heartbeats. After an outage of the database, every node
+// looks silent until its next heartbeat.
+const reapGrace = 30 * time.Second
+
 // reap fails the jobs running on a node that stopped sending heartbeats, and
-// queues again those that a stopped or lost node had not started.
+// queues again those that a stopped or lost node had not started. The
+// leader's own jobs are safe: it runs.
 func (m *Manager) reap(ctx context.Context) {
 	m.requeue(ctx, `NOT EXISTS (SELECT 1 FROM instances i WHERE i.hostname = j.controller_node
 		AND i.node_state = 'ready' AND i.last_seen > now() - interval '2 minutes')`)
-	rows, err := m.DB().Query(ctx, `SELECT j.id FROM unified_jobs j JOIN instances i ON i.hostname = j.controller_node
-		WHERE j.status = 'running' AND i.last_seen < now() - interval '2 minutes' AND j.type <> ALL($1)`, Processless())
+	// Seen from 90 seconds on, a node that dies is lost after 2 minutes.
+	rows, err := m.DB().Query(ctx, `SELECT hostname, last_seen < now() - interval '2 minutes' FROM instances
+		WHERE hostname <> $1 AND last_seen < now() - interval '90 seconds'`, m.Node)
+	if err != nil {
+		m.silent = nil
+		return
+	}
+	silent := map[string]bool{}
+	var host string
+	var expired bool
+	if _, err := pgx.ForEachRow(rows, []any{&host, &expired}, func() error { silent[host] = expired; return nil }); err != nil {
+		m.silent = nil
+		return
+	}
+	lost := m.lostSince(silent, time.Now())
+	if len(lost) == 0 {
+		return
+	}
+	jobs, err := m.DB().Query(ctx, "SELECT id FROM unified_jobs WHERE status = 'running' AND controller_node = ANY($1) AND type <> ALL($2)", lost, Processless())
 	if err != nil {
 		return
 	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		rows.Scan(&id)
-		ids = append(ids, id)
+	ids, err := pgx.CollectRows(jobs, pgx.RowTo[int64])
+	if err != nil {
+		return
 	}
-	rows.Close()
 	for _, id := range ids {
 		if row, err := LoadRow(ctx, m.App, id); err == nil {
-			m.finish(ctx, row, Result{Status: "failed", Explanation: "Job terminated due to node loss: " + row.Str("controller_node") + " stopped responding."})
+			m.finish(ctx, briefly, row, Result{Status: "failed", Explanation: "Job terminated due to node loss: " + row.Str("controller_node") + " stopped responding."})
 		}
 	}
+}
+
+// lostSince takes the nodes that are silent now, and whether for more than 2
+// minutes, and returns those whose jobs to fail: this leader has also seen
+// them silent for reapGrace, without a heartbeat in between.
+func (m *Manager) lostSince(silent map[string]bool, now time.Time) []string {
+	seen := map[string]time.Time{}
+	var lost []string
+	for host, expired := range silent {
+		since, ok := m.silent[host]
+		if !ok {
+			since = now
+		}
+		seen[host] = since
+		if expired && now.Sub(since) >= reapGrace {
+			lost = append(lost, host)
+		}
+	}
+	m.silent = seen
+	return lost
 }
 
 // maintain creates upcoming daily partitions for job events and archives old ones.

@@ -292,6 +292,7 @@ func runJob(ctx context.Context, rc *jobs.RunContext) jobs.Result {
 	rc.Out.HideOutputs(outputs.Secrets(declared)...)
 
 	oc, err := run.Execute(ctx, app, rc.Out)
+	rc.AwaitDatabase(ctx)
 	if oc != nil && oc.ImageDigest != "" {
 		update["execution_environment_digest"] = oc.ImageDigest
 	}
