@@ -44,7 +44,7 @@ RUN scripts/go-licenses.sh save /out/doc/go \
 
 # The PostgreSQL of `shevek standalone`. It runs on the glibc of this image, 2.28,
 # or a newer one: Debian 10, Ubuntu 20.04, RHEL 8 and what came after.
-FROM almalinux:8 AS postgres-build
+FROM almalinux:10 AS postgres-build
 RUN dnf install -y --setopt=install_weak_deps=False gcc make perl bzip2 xz diffutils findutils zlib-devel libicu-devel
 COPY scripts/postgres-bundle.sh /
 RUN /postgres-bundle.sh build /out
