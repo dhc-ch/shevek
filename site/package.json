@@ -14,10 +14,10 @@
     "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "0.43.3",
+    "@astrojs/starlight": "0.43.4",
     "@fontsource/jetbrains-mono": "5.3.1",
     "@fontsource/schibsted-grotesk": "5.3.1",
-    "astro": "7.5.2"
+    "astro": "7.5.3"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
