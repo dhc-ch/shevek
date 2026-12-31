@@ -11,7 +11,7 @@ COPY ui/ ./
 COPY docs/guide /docs/guide
 RUN npm run build
 
-FROM golang:1.26 AS modules
+FROM golang:1.27 AS modules
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
